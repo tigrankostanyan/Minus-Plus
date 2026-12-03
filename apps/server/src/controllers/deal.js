@@ -1,0 +1,293 @@
+const DB = require("../models");
+const AppError = require("../utils/appError");
+const catchAsync = require("../utils/catchAsync");
+const cache = require("../utils/cache");
+const Files = require("./File");
+const { runInTransaction } = require("../utils/transaction");
+const { throwIfUploadFailed } = require("../utils/upload");
+const { serializeFiles } = require("../utils/fileDto");
+const { canUseAdminPrivilege } = require("./auth");
+const {
+  DEALS_ALL_KEY,
+  DEALS_TTL,
+  PRODUCTS_HOME_KEY,
+  PRODUCTS_VERSION_KEY,
+} = require("../constants/cache");
+
+const { Deal, Product, File } = DB.models;
+
+async function invalidateDealCaches() {
+  await Promise.all([
+    cache.del(DEALS_ALL_KEY),
+    cache.del(PRODUCTS_HOME_KEY),
+    cache.del(`${PRODUCTS_HOME_KEY}:card`),
+    typeof cache.set === "function"
+      ? cache.set(PRODUCTS_VERSION_KEY, String(Date.now()), 86400)
+      : Promise.resolve(),
+  ]);
+}
+
+function serializeDeal(row) {
+  const plain = row.get ? row.get({ plain: true }) : row;
+  return {
+    id: plain.code,
+    dbId: plain.id,
+    productId: plain.product?.sku || String(plain.productId),
+    name: plain.name,
+    producer: plain.producer,
+    price: Number(plain.price),
+    oldPrice: Number(plain.oldPrice),
+    image: plain.image || "",
+    files: serializeFiles(plain.files),
+    endsAtOffsetHours: Number(plain.endsAtOffsetHours || 24),
+    isActive: Boolean(plain.isActive),
+    stock: plain.product ? Number(plain.product.stock ?? 0) : undefined,
+    unit: plain.product?.unit || undefined,
+    packOptions: Array.isArray(plain.product?.packOptions)
+      ? plain.product.packOptions
+      : undefined,
+  };
+}
+
+function parseBool(val) {
+  if (typeof val === "boolean") return val;
+  if (val === "true" || val === "1") return true;
+  if (val === "false" || val === "0") return false;
+  return undefined;
+}
+
+let _inFlightDeals = null;
+
+exports.getDeals = catchAsync(async (req, res) => {
+  const includeInactive =
+    req.query.includeInactive === "true" && canUseAdminPrivilege(req);
+  if (!includeInactive) {
+    const cached = await cache.get(DEALS_ALL_KEY);
+    if (cached) {
+      return res.status(200).json({
+        status: "success",
+        fromCache: true,
+        time: `${Date.now() - req.time} ms`,
+        deals: cached,
+      });
+    }
+    if (_inFlightDeals) {
+      const deals = await _inFlightDeals;
+      return res.status(200).json({
+        status: "success",
+        fromCache: true,
+        time: `${Date.now() - req.time} ms`,
+        deals,
+      });
+    }
+    _inFlightDeals = (async () => {
+      try {
+        const rows = await Deal.findAll({
+          where: { isActive: true },
+          include: [
+            {
+              model: Product,
+              as: "product",
+              attributes: ["id", "sku", "slug", "stock", "unit", "packOptions"],
+            },
+            { association: "files" },
+          ],
+          order: [
+            ["sortControl", "ASC"],
+            ["id", "ASC"],
+          ],
+        });
+        const deals = rows.map(serializeDeal);
+        await cache.set(DEALS_ALL_KEY, deals, DEALS_TTL);
+        return deals;
+      } finally {
+        _inFlightDeals = null;
+      }
+    })();
+    const deals = await _inFlightDeals;
+    return res.status(200).json({
+      status: "success",
+      fromCache: false,
+      time: `${Date.now() - req.time} ms`,
+      deals,
+    });
+  }
+  const rows = await Deal.findAll({
+    where: {},
+    include: [
+      {
+        model: Product,
+        as: "product",
+        attributes: ["id", "sku", "slug", "stock", "unit", "packOptions"],
+      },
+      { association: "files" },
+    ],
+    order: [
+      ["sortControl", "ASC"],
+      ["id", "ASC"],
+    ],
+  });
+  const deals = rows.map(serializeDeal);
+  res.status(200).json({
+    status: "success",
+    fromCache: false,
+    time: `${Date.now() - req.time} ms`,
+    deals,
+  });
+});
+
+exports.createDeal = catchAsync(async (req, res) => {
+  const { code, productId, name, producer, price, oldPrice, image, endsAtOffsetHours } = req.body || {};
+  if (!code || !productId || !name || !producer || price === undefined || oldPrice === undefined || (!image && !req.files?.deal_img)) {
+    throw new AppError("Պարտադիր դաշտերը բացակայում են", 400);
+  }
+  const parsedPrice = Number(price);
+  const parsedOldPrice = Number(oldPrice);
+  const parsedHours = endsAtOffsetHours !== undefined ? Number(endsAtOffsetHours) : 24;
+  if (!Number.isFinite(parsedPrice) || parsedPrice < 0 || !Number.isFinite(parsedOldPrice) || parsedOldPrice < 0) {
+    throw new AppError("Անվավեր գին", 400);
+  }
+  if (!Number.isFinite(parsedHours) || parsedHours < 1) {
+    throw new AppError("Անվավեր տևողություն (նվազագույնը 1 ժամ)", 400);
+  }
+  const numericPid = Number(productId);
+  const product = await Product.findOne({
+    where: Number.isInteger(numericPid) ? { id: numericPid } : { sku: String(productId).trim() },
+  });
+  if (!product) throw new AppError("Ապրանքը չի գտնվել", 404);
+
+  const deal = await runInTransaction(async (t) => {
+    const maxSort = await Deal.max("sortControl");
+    const created = await Deal.create(
+      {
+        code: String(code).trim(),
+        productId: product.id,
+        name: String(name).trim(),
+        producer: String(producer).trim(),
+        price: Math.round(parsedPrice),
+        oldPrice: Math.round(parsedOldPrice),
+        image: image ? String(image).trim() : "",
+        endsAtOffsetHours: parsedHours,
+        isActive: parseBool(req.body?.isActive) ?? true,
+        sortControl: Number.isFinite(maxSort) ? maxSort + 1 : 1,
+      },
+      { transaction: t },
+    );
+    await created.reload({ include: [{ association: "files" }], transaction: t });
+    if (req.files?.deal_img) {
+      const img = await new Files(created, req.files.deal_img, { transaction: t }).replace("deal_img");
+      throwIfUploadFailed(img, "Նկար վերբեռնելու սխալ");
+      await created.createFile({ ...img.table, row_id: created.id }, { transaction: t });
+    }
+    await t.commit();
+    return created;
+  });
+
+  await invalidateDealCaches();
+  const reloaded = await Deal.findByPk(deal.id, {
+    include: [
+      {
+        model: Product,
+        as: "product",
+        attributes: ["id", "sku", "slug", "stock", "unit", "packOptions"],
+      },
+      { association: "files" },
+    ],
+  });
+  res.status(201).json({ status: "success", deal: serializeDeal(reloaded) });
+});
+
+exports.updateDeal = catchAsync(async (req, res) => {
+  const deal = await runInTransaction(async (t) => {
+    const row = await Deal.findByPk(req.params.id, {
+      include: [{ association: "files" }],
+      transaction: t,
+    });
+    if (!row) throw new AppError("Առաջարկը չի գտնվել", 404);
+
+    const payload = {};
+    if (req.body?.productId !== undefined && req.body.productId !== "") {
+      const numericPid = Number(req.body.productId);
+      const product = await Product.findOne({
+        where: Number.isInteger(numericPid)
+          ? { id: numericPid }
+          : { sku: String(req.body.productId).trim() },
+        transaction: t,
+      });
+      if (!product) throw new AppError("Ապրանքը չի գտնվել", 404);
+      payload.productId = product.id;
+    }
+    for (const key of ["code", "name", "producer", "image"]) {
+      if (typeof req.body?.[key] === "string") payload[key] = req.body[key].trim();
+    }
+    if (req.body?.image === null) payload.image = "";
+    if (req.body?.price !== undefined) {
+      const p = Number(req.body.price);
+      if (!Number.isFinite(p) || p < 0) throw new AppError("Անվավեր գին", 400);
+      payload.price = Math.round(p);
+    }
+    if (req.body?.oldPrice !== undefined) {
+      const op = Number(req.body.oldPrice);
+      if (!Number.isFinite(op) || op < 0) throw new AppError("Անվավեր հին գին", 400);
+      payload.oldPrice = Math.round(op);
+    }
+    if (req.body?.endsAtOffsetHours !== undefined) {
+      const h = Number(req.body.endsAtOffsetHours);
+      if (!Number.isFinite(h) || h < 1) throw new AppError("Անվավեր տևողություն", 400);
+      payload.endsAtOffsetHours = h;
+    }
+    const parsedActive = parseBool(req.body?.isActive);
+    if (parsedActive !== undefined) payload.isActive = parsedActive;
+
+    const shouldClearUploadedImage =
+      !req.files?.deal_img &&
+      (parseBool(req.body?.clearImage) === true ||
+        (typeof req.body?.image === "string" && /^https?:\/\//i.test(req.body.image.trim())));
+    if (shouldClearUploadedImage) {
+      await File.destroy({
+        where: { table_name: "deals", row_id: row.id, name_used: "deal_img" },
+        individualHooks: true,
+        transaction: t,
+      });
+    }
+
+    if (req.files?.deal_img) {
+      const img = await new Files(row, req.files.deal_img, { transaction: t }).replace("deal_img");
+      throwIfUploadFailed(img, "Նկար վերբեռնելու սխալ");
+      await row.createFile({ ...img.table, row_id: row.id }, { transaction: t });
+    }
+
+    await row.update(payload, { transaction: t });
+    await t.commit();
+    return row;
+  });
+
+  await invalidateDealCaches();
+  const reloaded = await Deal.findByPk(deal.id, {
+    include: [
+      {
+        model: Product,
+        as: "product",
+        attributes: ["id", "sku", "slug", "stock", "unit", "packOptions"],
+      },
+      { association: "files" },
+    ],
+  });
+  res.status(200).json({ status: "success", deal: serializeDeal(reloaded) });
+});
+
+exports.deleteDeal = catchAsync(async (req, res) => {
+  const deal = await Deal.findByPk(req.params.id);
+  if (!deal) throw new AppError("Առաջարկը չի գտնվել", 404);
+  await runInTransaction(async (t) => {
+    await File.destroy({
+      where: { table_name: "deals", row_id: deal.id },
+      individualHooks: true,
+      transaction: t,
+    });
+    await deal.destroy({ transaction: t });
+    await t.commit();
+  });
+  await invalidateDealCaches();
+  res.status(200).json({ status: "success" });
+});

@@ -1,0 +1,54 @@
+module.exports = (con, DataTypes) => {
+  return con.define(
+    "hero_slides",
+    {
+      id: {
+        type: DataTypes.INTEGER,
+        primaryKey: true,
+        autoIncrement: true,
+        allowNull: false,
+      },
+      code: {
+        type: DataTypes.STRING(64),
+        allowNull: false,
+        unique: true,
+      },
+      title: {
+        type: DataTypes.STRING(255),
+        allowNull: false,
+      },
+      subtitle: {
+        type: DataTypes.TEXT,
+        allowNull: false,
+      },
+      badge: {
+        type: DataTypes.STRING(150),
+        allowNull: false,
+        defaultValue: "",
+      },
+      bgColor: {
+        type: DataTypes.STRING(50),
+        allowNull: false,
+        defaultValue: "#EAE4DC",
+      },
+      image: {
+        type: DataTypes.STRING(500),
+        allowNull: true,
+      },
+      isActive: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+      },
+      sortControl: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        defaultValue: 0,
+      },
+    },
+    {
+      timestamps: true,
+      indexes: [{ fields: ["isActive"] }, { fields: ["sortControl"] }],
+    },
+  );
+};

@@ -1,0 +1,207 @@
+import type { FileItem } from '~/lib/media'
+import type {
+  CheckoutPaymentMethod,
+  OrderPaymentMethod,
+  OrderStatus,
+} from '~/constants/orders'
+
+export type { CheckoutPaymentMethod, FileItem, OrderPaymentMethod, OrderStatus }
+
+export type CategorySlug = string
+
+export type ProductBadgeType = 'hot' | 'new' | 'sale' | 'best'
+
+export interface Subcategory {
+  dbId?: number
+  parentId?: number | null
+  slug: string
+  name: string
+  itemCount: number
+}
+
+export interface ProductBadge {
+  type: ProductBadgeType
+  label: string
+}
+
+export interface ProductSpecs {
+  weight: string
+  origin: string
+  shelfLife: string
+  storage: string
+  calories?: string
+}
+
+export interface Product {
+  id: string
+  dbId?: number
+  slug: string
+  name: string
+  category: CategorySlug
+  categoryLabel: string
+  subcategory: string
+  subcategoryLabel: string
+  price: number
+  oldPrice?: number
+  unit: string
+  producer: string
+  stock: number
+  image: string
+  gallery: string[]
+  files?: FileItem[]
+  badge?: ProductBadge
+  description: string
+  specs: ProductSpecs
+  packOptions: string[]
+  tags: string[]
+  isPopular?: boolean
+  isFeatured?: boolean
+  isNew?: boolean
+  isTopSelling?: boolean
+  isTrending?: boolean
+}
+
+export interface Category {
+  dbId?: number
+  parentId?: number | null
+  slug: CategorySlug
+  name: string
+  shortName: string
+  itemCount: number
+  bgClass: string
+  iconName: string
+  accentColor: string
+  files?: FileItem[]
+  subcategories: Subcategory[]
+}
+
+export interface DealItem {
+  id: string
+  productId: string
+  name: string
+  producer: string
+  price: number
+  oldPrice: number
+  image: string
+  files?: FileItem[]
+  endsAtOffsetHours: number
+  stock?: number
+  unit?: string
+  packOptions?: string[]
+}
+
+export interface PromoBannerItem {
+  id: string
+  title: string
+  ctaLabel: string
+  category: CategorySlug
+  bgColor: string
+  image: string
+  files?: FileItem[]
+}
+
+export interface HeroSlide {
+  id: string
+  title: string
+  subtitle: string
+  badge: string
+  bgColor: string
+  image: string
+  files?: FileItem[]
+}
+
+export interface StoredCartItem {
+  id: string
+  quantity: number
+  selectedPack?: string
+}
+
+export interface CartItem {
+  product: Product
+  quantity: number
+  selectedPack: string
+}
+
+export interface ToastItem {
+  id: number
+  title: string
+  subtitle: string
+  image?: string
+  type: 'cart' | 'wish' | 'info' | 'success' | 'error'
+  sound?: 'cart' | 'wish' | 'remove' | 'info' | 'success' | 'error' | 'none'
+}
+
+export interface OrderLocation {
+  lat: number
+  lng: number
+  accuracy?: number
+  mapsUrl: string
+  resolvedAddress?: string
+}
+
+export interface OrderItemSummary {
+  productName: string
+  selectedPack: string
+  quantity: number
+  unitPrice: number
+  lineTotal: number
+}
+
+export interface OrderRecord {
+  id: string
+  createdAt: string
+  updatedAt?: string
+  customerName: string
+  phone: string
+  address: string
+  deliveryDistrict?: string
+  location?: OrderLocation
+  payment: OrderPaymentMethod
+  notes?: string | null
+  subtotal?: number
+  discountAmount?: number
+  deliveryFee?: number
+  total: number
+  itemCount: number
+  status: OrderStatus
+  deliveryTimeframe?: string | null
+  items?: OrderItemSummary[]
+}
+
+export type SortOption = 'popular' | 'price-asc' | 'price-desc'
+
+export interface ProductFilter {
+  category?: CategorySlug | 'all'
+  subcategory?: string
+  query?: string
+  maxPrice?: number
+  tags?: string[]
+  tab?: 'all' | 'featured' | 'popular' | 'new' | 'deals' | 'dairy' | 'fruits'
+  sort?: SortOption
+  page?: number
+  limit?: number
+}
+
+export interface StoreContact {
+  email: string
+  address: string
+  phone: string
+  companyName: string
+  workingHours?: { daily?: string } | null
+  freeDeliveryThreshold: number
+  deliveryFee: number
+  defaultDeliveryDistrict: string
+  deliveryDistricts: string[]
+}
+
+export interface AboutInfo {
+  title: string
+  description: string
+  files?: FileItem[]
+}
+
+export interface SiteSettingsData {
+  id?: number
+  logo_url?: string | null
+  files?: FileItem[]
+}

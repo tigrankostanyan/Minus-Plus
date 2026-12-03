@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="hy">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Plus-Minus | Ադմինի էլ․ հասցեն փոխվել է</title>
+  </head>
+  <body style="margin:0;padding:24px;background:#f4f7fa;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;border:1px solid #eef2f6;overflow:hidden;">
+      <tr>
+        <td style="padding:24px 28px;background:#0f172a;color:#ffffff;">
+          <h1 style="margin:0;font-size:20px;font-weight:700;">Plus-Minus Անվտանգության Ծանուցում</h1>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:28px;">
+          <p style="margin:0 0 14px;font-size:14px;line-height:1.6;">
+            Բարև Ձեզ<% if (name) { %>, <strong><%= name %></strong><% } %>։
+          </p>
+          <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#4b5563;">
+            Տեղեկացնում ենք, որ Ձեր ադմինիստրատորի հաշվի էլ․ հասցեն (<strong><%= email %></strong>) փոխվել է և դարձել է <strong><%= newEmail %></strong>։
+          </p>
+          <p style="margin:0 0 16px;font-size:13px;color:#6b7280;">
+            Ժամանակը՝ <%= changedAt %>
+          </p>
+          <div style="padding:14px 16px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;font-size:12px;line-height:1.5;color:#9a3412;">
+            Բոլոր մյուս սեսիաները ավտոմատ կերպով դադարեցվել են։ Եթե այս փոփոխությունը Դուք չեք կատարել, անհապաղ վերականգնեք հասանելիությունը։
+          </div>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

@@ -1,0 +1,305 @@
+"use strict";
+
+const mockTx = {
+  LOCK: { UPDATE: "UPDATE" },
+  commit: jest.fn(async () => {}),
+  rollback: jest.fn(async () => {}),
+};
+
+const mockRunInTransaction = jest.fn(async (work) => work(mockTx));
+const mockCacheDel = jest.fn(async () => {});
+const mockBroadcastAdminOrderEvent = jest.fn();
+
+const mockOrderModel = {
+  findOne: jest.fn(),
+  findByPk: jest.fn(),
+  create: jest.fn(),
+};
+const mockOrderItemModel = {
+  bulkCreate: jest.fn(async () => []),
+  findAll: jest.fn(async () => []),
+};
+const mockProductModel = {
+  findOne: jest.fn(),
+  findAll: jest.fn(),
+};
+const mockDealModel = {
+  findAll: jest.fn(async () => []),
+};
+const mockContactModel = {
+  findOne: jest.fn(async () => ({ freeDeliveryThreshold: 10000, deliveryFee: 800 })),
+};
+const mockRepo = {
+  findById: jest.fn(),
+  findAndCountAll: jest.fn(),
+};
+
+jest.mock("../src/utils/transaction", () => ({
+  runInTransaction: (...args) => mockRunInTransaction(...args),
+}));
+jest.mock("../src/utils/cache", () => ({
+  del: (...args) => mockCacheDel(...args),
+}));
+jest.mock("../src/lib/sse", () => ({
+  broadcastAdminOrderEvent: (...args) => mockBroadcastAdminOrderEvent(...args),
+}));
+jest.mock("../src/repositories/orderRepository", () => mockRepo);
+jest.mock("../src/models", () => ({
+  Sequelize: {
+    Op: { or: Symbol("or"), gt: Symbol("gt"), like: Symbol("like") },
+  },
+  models: {
+    Order: mockOrderModel,
+    OrderItem: mockOrderItemModel,
+    Product: mockProductModel,
+    Deal: mockDealModel,
+    Contact: mockContactModel,
+  },
+}));
+
+const orderService = require("../src/services/order.service");
+
+function makeProduct(overrides = {}) {
+  const obj = {
+    id: 1,
+    sku: "pm-1",
+    name: "Լավաշ",
+    price: 1000,
+    unit: "1 հատ",
+    packOptions: ["1 հատ"],
+    stock: 10,
+    isActive: true,
+    image: null,
+    update: jest.fn(async function (vals) {
+      Object.assign(this, vals);
+      return this;
+    }),
+    ...overrides,
+  };
+  return obj;
+}
+
+const baseOrderBody = {
+  customerName: "Արամ Պետրոսյան",
+  phone: "091234567",
+  address: "Արթիկ, Աբովյան 1",
+  deliveryDistrict: "Ք․ Արթիկ",
+  payment: "cash",
+  notes: "Զանգել դռան զանգը",
+  items: [{ productId: "pm-1", selectedPack: "1 հատ", quantity: 2 }],
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockContactModel.findOne.mockResolvedValue({ freeDeliveryThreshold: 10000, deliveryFee: 800 });
+  mockDealModel.findAll.mockResolvedValue([]);
+});
+
+describe("orderService.createOrder", () => {
+  test("creates PENDING_APPROVAL order with PM-XXXX ID, null deliveryTimeframe, and valid payment", async () => {
+    const p1 = makeProduct({ id: 1, sku: "pm-1", price: 1000, stock: 5 });
+    const p2 = makeProduct({ id: 2, sku: "pm-2", name: "Պանիր", price: 2500, stock: 5 });
+    mockOrderModel.findOne.mockResolvedValue(null);
+    mockProductModel.findAll
+      .mockResolvedValueOnce([p1, p2])
+      .mockResolvedValueOnce([p1, p2]);
+    mockOrderModel.create.mockImplementation(async (data) => ({ id: 42, ...data }));
+    mockRepo.findById.mockImplementation(async () => ({
+      id: 42,
+      orderNumber: mockOrderModel.create.mock.calls[0][0].orderNumber,
+      status: "PENDING_APPROVAL",
+      deliveryTimeframe: null,
+      total: 5300,
+    }));
+
+    const result = await orderService.createOrder({
+      ...baseOrderBody,
+      payment: "idram",
+      items: [
+        { productId: "pm-1", quantity: 2 },
+        { productId: "pm-2", quantity: 1 },
+      ],
+    });
+
+    expect(mockProductModel.findOne).not.toHaveBeenCalled();
+    expect(mockProductModel.findAll).toHaveBeenCalledTimes(2);
+    expect(mockOrderModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderNumber: expect.stringMatching(/^PM-\d{4,6}$/),
+        status: "PENDING_APPROVAL",
+        deliveryTimeframe: null,
+        paymentMethod: "idram",
+        notes: "Զանգել դռան զանգը",
+        subtotal: 4500,
+        deliveryFee: 800,
+        total: 5300,
+      }),
+      expect.any(Object),
+    );
+    expect(result.status).toBe("PENDING_APPROVAL");
+    expect(result.deliveryTimeframe).toBeNull();
+    expect(mockBroadcastAdminOrderEvent).toHaveBeenCalledWith("order_created", result);
+  });
+
+  test("rejects unsupported payment methods with 400", async () => {
+    await expect(
+      orderService.createOrder({
+        ...baseOrderBody,
+        payment: "bitcoin",
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  test("ignores expired deals (endsAt in the past) and applies active deals", async () => {
+    const p1 = makeProduct({ id: 1, sku: "pm-1", price: 2000, stock: 10 });
+    mockOrderModel.findOne.mockResolvedValue(null);
+    mockProductModel.findAll
+      .mockResolvedValueOnce([p1])
+      .mockResolvedValueOnce([p1]);
+    mockDealModel.findAll.mockResolvedValue([
+      { productId: 1, price: 500, isActive: true, endsAt: new Date(Date.now() - 60_000) },
+      { productId: 1, price: 1500, isActive: true, endsAt: new Date(Date.now() + 3600_000) },
+    ]);
+    mockOrderModel.create.mockImplementation(async (data) => ({ id: 99, ...data }));
+    mockRepo.findById.mockResolvedValue({ id: 99, subtotal: 3000 });
+
+    await orderService.createOrder(baseOrderBody);
+
+    expect(mockOrderModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({ subtotal: 3000, total: 3800 }),
+      expect.any(Object),
+    );
+  });
+
+  test("replays existing order when concurrent double-submit triggers SequelizeUniqueConstraintError", async () => {
+    const existingOrder = { id: 77, orderNumber: "PM-7777", idempotencyKey: "idem-race-1" };
+    mockOrderModel.findOne
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(existingOrder);
+
+    const uniqueErr = new Error("Duplicate entry");
+    uniqueErr.name = "SequelizeUniqueConstraintError";
+    mockRunInTransaction.mockRejectedValueOnce(uniqueErr);
+
+    const result = await orderService.createOrder({
+      ...baseOrderBody,
+      idempotencyKey: "idem-race-1",
+    });
+
+    expect(result).toBe(existingOrder);
+    expect(mockBroadcastAdminOrderEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("orderService.updateStatus (state machine & delivery timeframe)", () => {
+  function makeOrder(status = "PENDING_APPROVAL", extra = {}) {
+    return {
+      id: 10,
+      status,
+      deliveryTimeframe: null,
+      promoCode: null,
+      statusHistory: [{ status, at: "2026-01-01T00:00:00.000Z" }],
+      update: jest.fn(async function (vals) {
+        Object.assign(this, vals);
+        return this;
+      }),
+      ...extra,
+    };
+  }
+
+  test("allows 1-click confirmation (PENDING_APPROVAL -> CONFIRMED) without deliveryTimeframe", async () => {
+    const order = makeOrder("PENDING_APPROVAL");
+    mockOrderModel.findByPk.mockResolvedValue(order);
+    mockRepo.findById.mockResolvedValue(order);
+
+    await orderService.updateStatus(10, { status: "CONFIRMED" }, 7);
+
+    expect(order.status).toBe("CONFIRMED");
+    expect(order.deliveryTimeframe).toBeNull();
+    expect(order.statusHistory).toHaveLength(2);
+    expect(order.statusHistory[1]).toMatchObject({
+      status: "CONFIRMED",
+      changedBy: 7,
+    });
+  });
+
+  test("approves PENDING_APPROVAL -> CONFIRMED with deliveryTimeframe and records changedBy", async () => {
+    const order = makeOrder("PENDING_APPROVAL");
+    mockOrderModel.findByPk.mockResolvedValue(order);
+    mockRepo.findById.mockResolvedValue(order);
+
+    await orderService.updateStatus(
+      10,
+      { status: "CONFIRMED", deliveryTimeframe: "30-45 րոպե" },
+      7,
+    );
+
+    expect(order.status).toBe("CONFIRMED");
+    expect(order.deliveryTimeframe).toBe("30-45 րոպե");
+    expect(order.statusHistory).toHaveLength(2);
+    expect(order.statusHistory[1]).toMatchObject({
+      status: "CONFIRMED",
+      deliveryTimeframe: "30-45 րոպե",
+      changedBy: 7,
+    });
+  });
+
+  test("allows CONFIRMED -> OUT_FOR_DELIVERY -> DELIVERED transitions", async () => {
+    const order = makeOrder("CONFIRMED", { deliveryTimeframe: "1-1.5 ժամ" });
+    mockOrderModel.findByPk.mockResolvedValue(order);
+    mockRepo.findById.mockResolvedValue(order);
+
+    await orderService.updateStatus(10, { status: "OUT_FOR_DELIVERY" }, 7);
+    expect(order.status).toBe("OUT_FOR_DELIVERY");
+
+    await orderService.updateStatus(10, { status: "DELIVERED" }, 7);
+    expect(order.status).toBe("DELIVERED");
+  });
+
+  test("allows 1-click forward transitions (PENDING_APPROVAL -> OUT_FOR_DELIVERY / DELIVERED)", async () => {
+    const o1 = makeOrder("PENDING_APPROVAL");
+    mockOrderModel.findByPk.mockResolvedValue(o1);
+    mockRepo.findById.mockResolvedValue(o1);
+    await orderService.updateStatus(10, { status: "OUT_FOR_DELIVERY" }, 7);
+    expect(o1.status).toBe("OUT_FOR_DELIVERY");
+
+    const o2 = makeOrder("PENDING_APPROVAL");
+    mockOrderModel.findByPk.mockResolvedValue(o2);
+    mockRepo.findById.mockResolvedValue(o2);
+    await orderService.updateStatus(10, { status: "DELIVERED" }, 7);
+    expect(o2.status).toBe("DELIVERED");
+  });
+
+  test("rejects backwards transition (OUT_FOR_DELIVERY -> CONFIRMED)", async () => {
+    const order = makeOrder("OUT_FOR_DELIVERY");
+    mockOrderModel.findByPk.mockResolvedValue(order);
+
+    await expect(
+      orderService.updateStatus(10, { status: "CONFIRMED", deliveryTimeframe: "2 ժամ" }, 7),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  test("rejects modifying terminal status (DELIVERED / CANCELLED)", async () => {
+    for (const terminal of ["DELIVERED", "CANCELLED"]) {
+      const order = makeOrder(terminal);
+      mockOrderModel.findByPk.mockResolvedValue(order);
+      await expect(
+        orderService.updateStatus(10, { status: "CONFIRMED", deliveryTimeframe: "2 ժամ" }, 7),
+      ).rejects.toMatchObject({ statusCode: 400 });
+    }
+  });
+
+  test("cancelling an active order restores product stock", async () => {
+    const order = makeOrder("CONFIRMED");
+    const product = makeProduct({ id: 1, stock: 3 });
+    mockOrderModel.findByPk.mockResolvedValue(order);
+    mockOrderItemModel.findAll.mockResolvedValue([{ productId: 1, quantity: 2 }]);
+    mockProductModel.findAll.mockResolvedValue([product]);
+    mockRepo.findById.mockResolvedValue(order);
+
+    await orderService.updateStatus(10, { status: "CANCELLED" }, 7);
+
+    expect(product.update).toHaveBeenCalledWith({ stock: 5 }, expect.any(Object));
+    expect(order.status).toBe("CANCELLED");
+  });
+});

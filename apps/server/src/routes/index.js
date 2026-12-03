@@ -1,0 +1,18 @@
+module.exports = routes = {
+  user: require("./user"),
+  auth: require("./auth"),
+  category: require("./category"),
+  product: require("./product"),
+  deal: require("./deal"),
+  promoBanner: require("./promoBanner"),
+  heroSlide: require("./heroSlide"),
+  order: require("./order"),
+  faq: require("./faq"),
+  image: require("./image"),
+  contact: require("./contact"),
+  adminMenu: require("./adminMenuItem"),
+  aboutSetting: require("./aboutSetting"),
+  siteSetting: require("./siteSetting"),
+  adminAnalytics: require("./adminAnalytics"),
+  security: require("./security"),
+};

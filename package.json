@@ -1,0 +1,24 @@
+{
+  "name": "plus-minus",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:server": "npm --prefix apps/server run dev",
+    "dev:web": "npm --prefix apps/web run dev",
+    "seed": "npm --prefix apps/server run seed",
+    "seed:admin": "npm --prefix apps/server run seed:admin",
+    "migrate:status": "npm --prefix apps/server run migrate:status",
+    "migrate:up": "npm --prefix apps/server run migrate:up",
+    "migrate:down": "npm --prefix apps/server run migrate:down",
+    "build": "npm --prefix apps/web run build",
+    "typecheck": "npm --prefix apps/web run typecheck",
+    "test": "npm --prefix apps/server test && npm --prefix apps/web test",
+    "e2e": "node scripts/verify-e2e.mjs",
+    "env:check": "node scripts/check-prod-env.mjs",
+    "db:backup": "node scripts/backup-db.mjs",
+    "db:restore": "node scripts/restore-db.mjs",
+    "start:server": "node apps/server/app.js",
+    "start:web": "npm --prefix apps/web run start"
+  }
+}

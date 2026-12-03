@@ -1,0 +1,23 @@
+module.exports = {
+  PRODUCTS_ALL_KEY: "products:all",
+  PRODUCTS_HOME_KEY: "products:home",
+  PRODUCTS_VERSION_KEY: "products:ver",
+  PRODUCTS_TTL: 120,
+  PRODUCTS_PAGE_TTL: 60,
+  PRODUCT_DETAIL_TTL: 60,
+  CATEGORIES_ALL_KEY: "categories:all",
+  CATEGORIES_LOOKUP_KEY: "categories:lookup",
+  CATEGORIES_TTL: 120,
+  CATEGORIES_LOOKUP_TTL: 300,
+  DEALS_ALL_KEY: "deals:all",
+  DEALS_TTL: 60,
+  PROMO_BANNERS_ALL_KEY: "promo_banners:all",
+  PROMO_BANNERS_TTL: 120,
+  HERO_SLIDES_ALL_KEY: "hero_slides:all",
+  HERO_SLIDES_TTL: 120,
+  USERS_ALL_KEY: "users:all",
+  USERS_TTL: 20,
+  // Cap for the cached full-users list; bounds a cache-miss DoS.
+  MAX_ALL_USERS: 1000,
+  CONTACTS_KEY: "contacts:data",
+};

@@ -1,0 +1,17 @@
+{
+  "name": "Plus-Minus Սուպերմարկետ",
+  "short_name": "Plus-Minus",
+  "description": "Ամենօրյա թարմ մթերքներ, կաթնամթերք, միրգ, բանջարեղեն և հայկական բարիքներ արագ առաքմամբ Արթիկում և հարակից համայնքներում։",
+  "start_url": "/",
+  "display": "standalone",
+  "lang": "hy",
+  "background_color": "#ffffff",
+  "theme_color": "#3BB77E",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

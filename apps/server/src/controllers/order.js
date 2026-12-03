@@ -1,0 +1,98 @@
+const catchAsync = require("../utils/catchAsync");
+const orderService = require("../services/order.service");
+const { notifyNewOrder } = require("../utils/notify");
+
+const UUID_IDEMPOTENCY_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function sanitizeReplayOrder(order) {
+  if (!order) return null;
+  return {
+    id: order.id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    subtotal: order.subtotal,
+    deliveryFee: order.deliveryFee,
+    total: order.total,
+    deliveryTimeframe: order.deliveryTimeframe ?? null,
+    createdAt: order.createdAt,
+  };
+}
+
+exports.createOrder = catchAsync(async (req, res) => {
+  const rawIdempotencyKey =
+    typeof req.body?.idempotencyKey === "string"
+      ? req.body.idempotencyKey.trim().slice(0, 64)
+      : null;
+  const idempotencyKey =
+    rawIdempotencyKey && UUID_IDEMPOTENCY_RE.test(rawIdempotencyKey)
+      ? rawIdempotencyKey
+      : null;
+
+  if (idempotencyKey) {
+    const existing = await orderService.findByIdempotencyKey(idempotencyKey);
+    if (existing) {
+      return res.status(201).json({
+        status: "success",
+        order: sanitizeReplayOrder(existing),
+      });
+    }
+  }
+
+  const order = await orderService.createOrder({
+    ...req.body,
+    idempotencyKey,
+  });
+
+  if (order?.__idempotentReplay) {
+    return res.status(201).json({
+      status: "success",
+      order: sanitizeReplayOrder(order),
+    });
+  }
+
+  void notifyNewOrder(order).catch((err) => {
+    console.error("[Notify] New order notification error:", err?.message || err);
+  });
+
+  res.status(201).json({
+    status: "success",
+    order,
+  });
+});
+
+exports.getOrders = catchAsync(async (req, res) => {
+  const result = await orderService.listOrders(req.query);
+  res.status(200).json({
+    status: "success",
+    time: `${Date.now() - req.time} ms`,
+    ...result,
+  });
+});
+
+exports.getOrder = catchAsync(async (req, res) => {
+  const order = await orderService.getById(req.params.id);
+  res.status(200).json({
+    status: "success",
+    order,
+  });
+});
+
+exports.updateOrderStatus = catchAsync(async (req, res) => {
+  const order = await orderService.updateStatus(
+    req.params.id,
+    req.body,
+    req.user?.id || null,
+  );
+  res.status(200).json({
+    status: "success",
+    order,
+  });
+});
+
+exports.deleteOrder = catchAsync(async (req, res) => {
+  await orderService.removeOrder(req.params.id);
+  res.status(200).json({ status: "success" });
+});
