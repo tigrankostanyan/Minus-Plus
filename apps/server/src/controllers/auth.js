@@ -155,6 +155,29 @@ exports.refreshToken = catchAsync(async (req, res, next) => {
   const session = await getSessionFromCookies(req);
   const binding = verifySessionBinding(req, session);
   if (!binding.ok) {
+    if (
+      session?._tokenHash &&
+      (binding.reason === "user_agent_mismatch" ||
+        binding.reason === "sig_mismatch" ||
+        binding.reason === "fingerprint_mismatch")
+    ) {
+      await invalidateSession(session._tokenHash, "suspicious").catch((err) => {
+        console.error("[refreshToken] failed to destroy hijacked session:", err);
+      });
+      logSecurityEvent(
+        binding.reason === "sig_mismatch"
+          ? EVENT.SIG_MISMATCH
+          : EVENT.FINGERPRINT_MISMATCH,
+        {
+          ip: req.ip,
+          userId: session.user_id,
+          userAgent: req.headers["user-agent"],
+          details: { reason: binding.reason, source: "refreshToken" },
+          req,
+        },
+        "warn",
+      );
+    }
     clearSessionCookies(res, req);
     return next(new AppError("Session expired", 401));
   }

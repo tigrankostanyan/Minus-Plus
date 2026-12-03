@@ -75,6 +75,7 @@ if (env.REQUIRE_ADMIN_MFA === 'false') {
 const recommendedKeys = [
   { key: 'PII_ENCRYPTION_KEY', minHex: 64 },
   { key: 'BACKUP_ENCRYPTION_KEY', minHex: 64 },
+  { key: 'INTERNAL_SSR_SECRET', minLength: 32 },
   { key: 'TURNSTILE_SECRET_KEY' },
   { key: 'ADMIN_IP_ALLOWLIST' },
   { key: 'SITE_URL' },
@@ -95,6 +96,8 @@ for (const item of recommendedKeys) {
     }
   } else if (item.minHex && !new RegExp(`^[0-9a-fA-F]{${item.minHex}}$`).test(v)) {
     errors.push(`${item.key} must be a ${item.minHex}-char hex string`)
+  } else if (item.minLength && String(v).trim().length < item.minLength) {
+    errors.push(`${item.key} must be at least ${item.minLength} characters`)
   }
 }
 

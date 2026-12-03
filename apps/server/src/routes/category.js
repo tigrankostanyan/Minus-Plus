@@ -4,7 +4,7 @@ const security = require("../security");
 const { authenticate, requireRole } = require("../middleware/authenticate");
 
 router.get("/", ctrls.auth.isLoggedIn, ctrls.category.getCategories);
-router.get("/:id", ctrls.category.getCategory);
+router.get("/:id", ctrls.auth.isLoggedIn, ctrls.category.getCategory);
 
 router.post(
   "/",

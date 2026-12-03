@@ -17,7 +17,6 @@ const mongoSanitizeMiddleware = (req, res, next) => {
   };
   if (req.body) req.body = sanitize(req.body);
   if (req.query) req.query = sanitize(req.query);
-  if (req.params) req.params = sanitize(req.params);
   next();
 };
 const sanitizeXss = (value) => {
@@ -40,6 +39,11 @@ const URL_XSS_KEYS = new Set([
   "image",
   "image_url",
   "logo_url",
+  "instagram",
+  "facebook",
+  "telegram",
+  "whatsapp",
+  "mapUrl",
 ]);
 
 const isSafeMediaUrl = (value) =>
@@ -89,7 +93,6 @@ const xssMiddleware = (req, res, next) => {
   };
   if (req.body) req.body = sanitize(req.body);
   if (req.query) req.query = sanitize(req.query);
-  if (req.params) req.params = sanitize(req.params);
   next();
 };
 const hppOptions = {
@@ -101,16 +104,6 @@ const hppOptions = {
   ],
 };
 const hppMiddleware = hpp(hppOptions);
-const sanitizeBody = (req, res, next) => {
-  if (req.body) {
-    Object.keys(req.body).forEach((key) => {
-      if (key.startsWith("$")) {
-        delete req.body[key];
-      }
-    });
-  }
-  next();
-};
 const preventPrototypePollution = (req, res, next) => {
   const forbiddenKeys = ["__proto__", "constructor", "prototype"];
   const sanitize = (obj, depth = 0) => {
@@ -126,14 +119,12 @@ const preventPrototypePollution = (req, res, next) => {
   };
   if (req.body) sanitize(req.body);
   if (req.query) sanitize(req.query);
-  if (req.params) sanitize(req.params);
   next();
 };
 module.exports = {
   mongoSanitize: mongoSanitizeMiddleware,
   xss: xssMiddleware,
   hpp: hppMiddleware,
-  sanitizeBody,
   preventPrototypePollution,
   sanitizeMediaUrl,
 };

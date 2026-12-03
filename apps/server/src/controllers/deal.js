@@ -15,6 +15,7 @@ const {
 } = require("../constants/cache");
 
 const { Deal, Product, File } = DB.models;
+const { Op } = DB.Sequelize;
 
 async function invalidateDealCaches() {
   await Promise.all([
@@ -40,6 +41,7 @@ function serializeDeal(row) {
     image: plain.image || "",
     files: serializeFiles(plain.files),
     endsAtOffsetHours: Number(plain.endsAtOffsetHours || 24),
+    endsAt: plain.endsAt ? new Date(plain.endsAt).toISOString() : null,
     isActive: Boolean(plain.isActive),
     stock: plain.product ? Number(plain.product.stock ?? 0) : undefined,
     unit: plain.product?.unit || undefined,
@@ -64,11 +66,15 @@ exports.getDeals = catchAsync(async (req, res) => {
   if (!includeInactive) {
     const cached = await cache.get(DEALS_ALL_KEY);
     if (cached) {
+      const nowMs = Date.now();
+      const activeCached = Array.isArray(cached)
+        ? cached.filter((d) => !d.endsAt || new Date(d.endsAt).getTime() > nowMs)
+        : cached;
       return res.status(200).json({
         status: "success",
         fromCache: true,
         time: `${Date.now() - req.time} ms`,
-        deals: cached,
+        deals: activeCached,
       });
     }
     if (_inFlightDeals) {
@@ -82,8 +88,12 @@ exports.getDeals = catchAsync(async (req, res) => {
     }
     _inFlightDeals = (async () => {
       try {
+        const now = new Date();
         const rows = await Deal.findAll({
-          where: { isActive: true },
+          where: {
+            isActive: true,
+            [Op.or]: [{ endsAt: null }, { endsAt: { [Op.gt]: now } }],
+          },
           include: [
             {
               model: Product,
@@ -168,6 +178,7 @@ exports.createDeal = catchAsync(async (req, res) => {
         oldPrice: Math.round(parsedOldPrice),
         image: image ? String(image).trim() : "",
         endsAtOffsetHours: parsedHours,
+        endsAt: new Date(Date.now() + parsedHours * 3600 * 1000),
         isActive: parseBool(req.body?.isActive) ?? true,
         sortControl: Number.isFinite(maxSort) ? maxSort + 1 : 1,
       },
@@ -235,9 +246,21 @@ exports.updateDeal = catchAsync(async (req, res) => {
       const h = Number(req.body.endsAtOffsetHours);
       if (!Number.isFinite(h) || h < 1) throw new AppError("Անվավեր տևողություն", 400);
       payload.endsAtOffsetHours = h;
+      payload.endsAt = new Date(Date.now() + h * 3600 * 1000);
     }
     const parsedActive = parseBool(req.body?.isActive);
-    if (parsedActive !== undefined) payload.isActive = parsedActive;
+    if (parsedActive !== undefined) {
+      payload.isActive = parsedActive;
+      if (
+        parsedActive === true &&
+        payload.endsAt === undefined &&
+        row.endsAt &&
+        new Date(row.endsAt) <= new Date()
+      ) {
+        const hours = Number(row.endsAtOffsetHours || 24);
+        payload.endsAt = new Date(Date.now() + hours * 3600 * 1000);
+      }
+    }
 
     const shouldClearUploadedImage =
       !req.files?.deal_img &&

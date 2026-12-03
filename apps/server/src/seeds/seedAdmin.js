@@ -15,7 +15,14 @@ async function seedAdmin() {
   const email = (process.env.ADMIN_EMAIL || "admin@plusminus.am")
     .trim()
     .toLowerCase();
-  const password = process.env.ADMIN_PASSWORD || "PlusMinus#2026!";
+  const isProduction = process.env.NODE_ENV === "production";
+  const envPassword = (process.env.ADMIN_PASSWORD || "").trim();
+  if (isProduction && !envPassword) {
+    throw new Error(
+      "[seedAdmin] ADMIN_PASSWORD must be explicitly set when NODE_ENV=production",
+    );
+  }
+  const password = envPassword || "PlusMinus#2026!";
   const name = process.env.ADMIN_NAME || "Ադմինիստրատոր";
 
   let user = await User.findOne({ where: { email } });

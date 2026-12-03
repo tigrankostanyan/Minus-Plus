@@ -27,9 +27,9 @@ function getDefaultPack(product) {
   return matched || options[0] || unit;
 }
 
-function getPackPrice(basePrice, baseUnit, packOptions, selectedPack) {
+function getPackMultiplier(baseUnit, packOptions, selectedPack) {
   const basePack = getDefaultPack({ unit: baseUnit, packOptions });
-  if (!selectedPack || selectedPack === basePack) return basePrice;
+  if (!selectedPack || selectedPack === basePack) return 1;
 
   const baseMeasure = parsePackMeasure(basePack);
   const targetMeasure = parsePackMeasure(selectedPack);
@@ -40,15 +40,31 @@ function getPackPrice(basePrice, baseUnit, packOptions, selectedPack) {
     baseMeasure.unitGroup !== "other" &&
     baseMeasure.unitGroup === targetMeasure.unitGroup
   ) {
-    const ratio = targetMeasure.value / baseMeasure.value;
-    return Math.max(10, Math.round((basePrice * ratio) / 10) * 10);
+    return targetMeasure.value / baseMeasure.value;
   }
 
-  return basePrice;
+  return 1;
+}
+
+function getPackStockUnits(quantity, baseUnit, packOptions, selectedPack) {
+  const qty = Number(quantity);
+  if (!Number.isFinite(qty) || qty <= 0) return 0;
+  const ratio = getPackMultiplier(baseUnit, packOptions, selectedPack);
+  // Product.stock is stored as INTEGER base units; rounding up prevents overselling
+  // fractional packs, and reusing this helper on restore guarantees round-trip symmetry.
+  return Math.max(1, Math.ceil(qty * ratio - 1e-9));
+}
+
+function getPackPrice(basePrice, baseUnit, packOptions, selectedPack) {
+  const ratio = getPackMultiplier(baseUnit, packOptions, selectedPack);
+  if (ratio === 1) return basePrice;
+  return Math.max(10, Math.round((basePrice * ratio) / 10) * 10);
 }
 
 module.exports = {
   parsePackMeasure,
   getDefaultPack,
+  getPackMultiplier,
+  getPackStockUnits,
   getPackPrice,
 };

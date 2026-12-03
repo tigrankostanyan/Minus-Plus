@@ -302,4 +302,105 @@ describe("orderService.updateStatus (state machine & delivery timeframe)", () =>
     expect(product.update).toHaveBeenCalledWith({ stock: 5 }, expect.any(Object));
     expect(order.status).toBe("CANCELLED");
   });
+
+  test("applies pack-size multiplier on stock check, deduction, and cancellation restore", async () => {
+    const cheese = makeProduct({
+      id: 5,
+      sku: "lori-cheese",
+      price: 2000,
+      unit: "500 գ",
+      packOptions: ["300 գ", "500 գ", "1 կգ"],
+      stock: 5,
+    });
+    mockOrderModel.findOne.mockResolvedValue(null);
+    mockProductModel.findAll
+      .mockResolvedValueOnce([cheese])
+      .mockResolvedValueOnce([cheese]);
+    mockOrderModel.create.mockImplementation(async (data) => ({ id: 88, ...data }));
+    mockRepo.findById.mockResolvedValue({ id: 88, status: "PENDING_APPROVAL" });
+
+    // 2 x "1 կգ" = 4 base units of "500 գ" -> stock drops from 5 to 1
+    await orderService.createOrder({
+      ...baseOrderBody,
+      items: [{ productId: "lori-cheese", selectedPack: "1 կգ", quantity: 2 }],
+    });
+    expect(cheese.update).toHaveBeenCalledWith({ stock: 1 }, expect.any(Object));
+
+    // Ordering 1 more "1 կգ" (2 base units) when stock is 1 must reject with 409
+    mockProductModel.findAll
+      .mockResolvedValueOnce([cheese])
+      .mockResolvedValueOnce([cheese]);
+    await expect(
+      orderService.createOrder({
+        ...baseOrderBody,
+        items: [{ productId: "lori-cheese", selectedPack: "1 կգ", quantity: 1 }],
+      }),
+    ).rejects.toMatchObject({ statusCode: 409 });
+
+    // Cancelling restores the exact 4 base units back to 5
+    const order = makeOrder("CONFIRMED");
+    mockOrderModel.findByPk.mockResolvedValue(order);
+    mockOrderItemModel.findAll.mockResolvedValue([
+      { productId: 5, quantity: 2, selectedPack: "1 կգ" },
+    ]);
+    mockProductModel.findAll.mockResolvedValueOnce([cheese]);
+    mockRepo.findById.mockResolvedValueOnce(order);
+
+    await orderService.updateStatus(10, { status: "CANCELLED" }, 7);
+    expect(cheese.update).toHaveBeenLastCalledWith({ stock: 5 }, expect.any(Object));
+  });
+
+  test("marks early idempotency replay with __idempotentReplay and rejects payload mismatch with 409", async () => {
+    const existingOrder = {
+      id: 78,
+      orderNumber: "PM-7778",
+      idempotencyKey: "11111111-1111-4111-8111-111111111111",
+      customerName: baseOrderBody.customerName,
+      phone: baseOrderBody.phone,
+      address: baseOrderBody.address,
+      paymentMethod: "cash",
+      items: [{ productId: 1, productSku: "pm-1", selectedPack: "1 հատ", quantity: 2 }],
+    };
+    mockOrderModel.findOne.mockResolvedValueOnce(existingOrder);
+
+    const replayed = await orderService.createOrder({
+      ...baseOrderBody,
+      idempotencyKey: "11111111-1111-4111-8111-111111111111",
+    });
+    expect(replayed).toBe(existingOrder);
+    expect(replayed.__idempotentReplay).toBe(true);
+
+    mockOrderModel.findOne.mockResolvedValueOnce(existingOrder);
+    await expect(
+      orderService.createOrder({
+        ...baseOrderBody,
+        idempotencyKey: "11111111-1111-4111-8111-111111111111",
+        items: [{ productId: "pm-1", selectedPack: "1 հատ", quantity: 5 }],
+      }),
+    ).rejects.toMatchObject({ statusCode: 409 });
+  });
+
+  test("rejects non-integer quantities and aggregated quantities exceeding MAX_ITEM_QTY", async () => {
+    await expect(
+      orderService.createOrder({
+        ...baseOrderBody,
+        items: [{ productId: "pm-1", quantity: 1.5 }],
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    const p1 = makeProduct({ id: 1, sku: "pm-1", stock: 5000 });
+    mockOrderModel.findOne.mockResolvedValue(null);
+    mockProductModel.findAll
+      .mockResolvedValueOnce([p1])
+      .mockResolvedValueOnce([p1]);
+    await expect(
+      orderService.createOrder({
+        ...baseOrderBody,
+        items: [
+          { productId: "pm-1", quantity: 600 },
+          { productId: "pm-1", quantity: 500 },
+        ],
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
 });

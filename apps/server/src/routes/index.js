@@ -14,5 +14,4 @@ module.exports = routes = {
   aboutSetting: require("./aboutSetting"),
   siteSetting: require("./siteSetting"),
   adminAnalytics: require("./adminAnalytics"),
-  security: require("./security"),
 };

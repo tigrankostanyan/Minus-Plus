@@ -18,7 +18,6 @@ DB.models = {
   NewsletterSubscriber: require("./newsletterSubscriber")(connect, Sequelize.DataTypes),
   Faq: require("./faq")(connect, Sequelize.DataTypes),
   FaqCategory: require("./faqCategory")(connect, Sequelize.DataTypes),
-  RefreshToken: require("./refreshToken")(connect, Sequelize.DataTypes),
   AdminMenuItem: require("./adminMenuItem")(connect, Sequelize.DataTypes),
   AboutSetting: require("./aboutSetting")(connect, Sequelize.DataTypes),
   SiteSetting: require("./siteSetting")(connect, Sequelize.DataTypes),
@@ -200,16 +199,7 @@ DB.models.File.belongsTo(DB.models.SiteSetting, {
   constraints: false,
 });
 
-// Auth sessions & refresh tokens
-DB.models.User.hasMany(DB.models.RefreshToken, {
-  foreignKey: "userId",
-  as: "refreshTokens",
-  onDelete: "CASCADE",
-});
-DB.models.RefreshToken.belongsTo(DB.models.User, {
-  foreignKey: "userId",
-  as: "user",
-});
+// Auth sessions
 DB.models.User.hasMany(DB.models.OAuthSession, {
   foreignKey: "userId",
   as: "oauthSessions",

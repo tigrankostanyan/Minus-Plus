@@ -41,6 +41,7 @@ router.get(
 // Silent session probe for SPA login/guard screens: returns 200 { user: null } when no session cookies exist.
 router.get(
   "/session",
+  adminIpAllowlist,
   (req, res, next) => {
     if (!req.cookies?.session_token || !req.cookies?.session_sig) {
       return res.status(200).json({
@@ -67,6 +68,7 @@ router.post(
 // Token refresh: also requires the double-submit CSRF token.
 router.post(
   "/token",
+  adminIpAllowlist,
   security.csrfProtection,
   refreshLimiter,
   ctrls.auth.refreshToken,

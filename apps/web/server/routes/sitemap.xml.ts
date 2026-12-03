@@ -33,9 +33,16 @@ async function fetchJson<T>(url: string): Promise<T | null> {
 
 export default async function sitemapXmlHandler(event: H3EventLike) {
   const url = new URL(event.req.url)
-  const fwdProto = (event.req.headers.get('x-forwarded-proto') || '').split(',')[0].trim()
-  const proto = fwdProto ? `${fwdProto}:` : url.protocol
-  const origin = (process.env.SITE_URL || `${proto}//${url.host}`).replace(/\/+$/, '')
+  const configuredSiteUrl = process.env.SITE_URL?.trim()
+  const rawFwdProto = (event.req.headers.get('x-forwarded-proto') || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+  const proto =
+    rawFwdProto === 'http' || rawFwdProto === 'https'
+      ? `${rawFwdProto}:`
+      : url.protocol
+  const origin = (configuredSiteUrl || `${proto}//${url.host}`).replace(/\/+$/, '')
 
   const now = Date.now()
   if (cachedSitemap && cachedSitemap.origin === origin && cachedSitemap.expiresAt > now) {

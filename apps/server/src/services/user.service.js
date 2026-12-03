@@ -213,7 +213,6 @@ async function hardDeleteUsers(rawIds, { requireAllFound = false } = {}) {
   const {
     User,
     OAuthSession,
-    RefreshToken,
     Order,
     File,
   } = DB.models;
@@ -245,7 +244,6 @@ async function hardDeleteUsers(rawIds, { requireAllFound = false } = {}) {
   const t = await dbCon.con.transaction();
   try {
     await OAuthSession.destroy({ where: { userId: targetIds }, transaction: t });
-    await RefreshToken.destroy({ where: { userId: targetIds }, transaction: t });
     if (Order) {
       await Order.update({ userId: null }, { where: { userId: targetIds }, transaction: t });
     }

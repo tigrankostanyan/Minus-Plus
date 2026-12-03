@@ -4,11 +4,16 @@ interface H3EventLike {
 
 export default function robotsTxtHandler(event: H3EventLike) {
   const url = new URL(event.req.url)
-  const fwdProto = (event.req.headers.get('x-forwarded-proto') || '').split(',')[0].trim()
-  const fwdHost = (event.req.headers.get('x-forwarded-host') || '').split(',')[0].trim()
-  const proto = fwdProto ? `${fwdProto}:` : url.protocol
-  const host = fwdHost || url.host
-  const origin = (process.env.SITE_URL || `${proto}//${host}`).replace(/\/+$/, '')
+  const configuredSiteUrl = process.env.SITE_URL?.trim()
+  const rawFwdProto = (event.req.headers.get('x-forwarded-proto') || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+  const proto =
+    rawFwdProto === 'http' || rawFwdProto === 'https'
+      ? `${rawFwdProto}:`
+      : url.protocol
+  const origin = (configuredSiteUrl || `${proto}//${url.host}`).replace(/\/+$/, '')
   const body = [
     'User-agent: *',
     'Allow: /',
@@ -25,7 +30,9 @@ export default function robotsTxtHandler(event: H3EventLike) {
     status: 200,
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600',
+      'Cache-Control': configuredSiteUrl
+        ? 'public, max-age=3600'
+        : 'private, max-age=60',
     },
   })
 }

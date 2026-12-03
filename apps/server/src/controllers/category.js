@@ -15,7 +15,10 @@ exports.getCategories = catchAsync(async (req, res) => {
 });
 
 exports.getCategory = catchAsync(async (req, res) => {
-  const category = await categoryService.getByIdOrSlug(req.params.id);
+  const includeInactive = canUseAdminPrivilege(req);
+  const category = await categoryService.getByIdOrSlug(req.params.id, {
+    includeInactive,
+  });
   res.status(200).json({
     status: "success",
     time: `${Date.now() - req.time} ms`,

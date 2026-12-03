@@ -106,7 +106,6 @@ app.use(
 app.use(security.mongoSanitize);
 app.use(security.xss);
 app.use(security.hpp);
-app.use(security.sanitizeBody);
 app.use(security.preventPrototypePollution);
 app.set("etag", "strong");
 app.use(cookieParser());

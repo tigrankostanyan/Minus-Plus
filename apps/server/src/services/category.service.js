@@ -162,14 +162,16 @@ async function list({ includeInactive = false } = {}) {
   return { categories, fromCache: false };
 }
 
-async function getByIdOrSlug(idOrSlug) {
+async function getByIdOrSlug(idOrSlug, { includeInactive = false } = {}) {
   const str = String(idOrSlug || "").trim();
   const num = Number(str);
   const row =
     Number.isInteger(num) && num > 0
       ? await repo.findById(num)
       : await repo.findBySlug(str);
-  if (!row) throw new AppError("Կատեգորիան չի գտնվել", 404);
+  if (!row || (!includeInactive && row.isActive === false)) {
+    throw new AppError("Կատեգորիան չի գտնվել", 404);
+  }
   return serializeCategory(row);
 }
 

@@ -15,6 +15,7 @@ router.post('/mfa/challenge', adminIpAllowlist, security.csrfProtection, mfaChal
 
 router.get(
   '/sse/session',
+  adminIpAllowlist,
   authenticate,
   suspiciousSessionDetector,
   (req, res) => {

@@ -197,9 +197,29 @@ async function revokeAllUserSessions(userId, reason = 'admin_action') {
   }
 }
 
-// Called on every authenticated request.
+const ACTIVITY_THROTTLE_MS = 2 * 60 * 1000;
+const ACTIVITY_CACHE_MAX_SIZE = 5000;
+const _lastActivityWriteAt = new Map();
+
+// Called on authenticated requests; throttled to once every 2 minutes per session
+// to avoid unnecessary MySQL write amplification under concurrent traffic.
 async function updateSessionActivity(tokenHash) {
-  const now = new Date();
+  const nowMs = Date.now();
+  const prevMs = _lastActivityWriteAt.get(tokenHash) || 0;
+  if (nowMs - prevMs < ACTIVITY_THROTTLE_MS) {
+    return;
+  }
+  if (_lastActivityWriteAt.size >= ACTIVITY_CACHE_MAX_SIZE) {
+    for (const [k, ts] of _lastActivityWriteAt.entries()) {
+      if (nowMs - ts >= ACTIVITY_THROTTLE_MS) _lastActivityWriteAt.delete(k);
+    }
+    if (_lastActivityWriteAt.size >= ACTIVITY_CACHE_MAX_SIZE) {
+      _lastActivityWriteAt.clear();
+    }
+  }
+  _lastActivityWriteAt.set(tokenHash, nowMs);
+
+  const now = new Date(nowMs);
   await getOAuthSession().update(
     { lastUsedAt: now },
     { where: { sessionTokenHash: tokenHash, isValid: true } },

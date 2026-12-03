@@ -1,4 +1,5 @@
 const DB = require("../models");
+const { batchReorder } = require("../utils/batchReorder");
 const { User, File } = DB.models;
 const { Op } = DB.Sequelize;
 const userIncludes = [
@@ -25,12 +26,5 @@ module.exports = {
       attributes: ["id"],
       where: { role: { [Op.notIn]: ["admin"] } },
     }),
-  reorder: async (ids, t) => {
-    for (let i = 0; i < ids.length; i++) {
-      await User.update(
-        { sortControl: i + 1 },
-        { where: { id: ids[i] }, transaction: t, hooks: false },
-      );
-    }
-  },
+  reorder: async (ids, t) => batchReorder(User, ids, t),
 };

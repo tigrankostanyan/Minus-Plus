@@ -1,4 +1,5 @@
 const DB = require("../models");
+const { batchReorder } = require("../utils/batchReorder");
 const { AdminMenuItem } = DB.models;
 
 module.exports = {
@@ -19,14 +20,7 @@ module.exports = {
 
   findAllIds: async () => AdminMenuItem.findAll({ attributes: ["id"] }),
 
-  reorder: async (ids, t) => {
-    for (let i = 0; i < ids.length; i++) {
-      await AdminMenuItem.update(
-        { sortControl: i + 1 },
-        { where: { id: ids[i] }, transaction: t, hooks: false },
-      );
-    }
-  },
+  reorder: async (ids, t) => batchReorder(AdminMenuItem, ids, t),
 
   create: async (payload) => AdminMenuItem.create(payload),
 

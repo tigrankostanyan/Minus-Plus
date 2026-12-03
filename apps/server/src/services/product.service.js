@@ -8,6 +8,11 @@ const Files = require("../controllers/File");
 const { escapeLikeSearch } = require("../utils/sqlEscape");
 const { sanitizeSearchQuery } = require("../utils/searchSanitize");
 const { sanitizeMediaUrl } = require("../security/sanitize");
+const {
+  validateProductBadge,
+  validateProductSpecs,
+  validateProductStringArray,
+} = require("../utils/schemas");
 const repo = require("../repositories/productRepository");
 const categoryService = require("./category.service");
 const DB = require("../models");
@@ -699,7 +704,14 @@ async function getHomeCatalog({ slim = false } = {}) {
         categoryQuery("drinks", drinksId, 2),
         repo.findTopIds({ where: { isActive: true, isTopSelling: true }, order: popularOrder, limit: 3 }),
         repo.findTopIds({ where: { isActive: true, isTrending: true }, order: popularOrder, limit: 3 }),
-        Deal.findAll({ where: { isActive: true }, attributes: ["productId"], raw: true }),
+        Deal.findAll({
+          where: {
+            isActive: true,
+            [Op.or]: [{ endsAt: null }, { endsAt: { [Op.gt]: new Date() } }],
+          },
+          attributes: ["productId"],
+          raw: true,
+        }),
       ]);
 
       const idSet = new Set();
@@ -967,18 +979,34 @@ async function create(body, reqFiles = null) {
     throw new AppError("Ապրանքի անվանումը, slug-ը և sku-ն պարտադիր են", 400);
   }
   const price = Number(body.price);
-  if (!Number.isFinite(price) || price < 0) {
+  if (!Number.isFinite(price) || price < 0 || price > 100_000_000) {
     throw new AppError("Անվավեր գին", 400);
   }
+  const stock =
+    body.stock !== undefined
+      ? Math.min(1_000_000, Math.max(0, parseInt(body.stock, 10) || 0))
+      : 0;
+  const badge = validateProductBadge(body.badge);
+  const specs = validateProductSpecs(body.specs);
+  const packOptions = validateProductStringArray(body.packOptions, {
+    fieldName: "packOptions",
+    maxItems: 20,
+    maxItemLen: 100,
+  });
+  const tags = validateProductStringArray(body.tags, {
+    fieldName: "tags",
+    maxItems: 30,
+    maxItemLen: 60,
+  });
   const { categoryId, subcategoryId } = await resolveCategoryAndSubcategory(body);
 
   const created = await runInTransaction(async (t) => {
     const maxSort = await repo.findMaxSortControl();
     const product = await repo.create(
       {
-        sku,
-        slug,
-        name,
+        sku: sku.slice(0, 100),
+        slug: slug.slice(0, 200),
+        name: name.slice(0, 250),
         categoryId,
         subcategoryId,
         price: Math.round(price),
@@ -987,21 +1015,21 @@ async function create(body, reqFiles = null) {
             return null;
           }
           const parsedOld = Number(body.oldPrice);
-          if (!Number.isFinite(parsedOld) || parsedOld < 0) {
+          if (!Number.isFinite(parsedOld) || parsedOld < 0 || parsedOld > 100_000_000) {
             throw new AppError("Անվավեր հին գին", 400);
           }
           return Math.round(parsedOld);
         })(),
-        unit: String(body.unit || "1 հատ").trim(),
-        producer: String(body.producer || "Plus-Minus").trim(),
-        stock: body.stock !== undefined ? Math.max(0, parseInt(body.stock, 10) || 0) : 0,
-        image: body.image ? String(body.image).trim() : null,
+        unit: String(body.unit || "1 հատ").trim().slice(0, 100),
+        producer: String(body.producer || "Plus-Minus").trim().slice(0, 150),
+        stock,
+        image: body.image ? String(body.image).trim().slice(0, 500) : null,
         gallery: sanitizeGalleryField(body.gallery),
-        badge: parseJsonField(body.badge, null),
-        description: body.description ? String(body.description).trim() : "",
-        specs: parseJsonField(body.specs, {}),
-        packOptions: parseJsonField(body.packOptions, []),
-        tags: parseJsonField(body.tags, []),
+        badge,
+        description: body.description ? String(body.description).trim().slice(0, 10_000) : "",
+        specs,
+        packOptions,
+        tags,
         isPopular: Boolean(parseBool(body.isPopular)),
         isFeatured: Boolean(parseBool(body.isFeatured)),
         isNew: Boolean(parseBool(body.isNew)),
@@ -1047,7 +1075,9 @@ async function update(idOrSlug, body, reqFiles = null) {
   }
   if (body.price !== undefined) {
     const price = Number(body.price);
-    if (!Number.isFinite(price) || price < 0) throw new AppError("Անվավեր գին", 400);
+    if (!Number.isFinite(price) || price < 0 || price > 100_000_000) {
+      throw new AppError("Անվավեր գին", 400);
+    }
     payload.price = Math.round(price);
   }
   if (body.oldPrice !== undefined) {
@@ -1055,24 +1085,37 @@ async function update(idOrSlug, body, reqFiles = null) {
       payload.oldPrice = null;
     } else {
       const parsedOld = Number(body.oldPrice);
-      if (!Number.isFinite(parsedOld) || parsedOld < 0) {
+      if (!Number.isFinite(parsedOld) || parsedOld < 0 || parsedOld > 100_000_000) {
         throw new AppError("Անվավեր հին գին", 400);
       }
       payload.oldPrice = Math.round(parsedOld);
     }
   }
   if (body.stock !== undefined) {
-    payload.stock = Math.max(0, parseInt(body.stock, 10) || 0);
+    payload.stock = Math.min(1_000_000, Math.max(0, parseInt(body.stock, 10) || 0));
   }
-  for (const jsonKey of ["gallery", "badge", "specs", "packOptions", "tags"]) {
-    if (body[jsonKey] !== undefined) {
-      if (jsonKey === "gallery") {
-        payload.gallery = sanitizeGalleryField(body.gallery);
-      } else {
-        const fallback = jsonKey === "badge" ? null : jsonKey === "specs" ? {} : [];
-        payload[jsonKey] = parseJsonField(body[jsonKey], fallback);
-      }
-    }
+  if (body.gallery !== undefined) {
+    payload.gallery = sanitizeGalleryField(body.gallery);
+  }
+  if (body.badge !== undefined) {
+    payload.badge = validateProductBadge(body.badge);
+  }
+  if (body.specs !== undefined) {
+    payload.specs = validateProductSpecs(body.specs);
+  }
+  if (body.packOptions !== undefined) {
+    payload.packOptions = validateProductStringArray(body.packOptions, {
+      fieldName: "packOptions",
+      maxItems: 20,
+      maxItemLen: 100,
+    });
+  }
+  if (body.tags !== undefined) {
+    payload.tags = validateProductStringArray(body.tags, {
+      fieldName: "tags",
+      maxItems: 30,
+      maxItemLen: 60,
+    });
   }
   for (const boolKey of [
     "isPopular",

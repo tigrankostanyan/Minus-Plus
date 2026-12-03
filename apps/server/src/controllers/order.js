@@ -1,3 +1,4 @@
+const AppError = require("../utils/appError");
 const catchAsync = require("../utils/catchAsync");
 const orderService = require("../services/order.service");
 const { notifyNewOrder } = require("../utils/notify");
@@ -22,24 +23,18 @@ function sanitizeReplayOrder(order) {
 }
 
 exports.createOrder = catchAsync(async (req, res) => {
+  const hasRawKey =
+    req.body?.idempotencyKey !== undefined &&
+    req.body?.idempotencyKey !== null &&
+    String(req.body.idempotencyKey).trim() !== "";
   const rawIdempotencyKey =
     typeof req.body?.idempotencyKey === "string"
       ? req.body.idempotencyKey.trim().slice(0, 64)
       : null;
-  const idempotencyKey =
-    rawIdempotencyKey && UUID_IDEMPOTENCY_RE.test(rawIdempotencyKey)
-      ? rawIdempotencyKey
-      : null;
-
-  if (idempotencyKey) {
-    const existing = await orderService.findByIdempotencyKey(idempotencyKey);
-    if (existing) {
-      return res.status(201).json({
-        status: "success",
-        order: sanitizeReplayOrder(existing),
-      });
-    }
+  if (hasRawKey && (!rawIdempotencyKey || !UUID_IDEMPOTENCY_RE.test(rawIdempotencyKey))) {
+    throw new AppError("Անվավեր idempotencyKey", 400);
   }
+  const idempotencyKey = hasRawKey ? rawIdempotencyKey : null;
 
   const order = await orderService.createOrder({
     ...req.body,

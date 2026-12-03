@@ -4,7 +4,7 @@ const cache = require("../utils/cache");
 const { runInTransaction } = require("../utils/transaction");
 const { escapeLikeSearch } = require("../utils/sqlEscape");
 const { sanitizeSearchQuery } = require("../utils/searchSanitize");
-const { getDefaultPack, getPackPrice } = require("../utils/packPrice");
+const { getDefaultPack, getPackPrice, getPackStockUnits } = require("../utils/packPrice");
 const { normalizeArmenianPhone } = require("../utils/phone");
 const { blindIndex } = require("../lib/piiCrypto");
 const repo = require("../repositories/orderRepository");
@@ -112,6 +112,90 @@ async function getDeliveryRules() {
   };
 }
 
+function markIdempotentReplay(order) {
+  if (order && typeof order === "object") {
+    Object.defineProperty(order, "__idempotentReplay", {
+      value: true,
+      enumerable: false,
+      configurable: true,
+    });
+  }
+  return order;
+}
+
+function parseStrictPositiveInt(value) {
+  if (typeof value === "number") {
+    return Number.isInteger(value) ? value : NaN;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  }
+  return NaN;
+}
+
+function normalizePhoneForCompare(value) {
+  const raw = String(value || "").trim().replace(/\s+/g, "");
+  return normalizeArmenianPhone(raw) || raw;
+}
+
+function assertIdempotencyPayloadMatches(existing, body) {
+  if (!existing || !body || typeof body !== "object") return;
+
+  const incomingName = String(body.customerName ?? body.full_name ?? "").trim();
+  if (existing.customerName && incomingName && String(existing.customerName).trim() !== incomingName) {
+    throw new AppError("Idempotency key reuse with a different order payload", 409);
+  }
+
+  const incomingPhone = normalizePhoneForCompare(body.phone ?? body.phone_number);
+  if (existing.phone && incomingPhone && normalizePhoneForCompare(existing.phone) !== incomingPhone) {
+    throw new AppError("Idempotency key reuse with a different order payload", 409);
+  }
+
+  const incomingAddress = String(body.address ?? "").trim();
+  if (existing.address && incomingAddress && String(existing.address).trim() !== incomingAddress) {
+    throw new AppError("Idempotency key reuse with a different order payload", 409);
+  }
+
+  const rawPayment = body.payment ?? body.payment_method;
+  const incomingPayment =
+    rawPayment !== undefined && rawPayment !== null && String(rawPayment).trim() !== ""
+      ? String(rawPayment).trim().toLowerCase()
+      : "cash";
+  if (existing.paymentMethod && String(existing.paymentMethod).trim().toLowerCase() !== incomingPayment) {
+    throw new AppError("Idempotency key reuse with a different order payload", 409);
+  }
+
+  if (Array.isArray(existing.items) && existing.items.length > 0 && Array.isArray(body.items)) {
+    if (existing.items.length !== body.items.length) {
+      throw new AppError("Idempotency key reuse with a different order payload", 409);
+    }
+    const existingSigs = existing.items
+      .map((item) => ({
+        id: String(item.productId ?? ""),
+        sku: String(item.productSku ?? ""),
+        qty: Number(item.quantity),
+        pack: String(item.selectedPack ?? "").trim(),
+      }));
+    const unmatched = [...existingSigs];
+    for (const raw of body.items) {
+      const idOrSku = String(raw?.productId ?? raw?.sku ?? raw?.id ?? "").trim();
+      const qty = parseStrictPositiveInt(raw?.quantity);
+      const rawPack = typeof raw?.selectedPack === "string" ? raw.selectedPack.trim().slice(0, 100) : "";
+      const matchIdx = unmatched.findIndex(
+        (ex) =>
+          (ex.id === idOrSku || ex.sku === idOrSku) &&
+          ex.qty === qty &&
+          (!rawPack || ex.pack === rawPack),
+      );
+      if (matchIdx === -1) {
+        throw new AppError("Idempotency key reuse with a different order payload", 409);
+      }
+      unmatched.splice(matchIdx, 1);
+    }
+  }
+}
+
 async function createOrder(body) {
   const idempotencyKey =
     typeof body?.idempotencyKey === "string"
@@ -122,14 +206,16 @@ async function createOrder(body) {
   if (idempotencyKey) {
     const existing = await findByIdempotencyKey(idempotencyKey);
     if (existing) {
-      return existing;
+      assertIdempotencyPayloadMatches(existing, body);
+      return markIdempotentReplay(existing);
     }
   }
 
   const customerName = String(body?.customerName ?? body?.full_name ?? "").trim();
   const phone = String(body?.phone ?? body?.phone_number ?? "").trim().replace(/\s+/g, "");
   const address = String(body?.address ?? "").trim();
-  const deliveryDistrict = String(body?.deliveryDistrict || "Ք․ Արթիկ").trim();
+  const deliveryDistrict =
+    String(body?.deliveryDistrict || "Ք․ Արթիկ").trim().slice(0, 100) || "Ք․ Արթիկ";
   const rawPayment = body?.payment ?? body?.payment_method;
   let payment = "cash";
   if (rawPayment !== undefined && rawPayment !== null && String(rawPayment).trim() !== "") {
@@ -169,7 +255,7 @@ async function createOrder(body) {
       const numericIds = new Set();
       const skuSet = new Set();
       for (const raw of rawItems) {
-        const qty = parseInt(raw?.quantity, 10);
+        const qty = parseStrictPositiveInt(raw?.quantity);
         if (!Number.isInteger(qty) || qty < 1 || qty > MAX_ITEM_QTY) {
           throw new AppError("Ապրանքի քանակը սխալ է", 400);
         }
@@ -254,40 +340,61 @@ async function createOrder(body) {
       }
 
     const totalQtyByProductId = new Map();
+    const totalStockUnitsByProductId = new Map();
+    const resolvedWithPacks = [];
+
     for (const reqItem of resolvedRequests) {
+      const product = productById.get(reqItem.productId);
+      if (!product || !product.isActive) {
+        throw new AppError("Ապրանքը հասանելի չէ", 404);
+      }
+      const packOptions = Array.isArray(product.packOptions) ? product.packOptions : [];
+      const selectedPack =
+        reqItem.rawPack && packOptions.includes(reqItem.rawPack)
+          ? reqItem.rawPack
+          : getDefaultPack(product);
+      const stockUnits = getPackStockUnits(reqItem.qty, product.unit, packOptions, selectedPack);
+
       totalQtyByProductId.set(
         reqItem.productId,
         (totalQtyByProductId.get(reqItem.productId) || 0) + reqItem.qty,
       );
+      totalStockUnitsByProductId.set(
+        reqItem.productId,
+        (totalStockUnitsByProductId.get(reqItem.productId) || 0) + stockUnits,
+      );
+      resolvedWithPacks.push({
+        reqItem,
+        product,
+        packOptions,
+        selectedPack,
+      });
     }
 
     for (const productId of sortedProductIds) {
       const product = productById.get(productId);
       const totalQty = totalQtyByProductId.get(productId) || 0;
+      const totalStockUnits = totalStockUnitsByProductId.get(productId) || 0;
       if (!product || !product.isActive) {
         throw new AppError("Ապրանքը հասանելի չէ", 404);
       }
-      if (product.stock < totalQty) {
+      if (totalQty > MAX_ITEM_QTY) {
+        throw new AppError("Ապրանքի քանակը սխալ է", 400);
+      }
+      if (product.stock < totalStockUnits) {
         throw new AppError(
           `«${product.name}» ապրանքից պահեստում առկա է միայն ${product.stock} հատ`,
           409,
         );
       }
-      await product.update({ stock: product.stock - totalQty }, { transaction: t });
+      await product.update({ stock: product.stock - totalStockUnits }, { transaction: t });
     }
 
     let subtotal = 0;
     let itemCount = 0;
     const preparedItems = [];
 
-    for (const reqItem of resolvedRequests) {
-      const product = productById.get(reqItem.productId);
-      const packOptions = Array.isArray(product.packOptions) ? product.packOptions : [];
-      const selectedPack =
-        reqItem.rawPack && packOptions.includes(reqItem.rawPack)
-          ? reqItem.rawPack
-          : getDefaultPack(product);
-
+    for (const { reqItem, product, packOptions, selectedPack } of resolvedWithPacks) {
       const dealPrice = dealByProductId.get(product.id);
       const basePrice =
         dealPrice !== undefined && dealPrice < Number(product.price)
@@ -372,12 +479,8 @@ async function createOrder(body) {
     if (err?.name === "SequelizeUniqueConstraintError" && idempotencyKey) {
       const existing = await findByIdempotencyKey(idempotencyKey);
       if (existing) {
-        Object.defineProperty(existing, "__idempotentReplay", {
-          value: true,
-          enumerable: false,
-          configurable: true,
-        });
-        return existing;
+        assertIdempotencyPayloadMatches(existing, body);
+        return markIdempotentReplay(existing);
       }
     }
     throw err;
@@ -448,15 +551,14 @@ async function getById(id) {
 }
 
 async function restoreOrderInventory(items, t) {
-  const qtyByProductId = new Map();
+  const itemsByProductId = new Map();
   for (const item of items) {
     if (!item.productId || !item.quantity) continue;
-    qtyByProductId.set(
-      item.productId,
-      (qtyByProductId.get(item.productId) || 0) + Number(item.quantity),
-    );
+    const list = itemsByProductId.get(item.productId) || [];
+    list.push(item);
+    itemsByProductId.set(item.productId, list);
   }
-  const sortedIds = Array.from(qtyByProductId.keys()).sort((a, b) => a - b);
+  const sortedIds = Array.from(itemsByProductId.keys()).sort((a, b) => a - b);
   if (sortedIds.length > 0) {
     const products = await Product.findAll({
       where: { id: sortedIds },
@@ -465,9 +567,19 @@ async function restoreOrderInventory(items, t) {
       lock: t.LOCK.UPDATE,
     });
     for (const product of products) {
-      const addQty = qtyByProductId.get(product.id) || 0;
-      if (addQty > 0) {
-        await product.update({ stock: product.stock + addQty }, { transaction: t });
+      const productItems = itemsByProductId.get(product.id) || [];
+      const packOptions = Array.isArray(product.packOptions) ? product.packOptions : [];
+      let addStockUnits = 0;
+      for (const item of productItems) {
+        addStockUnits += getPackStockUnits(
+          item.quantity,
+          product.unit,
+          packOptions,
+          item.selectedPack,
+        );
+      }
+      if (addStockUnits > 0) {
+        await product.update({ stock: product.stock + addStockUnits }, { transaction: t });
       }
     }
   }

@@ -19,7 +19,6 @@ module.exports = {
   mongoSanitize: sanitize.mongoSanitize,
   xss: sanitize.xss,
   hpp: sanitize.hpp,
-  sanitizeBody: sanitize.sanitizeBody,
   preventPrototypePollution: sanitize.preventPrototypePollution,
   trustProxy: trustProxy.trustProxy,
   getClientIP: trustProxy.getClientIP,

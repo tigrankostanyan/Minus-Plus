@@ -27,7 +27,8 @@ function isEncrypted(value) {
 
 /**
  * Encrypts a PII string using AES-256-GCM (`enc:v1:<ivHex>:<tagHex>:<cipherHex>`).
- * Returns plaintext unchanged if PII_ENCRYPTION_KEY is not configured.
+ * Fails fast in production if PII_ENCRYPTION_KEY is missing/malformed;
+ * returns plaintext unchanged in non-production environments.
  */
 function encryptPii(plaintext) {
   if (plaintext === null || plaintext === undefined) return plaintext;
@@ -36,7 +37,14 @@ function encryptPii(plaintext) {
   if (value.startsWith(PREFIX)) return value;
 
   const key = getEncryptionKey();
-  if (!key) return value;
+  if (!key) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "PII_ENCRYPTION_KEY is required in production (64-char hex or 32-byte base64)",
+      );
+    }
+    return value;
+  }
 
   const iv = crypto.randomBytes(IV_BYTES);
   const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);

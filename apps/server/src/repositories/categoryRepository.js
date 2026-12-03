@@ -1,4 +1,5 @@
 const DB = require("../models");
+const { batchReorder } = require("../utils/batchReorder");
 const { Category, Subcategory, Product } = DB.models;
 
 module.exports = {
@@ -94,14 +95,7 @@ module.exports = {
     return Number.isFinite(max) ? max : 0;
   },
   findAllIds: async () => Category.findAll({ attributes: ["id"] }),
-  reorder: async (ids, t) => {
-    for (let i = 0; i < ids.length; i++) {
-      await Category.update(
-        { sortControl: i + 1 },
-        { where: { id: ids[i] }, transaction: t, hooks: false },
-      );
-    }
-  },
+  reorder: async (ids, t) => batchReorder(Category, ids, t),
   create: async (payload, t) => Category.create(payload, { transaction: t }),
   update: async (category, payload, t) => category.update(payload, { transaction: t }),
   destroy: async (category, t) => category.destroy({ transaction: t }),

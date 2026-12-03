@@ -1,12 +1,19 @@
 const security = require("../security");
 const redis = require("./redisClient");
 const sse = require("../lib/sse");
+const { isPiiEncryptionEnabled } = require("../lib/piiCrypto");
 const { startRetention } = require("./retention");
 const { logJson } = require("./logger");
 const PORT = process.env.PORT || 3300;
 const HOST = process.env.HOST || "127.0.0.1";
 const DB_RETRY_MAX_DELAY_MS = 30 * 1000;
 module.exports = function server(app) {
+  if (process.env.NODE_ENV === "production" && !isPiiEncryptionEnabled()) {
+    console.error(
+      "[Startup] FATAL: PII_ENCRYPTION_KEY must be set to a valid 32-byte key (64-char hex or base64) in production.",
+    );
+    process.exit(1);
+  }
   const DB = require("../models");
 
   // Bind the HTTP listener first: gating it on the DB sync means a

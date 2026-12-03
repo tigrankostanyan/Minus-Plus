@@ -1,4 +1,5 @@
 const DB = require("../models");
+const { batchReorder } = require("../utils/batchReorder");
 const { Product, Category, Subcategory } = DB.models;
 
 const CARD_PRODUCT_ATTRIBUTES = [
@@ -161,6 +162,7 @@ module.exports = {
   },
   findSearchCandidateIds: async ({ includeInactive = false, ftExpr, matchedCatIds = [], matchedSubIds = [] }) => {
     const { Op } = DB.Sequelize;
+    const SEARCH_CANDIDATE_LIMIT = 5000;
     const baseWhere = includeInactive ? {} : { isActive: true };
     const catOr = [];
     if (matchedCatIds.length > 0) catOr.push({ categoryId: { [Op.in]: matchedCatIds } });
@@ -170,12 +172,14 @@ module.exports = {
       Product.findAll({
         where: { ...baseWhere, [Op.and]: [ftExpr] },
         attributes: ["id"],
+        limit: SEARCH_CANDIDATE_LIMIT,
         raw: true,
       }),
       catOr.length > 0
         ? Product.findAll({
             where: { ...baseWhere, [Op.or]: catOr },
             attributes: ["id"],
+            limit: SEARCH_CANDIDATE_LIMIT,
             raw: true,
           })
         : Promise.resolve([]),
@@ -235,14 +239,7 @@ module.exports = {
     return Number.isFinite(max) ? max : 0;
   },
   findAllIds: async () => Product.findAll({ attributes: ["id"] }),
-  reorder: async (ids, t) => {
-    for (let i = 0; i < ids.length; i++) {
-      await Product.update(
-        { sortControl: i + 1 },
-        { where: { id: ids[i] }, transaction: t, hooks: false },
-      );
-    }
-  },
+  reorder: async (ids, t) => batchReorder(Product, ids, t),
   create: async (payload, t) => Product.create(payload, { transaction: t }),
   update: async (product, payload, t) => product.update(payload, { transaction: t }),
   destroy: async (product, t) => product.destroy({ transaction: t }),
