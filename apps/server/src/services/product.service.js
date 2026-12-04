@@ -658,6 +658,7 @@ async function getHomeCatalog({ slim = false } = {}) {
 
   const promise = (async () => {
     try {
+      const { Op } = DB.Sequelize;
       const popularOrder = [
         ["isPopular", "DESC"],
         ["id", "DESC"],
