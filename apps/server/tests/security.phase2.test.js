@@ -3,7 +3,7 @@
 process.env.NODE_ENV = "test";
 process.env.JWT_SECRET = process.env.JWT_SECRET || "s".repeat(48);
 process.env.CSRF_SECRET = process.env.CSRF_SECRET || "c".repeat(48);
-process.env.REDIS_URL = "";
+process.env.REDIS_SECRET = "";
 process.env.REDIS_SOCKET = "";
 
 const request = require("supertest");

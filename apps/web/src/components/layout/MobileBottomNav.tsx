@@ -117,11 +117,17 @@ function useMobileKeyboardOpen(): boolean {
   return keyboardOpen
 }
 
-function MobileCartBadge() {
+function MobileCartBadge({ isActive }: { isActive: boolean }) {
   const cartCount = useCartCount()
   if (cartCount <= 0) return null
   return (
-    <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#1B7A4E] px-1 text-[9px] font-extrabold text-white ring-2 ring-white">
+    <span
+      className={`absolute flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-extrabold text-white ring-2 ring-white transition-all duration-300 ${
+        isActive
+          ? '-right-1 -top-1 bg-[#253D4E]'
+          : 'right-0.5 top-0.5 bg-[#1B7A4E]'
+      }`}
+    >
       {cartCount}
     </span>
   )
@@ -133,16 +139,20 @@ function MobileWishlistIcon({ isActive }: { isActive: boolean }) {
   return (
     <>
       <Heart
-        className={`h-5 w-5 ${
+        className={`h-[19px] w-[19px] ${
           isActive
-            ? 'fill-[#3BB77E]/15 text-[#18754B]'
+            ? 'fill-white/25 text-white'
             : wishlistCount > 0
               ? 'fill-rose-500 text-rose-500'
               : ''
         }`}
       />
       {wishlistCount > 0 && (
-        <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white ring-2 ring-white">
+        <span
+          className={`absolute flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white ring-2 ring-white transition-all duration-300 ${
+            isActive ? '-right-1 -top-1' : 'right-0.5 top-0.5'
+          }`}
+        >
           {wishlistCount}
         </span>
       )}
@@ -207,14 +217,21 @@ export function MobileBottomNav() {
     triggerRouteNavigation(4, '/about')
   }
 
+  const iconBubbleClass = (isActive: boolean) =>
+    `relative inline-flex h-[38px] w-[38px] items-center justify-center rounded-full transition-all duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      isActive
+        ? '-translate-y-[24px] bg-[#1B7A4E] text-white shadow-[0_6px_16px_-2px_rgba(27,122,78,0.45)]'
+        : 'translate-y-0 bg-transparent text-[#253D4E]/75 hover:text-[#18754B]'
+    }`
+
   return (
     <nav
       aria-label="Մոբայլ նավիգացիա"
       aria-hidden={keyboardOpen || undefined}
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 pt-2 min-[576px]:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 pt-6 min-[576px]:hidden"
     >
       <div
-        className={`relative w-full rounded-t-[20px] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-6px_rgba(37,61,78,0.12)] transition-[transform,opacity,visibility] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative w-full pb-[env(safe-area-inset-bottom)] transition-[transform,opacity,visibility] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           keyboardOpen
             ? 'pointer-events-none invisible translate-y-[120%] opacity-0'
             : 'pointer-events-auto visible translate-y-0 opacity-100'
@@ -222,7 +239,7 @@ export function MobileBottomNav() {
       >
         <MobileNavWaveBackdrop activeIndex={displayIndex} />
 
-        <div className="relative z-10 grid h-14 grid-cols-5 items-center px-3.5">
+        <div className="relative z-10 grid h-12 grid-cols-5 items-center px-4">
           <button
             type="button"
             onMouseEnter={() => preloadRoute('/')}
@@ -230,16 +247,10 @@ export function MobileBottomNav() {
             onClick={() => triggerRouteNavigation(0, '/')}
             aria-label="Գլխավոր"
             aria-current={displayIndex === 0 ? 'page' : undefined}
-            className="relative flex h-full w-full items-center justify-center pt-2"
+            className="relative flex h-full w-full items-center justify-center"
           >
-            <span
-              className={`inline-flex transition-colors duration-200 ${
-                displayIndex === 0
-                  ? 'text-[#18754B]'
-                  : 'text-[#253D4E]/75 hover:text-[#18754B]'
-              }`}
-            >
-              <Home className="h-5 w-5" />
+            <span className={iconBubbleClass(displayIndex === 0)}>
+              <Home className="h-[19px] w-[19px]" />
             </span>
           </button>
 
@@ -250,16 +261,10 @@ export function MobileBottomNav() {
             onClick={() => triggerRouteNavigation(1, '/shop')}
             aria-label="Խանութ և բաժիններ"
             aria-current={displayIndex === 1 ? 'page' : undefined}
-            className="relative flex h-full w-full items-center justify-center pt-2"
+            className="relative flex h-full w-full items-center justify-center"
           >
-            <span
-              className={`inline-flex transition-colors duration-200 ${
-                displayIndex === 1
-                  ? 'text-[#18754B]'
-                  : 'text-[#253D4E]/75 hover:text-[#18754B]'
-              }`}
-            >
-              <LayoutGrid className="h-5 w-5" />
+            <span className={iconBubbleClass(displayIndex === 1)}>
+              <LayoutGrid className="h-[19px] w-[19px]" />
             </span>
           </button>
 
@@ -270,17 +275,11 @@ export function MobileBottomNav() {
             onClick={() => triggerRouteNavigation(2, '/cart')}
             aria-label="Զամբյուղ"
             aria-current={displayIndex === 2 ? 'page' : undefined}
-            className="relative flex h-full w-full items-center justify-center pt-2"
+            className="relative flex h-full w-full items-center justify-center"
           >
-            <span
-              className={`relative inline-flex transition-colors duration-200 ${
-                displayIndex === 2
-                  ? 'text-[#18754B]'
-                  : 'text-[#253D4E]/75 hover:text-[#18754B]'
-              }`}
-            >
-              <ShoppingCart className="h-5 w-5" />
-              <MobileCartBadge />
+            <span className={iconBubbleClass(displayIndex === 2)}>
+              <ShoppingCart className="h-[19px] w-[19px]" />
+              <MobileCartBadge isActive={displayIndex === 2} />
             </span>
           </button>
 
@@ -291,15 +290,9 @@ export function MobileBottomNav() {
             onClick={() => triggerRouteNavigation(3, '/wishlist')}
             aria-label="Նախընտրածներ"
             aria-current={displayIndex === 3 ? 'page' : undefined}
-            className="relative flex h-full w-full items-center justify-center pt-2"
+            className="relative flex h-full w-full items-center justify-center"
           >
-            <span
-              className={`relative inline-flex transition-colors duration-200 ${
-                displayIndex === 3
-                  ? 'text-[#18754B]'
-                  : 'text-[#253D4E]/75 hover:text-[#18754B]'
-              }`}
-            >
+            <span className={iconBubbleClass(displayIndex === 3)}>
               <MobileWishlistIcon isActive={displayIndex === 3} />
             </span>
           </button>
@@ -311,16 +304,10 @@ export function MobileBottomNav() {
             onClick={triggerInfoOpen}
             aria-label="Մեր մասին և առաքում"
             aria-current={displayIndex === 4 ? 'page' : undefined}
-            className="relative flex h-full w-full items-center justify-center pt-2"
+            className="relative flex h-full w-full items-center justify-center"
           >
-            <span
-              className={`relative inline-flex transition-colors duration-200 ${
-                displayIndex === 4
-                  ? 'text-[#18754B]'
-                  : 'text-[#253D4E]/75 hover:text-[#18754B]'
-              }`}
-            >
-              <Info className="h-5 w-5" />
+            <span className={iconBubbleClass(displayIndex === 4)}>
+              <Info className="h-[19px] w-[19px]" />
             </span>
           </button>
         </div>

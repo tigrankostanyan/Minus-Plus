@@ -62,8 +62,8 @@ if (env.CSRF_SECRET && env.CSRF_SECRET.length < 32) {
 if (env.JWT_SECRET && env.CSRF_SECRET && env.JWT_SECRET === env.CSRF_SECRET) {
   errors.push('CSRF_SECRET must differ from JWT_SECRET')
 }
-if (!env.REDIS_URL && !env.REDIS_SOCKET) {
-  errors.push('REDIS_URL or REDIS_SOCKET must be configured for production fail-closed caching/rate-limiting')
+if (!env.REDIS_SECRET && !env.REDIS_SOCKET) {
+  errors.push('REDIS_SECRET or REDIS_SOCKET must be configured for production fail-closed caching/rate-limiting')
 }
 if (env.NODE_ENV !== 'production') {
   warnings.push(`NODE_ENV is "${env.NODE_ENV || 'unset'}" (expected "production" on live server)`)

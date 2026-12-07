@@ -43,7 +43,7 @@ const SCALE_INDEXES = [
 const FULLTEXT_INDEX = {
   table: "products",
   name: "idx_products_ft_search",
-  sql: "CREATE FULLTEXT INDEX `idx_products_ft_search` ON `products` (`name`, `producer`, `sku`) WITH PARSER ngram",
+  sql: "CREATE FULLTEXT INDEX `idx_products_ft_search` ON `products` (`name`, `producer`, `sku`)",
 };
 
 async function tableExists(con, tableName) {

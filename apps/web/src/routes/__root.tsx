@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   HeadContent,
   Link,
@@ -116,8 +116,66 @@ function RootComponent() {
   )
 }
 
+function RouteProgressBar() {
+  const isPending = useRouterState({ select: (s) => s.status === 'pending' })
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    if (!isPending) {
+      setVisible(false)
+      return
+    }
+    const timer = window.setTimeout(() => {
+      setVisible(true)
+    }, 120)
+    return () => window.clearTimeout(timer)
+  }, [isPending])
+
+  if (!visible) return null
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2.5px] overflow-hidden"
+    >
+      <div className="pm-route-progress h-full w-full bg-gradient-to-r from-[#3BB77E] via-[#29A56C] to-[#1B7A4E]" />
+    </div>
+  )
+}
+
 function PageOutlet() {
-  return <Outlet />
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const isPending = useRouterState({ select: (s) => s.status === 'pending' })
+  const initialPathnameRef = useRef(pathname)
+  const hasNavigatedRef = useRef(false)
+  const [showPendingFade, setShowPendingFade] = useState(false)
+
+  if (pathname !== initialPathnameRef.current) {
+    hasNavigatedRef.current = true
+  }
+
+  useEffect(() => {
+    if (!isPending) {
+      setShowPendingFade(false)
+      return
+    }
+    const timer = window.setTimeout(() => {
+      setShowPendingFade(true)
+    }, 120)
+    return () => window.clearTimeout(timer)
+  }, [isPending])
+
+  return (
+    <div
+      className={`transition-opacity duration-200 ease-out ${
+        showPendingFade ? 'opacity-70' : 'opacity-100'
+      }`}
+    >
+      <div key={pathname} className={hasNavigatedRef.current ? 'pm-page-enter' : undefined}>
+        <Outlet />
+      </div>
+    </div>
+  )
 }
 
 function InfoModalHost() {
@@ -148,6 +206,7 @@ function AppShell() {
 
   return (
     <>
+      <RouteProgressBar />
       <div
         inert={!isOnline}
         className={`flex min-h-screen flex-col bg-white pb-[calc(5rem+env(safe-area-inset-bottom))] text-[#253D4E] min-[576px]:pb-0 ${

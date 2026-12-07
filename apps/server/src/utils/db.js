@@ -4,13 +4,15 @@ const dbName = process.env.DB_NAME;
 const dbUsername = process.env.DB_USERNAME;
 const dbPassword = process.env.DB_PASSWORD;
 // 'localhost' may resolve to ::1 first and slow/fail the connect; use IPv4.
+const dbSocket = process.env.DB_SOCKET || null;
 const dbHost =
   process.env.DB_HOST === "localhost" ? "127.0.0.1" : process.env.DB_HOST;
 const dbPort = Number(process.env.DB_PORT) || 3306;
 const SAFE_DB_NAME_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 const dbConfig = {
-  host: dbHost,
-  port: dbPort,
+  ...(dbSocket
+    ? { dialectOptions: { socketPath: dbSocket } }
+    : { host: dbHost, port: dbPort }),
   dialect: "mysql",
   logging: false,
   pool: {
@@ -37,9 +39,11 @@ async function ensureDatabaseExists(opts = {}) {
   if (!SAFE_DB_NAME_RE.test(targetDb)) {
     throw new Error(`Invalid DB_NAME identifier: "${targetDb}"`);
   }
+  const targetSocket = opts.socketPath ?? dbSocket;
   const conn = await mysql.createConnection({
-    host: opts.host ?? dbHost,
-    port: opts.port ?? dbPort,
+    ...(targetSocket
+      ? { socketPath: targetSocket }
+      : { host: opts.host ?? dbHost, port: opts.port ?? dbPort }),
     user: opts.user ?? dbUsername,
     password: opts.password ?? dbPassword,
     connectTimeout: 10000,

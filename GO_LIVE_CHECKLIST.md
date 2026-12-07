@@ -34,7 +34,7 @@ This checklist separates **verified pre-release checks** (run against the reposi
   - Strong `DB_PASSWORD` and `MYSQL_ROOT_PASSWORD`
 - [ ] **Configure production `apps/server/.env`** from `apps/server/.env.example`:
   - Set `NODE_ENV=production`, `REQUIRE_ADMIN_MFA=true`, real `https://` URLs (`SERVER_URL`, `CLIENT_URL`, `ADMIN_URL`, `FRONTEND_URL`, `SITE_URL`)
-  - Set `REDIS_URL` / `REDIS_SOCKET` (API fails closed in production if Redis is absent)
+  - Set `REDIS_SECRET` / `REDIS_SOCKET` (API fails closed in production if Redis is absent)
   - Set real Twilio credentials (`TWILIO_*`) for 2-step order tracking SMS OTP and SMTP credentials (`EMAIL_*`) + Telegram/admin alert recipients
   - Configure `ADMIN_IP_ALLOWLIST` and/or `SECURITY_IP_ALLOWLIST` and optional `TURNSTILE_SECRET_KEY`
 - [ ] **Run strict environment check on the server:**

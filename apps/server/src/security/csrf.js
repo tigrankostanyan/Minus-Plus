@@ -150,6 +150,8 @@ function normalizeOrigin(value) {
 }
 function getAllowedOrigins(req) {
   const allowed = [
+    "https://plusminus.am",
+    "https://www.plusminus.am",
     process.env.CLIENT_URL,
     process.env.ADMIN_URL,
     process.env.FRONTEND_URL,

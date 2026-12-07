@@ -3,9 +3,9 @@ const isProduction = process.env.NODE_ENV === "production";
 const isTest = process.env.NODE_ENV === "test";
 // Fail fast: a production deployment without a configured cache backend must
 // not start silently on a degraded in-memory cache.
-if (isProduction && !process.env.REDIS_SOCKET && !process.env.REDIS_URL) {
+if (isProduction && !process.env.REDIS_SOCKET && !process.env.REDIS_SECRET) {
   console.error(
-    "🔴 Production requires REDIS_SOCKET or REDIS_URL (rate limiting, cache). Set NODE_ENV=development to run without Redis.",
+    "🔴 Production requires REDIS_SOCKET or REDIS_SECRET (rate limiting, cache). Set NODE_ENV=development to run without Redis.",
   );
   process.exit(1);
 }
@@ -136,10 +136,11 @@ const mockClient = {
   on() {},
 };
 const redisSocket = isTest ? null : process.env.REDIS_SOCKET || null;
-const redisUrl = isTest ? null : process.env.REDIS_URL || null;
+const redisUrl = isTest ? null : process.env.REDIS_SECRET || null;
 let realClient = null;
 let activeClient = mockClient;
 let rejectingLogged = false;
+let connectionErrorLogged = false;
 // In production a cache failure is never transparent: every operation fails
 // until the real client reconnects, so rate limiting fails closed. Rejections
 // are returned as promises (never thrown synchronously) so that callers using
@@ -171,16 +172,26 @@ const logFallback = (err) => {
   console.warn("🟡 Redis unavailable, using fallback:", err && err.message);
 };
 if (redisSocket || redisUrl) {
-  realClient = createClient({
-    ...(redisUrl ? { url: redisUrl } : {}),
-    socket: {
-      ...(redisSocket ? { path: redisSocket } : {}),
-      // Sync require() on Windows stalls the event loop; keep this timeout high.
-      connectTimeout: 30000,
-      // Keep retrying after the first failure instead of giving up.
-      reconnectStrategy: (retries) => Math.min(retries * 250, 3000),
-    },
-  });
+  const clientOptions = redisSocket
+    ? {
+        socket: {
+          path: redisSocket,
+          // Sync require() on Windows stalls the event loop; keep this timeout high.
+          connectTimeout: 30000,
+          // Keep retrying after the first failure instead of giving up.
+          reconnectStrategy: (retries) => Math.min(retries * 250, 3000),
+        },
+      }
+    : {
+        url: redisUrl,
+        socket: {
+          // Sync require() on Windows stalls the event loop; keep this timeout high.
+          connectTimeout: 30000,
+          // Keep retrying after the first failure instead of giving up.
+          reconnectStrategy: (retries) => Math.min(retries * 250, 3000),
+        },
+      };
+  realClient = createClient(clientOptions);
   // Production fails closed from the very first request: until "ready" fires,
   // operations reject instead of silently hitting the in-memory fallback.
   if (isProduction) {
@@ -189,8 +200,9 @@ if (redisSocket || redisUrl) {
   realClient.on("ready", () => {
     activeClient = realClient;
     rejectingLogged = false;
+    connectionErrorLogged = false;
     fallbackLogged = false;
-    console.log("🟢 Redis connected ✔————", redisUrl || redisSocket || "");
+    console.log("🟢 Redis connected ✔————", redisSocket || redisUrl || "");
   });
   realClient.on("reconnecting", () => {
     if (isProduction && activeClient === realClient) {
@@ -206,14 +218,18 @@ if (redisSocket || redisUrl) {
   });
   realClient.on("error", (err) => {
     if (activeClient === realClient) {
-      console.error("🔴 Redis error:", err.message);
+      console.error("🔴 Redis error:", err && (err.code || err.message || err));
       return;
     }
     // Never throw inside an event handler (crashes the process); log once
     // while down. Operations themselves fail closed until "ready" fires.
-    if (!rejectingLogged) {
-      rejectingLogged = true;
-      console.error("🔴 Redis down:", err && err.message);
+    if (!connectionErrorLogged) {
+      connectionErrorLogged = true;
+      console.error(
+        "🔴 Redis connect error:",
+        err && (err.message || err.code || err),
+        `(target: ${redisSocket || redisUrl || "none"})`,
+      );
     }
   });
 }

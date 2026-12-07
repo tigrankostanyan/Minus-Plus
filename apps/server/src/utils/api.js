@@ -21,7 +21,7 @@ module.exports = api = (app) => {
 
       let redisStatus = "in-memory";
       let redisOk = true;
-      if (process.env.NODE_ENV === "production" || process.env.REDIS_URL || process.env.REDIS_SOCKET) {
+      if (process.env.NODE_ENV === "production" || process.env.REDIS_SECRET || process.env.REDIS_SOCKET) {
         try {
           const pong = await Promise.race([
             redis.ping(),

@@ -6,7 +6,7 @@ dotenv.config({ path: path.join(__dirname, "../../.env") });
 const redisSocket = process.env.REDIS_SOCKET;
 const redisConnection = redisSocket
   ? { redis: { path: redisSocket } }
-  : process.env.REDIS_URL || "redis://127.0.0.1:6379";
+  : process.env.REDIS_SECRET || "redis://127.0.0.1:6379";
 const jobQueue = new Queue("background-jobs", redisConnection);
 jobQueue.on("error", (err) => {
   console.error("[Worker] Bull queue error:", err?.message || err);
