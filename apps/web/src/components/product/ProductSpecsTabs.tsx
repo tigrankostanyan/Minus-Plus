@@ -89,7 +89,7 @@ export function ProductSpecsTabs({ product }: ProductSpecsTabsProps) {
                 {formatDram(deliveryFee)}։
               </li>
             )}
-            <li>Վճարումը կարող եք կատարել կանխիկ (առաքիչին), Idram կամ Telcell համակարգերով։</li>
+            <li>Վճարումը կարող եք կատարել կանխիկ կամ քարտով (առաքիչին տեղում)։</li>
           </ul>
         )}
       </div>

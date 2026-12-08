@@ -163,7 +163,18 @@ export const Footer = memo(function Footer({ categories }: { categories: Categor
 
       <div className="container-pm mt-8 flex flex-col items-center justify-between gap-2 border-t border-[#ECECEC] pt-6 text-center text-xs text-[#59656E] sm:mt-10 sm:flex-row sm:text-left">
         <p suppressHydrationWarning>© {new Date().getFullYear()} {companyName}։ Բոլոր իրավունքները պաշտպանված են։</p>
-        <p className="sm:text-right">Առցանց առևտուր՝ արագ, թարմ և հուսալի</p>
+        <p className="sm:text-right">
+          Կայքը պատրաստված է{' '}
+          <a
+            href="https://myitsoft.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-[#18754B] transition-colors hover:text-[#145E3C] hover:underline"
+          >
+            MyITSoft
+          </a>
+          -ի կողմից
+        </p>
       </div>
     </footer>
   )

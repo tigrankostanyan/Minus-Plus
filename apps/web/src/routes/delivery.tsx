@@ -101,7 +101,7 @@ function DeliveryPage() {
     {
       icon: CreditCard,
       title: 'Կանխիկ և քարտով',
-      subtitle: 'Վճարեք տեղում՝ կանխիկ, POS տերմինալով կամ Idram/Telcell',
+      subtitle: 'Վճարեք տեղում՝ կանխիկ կամ քարտով (POS տերմինալով)',
     },
   ]
 
@@ -301,16 +301,16 @@ function DeliveryPage() {
                     Քարտով / Անկանխիկ
                   </h3>
                   <p className="text-xs font-medium text-[#18754B]">
-                    POS տերմինալ կամ բջջային դրամապանակ
+                    POS տերմինալով տեղում
                   </p>
                 </div>
               </div>
               <p className="mt-4 text-xs leading-relaxed text-[#4B5862] sm:text-sm">
-                Վճարեք անկանխիկ՝ շարժական POS տերմինալով պատվերը ստանալիս կամ նախապես նշեք
-                էլեկտրոնային վճարման եղանակը՝ արագ և անվտանգ գործարքի համար։
+                Վճարեք անկանխիկ՝ շարժական POS տերմինալով պատվերը ստանալիս՝ արագ և անվտանգ
+                գործարքի համար։
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                {['Visa / MasterCard / ArCa', 'Idram', 'Telcell'].map((method) => (
+                {['Visa', 'MasterCard', 'ArCa'].map((method) => (
                   <span
                     key={method}
                     className="rounded-full border border-[#DCEEE4] bg-[#F3FBF7] px-3 py-1 text-xs font-bold text-[#18754B]"

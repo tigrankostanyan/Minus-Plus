@@ -351,8 +351,7 @@ function AdminOrdersPage() {
                 options={[
                   { value: 'all', label: 'Բոլոր վճարումները' },
                   { value: 'cash', label: 'Կանխիկ' },
-                  { value: 'idram', label: 'Idram' },
-                  { value: 'telcell', label: 'Telcell' },
+                  { value: 'card', label: 'Քարտով' },
                 ]}
               />
             </div>

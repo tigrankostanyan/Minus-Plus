@@ -114,7 +114,7 @@ describe("orderService.createOrder", () => {
 
     const result = await orderService.createOrder({
       ...baseOrderBody,
-      payment: "idram",
+      payment: "card",
       items: [
         { productId: "pm-1", quantity: 2 },
         { productId: "pm-2", quantity: 1 },
@@ -128,7 +128,7 @@ describe("orderService.createOrder", () => {
         orderNumber: expect.stringMatching(/^PM-\d{4,6}$/),
         status: "PENDING_APPROVAL",
         deliveryTimeframe: null,
-        paymentMethod: "idram",
+        paymentMethod: "card",
         notes: "Զանգել դռան զանգը",
         subtotal: 4500,
         deliveryFee: 800,

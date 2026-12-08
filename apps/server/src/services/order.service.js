@@ -47,8 +47,8 @@ const ALLOWED_TRANSITIONS = {
   [DELIVERED_STATUS]: [],
   [CANCELLED_STATUS]: [],
 };
-const CHECKOUT_PAYMENT_METHODS = ["cash", "idram", "telcell"];
-const ALL_PAYMENT_METHODS = ["cash", "idram", "telcell", "card"];
+const CHECKOUT_PAYMENT_METHODS = ["cash", "card"];
+const ALL_PAYMENT_METHODS = ["cash", "card"];
 const MAX_ORDER_ITEMS = 100;
 const MAX_ITEM_QTY = 999;
 const MAX_TIMEFRAME_LENGTH = 120;

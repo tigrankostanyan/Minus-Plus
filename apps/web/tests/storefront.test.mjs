@@ -216,8 +216,7 @@ test('order helpers format confirmed Armenian message, labels, and legacy status
   assert.equal(normalizeOrderStatus(null), 'PENDING_APPROVAL')
   assert.equal(getOrderStatusLabel(undefined), 'Սպասում է հաստատման')
   assert.equal(getPaymentMethodLabel('cash'), 'Կանխիկ')
-  assert.equal(getPaymentMethodLabel('idram'), 'Idram')
-  assert.equal(getPaymentMethodLabel('telcell'), 'Telcell')
+  assert.equal(getPaymentMethodLabel('card'), 'Քարտով')
   assert.equal(getPaymentMethodLabel(undefined), 'Կանխիկ')
   assert.equal(
     formatConfirmedOrderMessage(undefined, undefined, undefined),

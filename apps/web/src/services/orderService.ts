@@ -7,6 +7,18 @@ import type {
 
 const API_BASE = '/api/v1'
 const CSRF_COOKIE_NAME = '_csrf'
+// Server CSRF TTL is 60 min; proactively refresh if older than 50 min to avoid 403s
+const CSRF_FRESH_WINDOW_MS = 50 * 60 * 1000
+
+function isFreshCsrfToken(token: string | null): token is string {
+  if (!token) return false
+  const parts = token.split('.')
+  if (parts.length !== 3) return false
+  const issuedAt = Number.parseInt(parts[1], 36)
+  if (!Number.isFinite(issuedAt)) return false
+  const ageMs = Date.now() - issuedAt
+  return ageMs >= -60_000 && ageMs < CSRF_FRESH_WINDOW_MS
+}
 
 function createTimeoutSignal(timeoutMs: number): {
   signal: AbortSignal
@@ -64,7 +76,9 @@ async function fetchCsrfToken(): Promise<string | null> {
 }
 
 export async function getCsrfToken(): Promise<string | null> {
-  return readCsrfCookie() ?? (await fetchCsrfToken())
+  const existing = readCsrfCookie()
+  if (isFreshCsrfToken(existing)) return existing
+  return fetchCsrfToken()
 }
 
 export async function postWithCsrf<T>(

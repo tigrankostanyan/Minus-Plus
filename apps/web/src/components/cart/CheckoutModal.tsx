@@ -711,7 +711,7 @@ function CheckoutModalContent({
               <span className="mb-1.5 block text-xs font-bold text-[#253D4E]">
                 Վճարման եղանակ
               </span>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {PAYMENT_METHOD_OPTIONS.map((opt) => {
                   const selected = payment === opt.value
                   return (

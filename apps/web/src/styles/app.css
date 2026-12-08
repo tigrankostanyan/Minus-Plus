@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource-variable/noto-sans-armenian";
 @source inline("bg-pink-50 bg-yellow-50");
 
 @font-face {
@@ -11,7 +12,7 @@
 }
 
 @theme {
-  --font-sans: "Noto Sans Armenian", "Noto Sans Armenian Fallback", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Noto Sans Armenian Variable", "Noto Sans Armenian", "Noto Sans Armenian Fallback", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --color-brand: #3bb77e;
   --color-brand-dark: #29a56c;
   --color-brand-deep: #249360;

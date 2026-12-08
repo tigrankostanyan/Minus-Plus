@@ -295,10 +295,6 @@ function getPaymentLabel(paymentMethod) {
   switch (String(paymentMethod || "").toLowerCase()) {
     case "card":
       return "Քարտով (POS տեղում)";
-    case "idram":
-      return "Idram";
-    case "telcell":
-      return "Telcell";
     default:
       return "Կանխիկ (տեղում)";
   }

@@ -106,7 +106,7 @@ function buildLimiter({
 
 const loginLimiter = buildLimiter({
   windowMs: 60 * 60 * 1000,
-  max: 5,
+  max: isDev ? 50 : 5,
   message:
     "Too many login attempts from this IP, please try again in an hour",
 });

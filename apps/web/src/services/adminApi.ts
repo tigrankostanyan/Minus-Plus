@@ -16,6 +16,17 @@ export type { OrderPaymentMethod, OrderStatus }
 
 const API_BASE = '/api/v1'
 const CSRF_COOKIE_NAME = '_csrf'
+const CSRF_FRESH_WINDOW_MS = 50 * 60 * 1000
+
+function isFreshCsrfToken(token: string | null): token is string {
+  if (!token) return false
+  const parts = token.split('.')
+  if (parts.length !== 3) return false
+  const issuedAt = Number.parseInt(parts[1], 36)
+  if (!Number.isFinite(issuedAt)) return false
+  const ageMs = Date.now() - issuedAt
+  return ageMs >= -60_000 && ageMs < CSRF_FRESH_WINDOW_MS
+}
 
 export class AdminApiError extends Error {
   status: number
@@ -72,7 +83,9 @@ async function fetchCsrfToken(): Promise<string | null> {
 }
 
 async function ensureCsrfToken(): Promise<string | null> {
-  return readCsrfCookie() ?? (await fetchCsrfToken())
+  const existing = readCsrfCookie()
+  if (isFreshCsrfToken(existing)) return existing
+  return fetchCsrfToken()
 }
 
 function createTimeoutSignal(

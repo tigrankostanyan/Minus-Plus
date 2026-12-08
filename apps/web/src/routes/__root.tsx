@@ -29,8 +29,6 @@ const LazyInfoModal = lazy(() =>
 
 const SITE_DESCRIPTION =
   'Plus-Minus առցանց սուպերմարկետ՝ թարմ կաթնամթերք, միրգ, բանջարեղեն, հացաբուլկեղեն և օրգանական մթերքներ արագ առաքմամբ Ք․ Արթիկում և հարակից համայնքներում։'
-const GOOGLE_FONT_URL =
-  'https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400..800&display=swap'
 
 export const Route = createRootRoute({
   staleTime: 5 * 60_000,
@@ -59,8 +57,6 @@ export const Route = createRootRoute({
     links: [
       { rel: 'icon', type: 'image/png', href: '/favicon.png' },
       { rel: 'apple-touch-icon', href: '/favicon.png' },
-      { rel: 'dns-prefetch', href: 'https://fonts.googleapis.com' },
-      { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
       { rel: 'stylesheet', href: appCss },
     ],
   }),
@@ -79,13 +75,6 @@ function RootComponent() {
   )
 
   useEffect(() => {
-    if (!document.querySelector('link[data-pm-font="noto"]')) {
-      const link = document.createElement('link')
-      link.rel = 'stylesheet'
-      link.href = GOOGLE_FONT_URL
-      link.setAttribute('data-pm-font', 'noto')
-      document.head.appendChild(link)
-    }
     if (!document.querySelector('link[rel="manifest"]')) {
       const manifestLink = document.createElement('link')
       manifestLink.rel = 'manifest'
@@ -279,9 +268,6 @@ function RootDocument({ children }: { children: ReactNode }) {
     <html lang="hy">
       <head>
         <HeadContent />
-        <noscript>
-          <link rel="stylesheet" href={GOOGLE_FONT_URL} />
-        </noscript>
       </head>
       <body>
         {children}

@@ -20,6 +20,8 @@ const helmetConfig = {
       imgSrc: ["'self'", "data:", "https:", "blob:"],
       connectSrc: [
         "'self'",
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
         "https://maps.googleapis.com",
         "https://challenges.cloudflare.com",
       ],

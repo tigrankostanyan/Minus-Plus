@@ -8,9 +8,9 @@ export const ORDER_STATUSES = [
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number]
 
-export const CHECKOUT_PAYMENT_METHODS = ['cash', 'idram', 'telcell'] as const
+export const CHECKOUT_PAYMENT_METHODS = ['cash', 'card'] as const
 export type CheckoutPaymentMethod = (typeof CHECKOUT_PAYMENT_METHODS)[number]
-export type OrderPaymentMethod = CheckoutPaymentMethod | 'card'
+export type OrderPaymentMethod = CheckoutPaymentMethod
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING_APPROVAL: 'Սպասում է հաստատման',
@@ -34,8 +34,7 @@ export const PAYMENT_METHOD_OPTIONS: ReadonlyArray<{
   description: string
 }> = [
   { value: 'cash', label: 'Կանխիկ', description: 'Վճարում առաքիչին տեղում' },
-  { value: 'idram', label: 'Idram', description: 'Արագ փոխանցում Idram-ով' },
-  { value: 'telcell', label: 'Telcell', description: 'Վճարում Telcell Wallet-ով' },
+  { value: 'card', label: 'Քարտով', description: 'Վճարում քարտով առաքիչին տեղում' },
 ]
 
 export const DELIVERY_TIMEFRAME_PRESETS = ['30-45 րոպե', '1-1.5 ժամ', '2 ժամ'] as const
@@ -74,10 +73,6 @@ export function getPaymentMethodLabel(method?: string | null): string {
   switch (method) {
     case 'cash':
       return 'Կանխիկ'
-    case 'idram':
-      return 'Idram'
-    case 'telcell':
-      return 'Telcell'
     case 'card':
       return 'Քարտով'
     default:

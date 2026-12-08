@@ -48,7 +48,7 @@ export function DeliveryTab() {
             {freeThreshold > 0 && deliveryFee > 0
               ? `Ստանդարտ առաքում՝ ${formatDram(deliveryFee)}։ `
               : 'Անվճար առաքում։ '}
-            Վճարում՝ կանխիկ, Idram կամ Telcell։
+            Վճարում՝ կանխիկ կամ քարտով։
           </p>
         </div>
       </div>

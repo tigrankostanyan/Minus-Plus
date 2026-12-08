@@ -6,7 +6,7 @@
   <p><strong>Հաճախորդ՝</strong> <%= customerName %></p>
   <p><strong>Հեռախոս՝</strong> <%= phone %></p>
   <p><strong>Հասցե՝</strong> <%= deliveryDistrict %>, <%= address %></p>
-  <p><strong>Վճարում՝</strong> <%= paymentMethod === 'idram' ? 'Idram' : paymentMethod === 'telcell' ? 'Telcell' : paymentMethod === 'card' ? 'Քարտով (POS տեղում)' : 'Կանխիկ (տեղում)' %></p>
+  <p><strong>Վճարում՝</strong> <%= paymentMethod === 'card' ? 'Քարտով (POS տեղում)' : 'Կանխիկ (տեղում)' %></p>
   <p><strong>Ընդամենը՝</strong> <%= total %> ֏</p>
   <% if (Array.isArray(items) && items.length) { %>
     <h3>Ապրանքներ</h3>
