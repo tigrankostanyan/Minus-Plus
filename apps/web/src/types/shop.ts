@@ -129,6 +129,7 @@ export interface ToastItem {
   image?: string
   type: 'cart' | 'wish' | 'info' | 'success' | 'error'
   sound?: 'cart' | 'wish' | 'remove' | 'info' | 'success' | 'error' | 'none'
+  leaving?: boolean
 }
 
 export interface OrderLocation {

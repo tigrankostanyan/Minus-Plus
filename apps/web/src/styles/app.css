@@ -164,9 +164,9 @@
   }
 }
 
-@keyframes toastSlideUp {
-  0% { opacity: 0; transform: translateY(14px) scale(0.97); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
+@keyframes toastSlideDown {
+  0% { opacity: 0; transform: translate3d(0, -18px, 0) scale(0.95); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 @keyframes adminPopoverIn {
@@ -212,7 +212,7 @@
 }
 
 .toast-enter {
-  animation: toastSlideUp 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: toastSlideDown 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .pm-reveal {

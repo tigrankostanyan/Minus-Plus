@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { AlertCircle, Check, Heart, Info, ShoppingBag, X } from 'lucide-react'
 import { useToast } from '~/context/ToastContext'
@@ -43,54 +43,111 @@ function ToastIcon({ type }: { type: ToastItem['type'] }) {
 
 export function ToastNotification() {
   const { toasts, dismissToast } = useToast()
-  const [hovered, setHovered] = useState(false)
+  const [dragState, setDragState] = useState<{ id: number; offsetY: number } | null>(null)
+  const touchStartYRef = useRef<number | null>(null)
   const pathname = useRouterState({
     select: (s) => s.location.pathname,
   })
   const isAdmin = pathname.startsWith('/admin')
-  const isProductPage = pathname.startsWith('/product/')
 
   if (toasts.length === 0) return null
 
-  const expandedHeight = toasts.length * 78
-  const collapsedHeight = 72 + Math.min(toasts.length - 1, 2) * 10
-
   const positionClass = isAdmin
-    ? 'bottom-4 right-4 w-[calc(100vw-2rem)] max-w-sm sm:bottom-5 sm:right-5'
-    : isProductPage
-      ? 'inset-x-3 bottom-[calc(8.75rem+env(safe-area-inset-bottom))] min-[576px]:inset-x-auto min-[576px]:bottom-5 min-[576px]:right-4 min-[576px]:w-80 sm:right-5'
-      : 'inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] min-[576px]:inset-x-auto min-[576px]:bottom-5 min-[576px]:right-4 min-[576px]:w-80 sm:right-5'
+    ? 'top-4 right-4 w-[calc(100vw-2rem)] max-w-sm sm:top-5 sm:right-5'
+    : 'inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] min-[576px]:inset-x-auto min-[576px]:top-4 min-[576px]:right-4 min-[576px]:w-80 sm:top-5 sm:right-5'
+
+  let activeCursor = 0
 
   return (
     <div
       role="status"
       aria-live="polite"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       className={`pointer-events-none fixed z-[70] ${positionClass}`}
-      style={{
-        height: `${hovered ? expandedHeight : collapsedHeight}px`,
-      }}
     >
-      {toasts.map((item, index) => {
-        const translateY = hovered ? -(index * 78) : -(index * 10)
-        const scale = hovered ? 1 : 1 - index * 0.045
-        const opacity = hovered ? 1 : index > 2 ? 0 : 1 - index * 0.18
+      {toasts.map((item) => {
+        const isLeaving = Boolean(item.leaving)
+        const visualIndex = isLeaving ? -1 : activeCursor
+        if (!isLeaving) {
+          activeCursor += 1
+        }
+
+        const isFront = !isLeaving && visualIndex === 0
+        const dragOffset = dragState?.id === item.id ? dragState.offsetY : 0
+
+        const translateY = isLeaving
+          ? -18
+          : Math.min(visualIndex, 3) * 8 + dragOffset
+        const scale = isLeaving
+          ? 0.94
+          : Math.max(0.86, 1 - visualIndex * 0.045)
+        const opacity = isLeaving
+          ? 0
+          : visualIndex > 2
+            ? 0
+            : Math.max(0, 1 - visualIndex * 0.16)
+        const zIndex = isLeaving ? 40 : 50 - visualIndex
         const isError = item.type === 'error'
         const isInfo = item.type === 'info'
 
         return (
           <div
             key={item.id}
+            onTouchStart={
+              isFront
+                ? (e) => {
+                    touchStartYRef.current = e.touches[0]?.clientY ?? null
+                  }
+                : undefined
+            }
+            onTouchMove={
+              isFront
+                ? (e) => {
+                    if (touchStartYRef.current === null) return
+                    const currentY = e.touches[0]?.clientY ?? touchStartYRef.current
+                    const deltaY = currentY - touchStartYRef.current
+                    if (deltaY < 0) {
+                      setDragState({ id: item.id, offsetY: Math.max(deltaY, -48) })
+                    }
+                  }
+                : undefined
+            }
+            onTouchEnd={
+              isFront
+                ? () => {
+                    const shouldDismiss =
+                      dragState?.id === item.id && dragState.offsetY <= -22
+                    touchStartYRef.current = null
+                    setDragState(null)
+                    if (shouldDismiss) {
+                      dismissToast(item.id)
+                    }
+                  }
+                : undefined
+            }
+            onTouchCancel={
+              isFront
+                ? () => {
+                    touchStartYRef.current = null
+                    setDragState(null)
+                  }
+                : undefined
+            }
             style={{
-              transform: `translateY(${translateY}px) scale(${scale})`,
+              transform: `translate3d(0, ${translateY}px, 0) scale(${scale})`,
+              transformOrigin: 'top center',
               opacity,
-              zIndex: 50 - index,
+              zIndex,
             }}
-            className="pointer-events-auto absolute right-0 bottom-0 w-full transition-[transform,opacity] duration-300 ease-out"
+            className={`absolute top-0 right-0 w-full will-change-transform ${
+              isFront ? 'pointer-events-auto' : 'pointer-events-none'
+            } ${
+              dragState?.id === item.id
+                ? 'transition-none'
+                : 'transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+            }`}
           >
             <div
-              className={`toast-enter flex w-full items-center gap-3 rounded-2xl border bg-white/[0.98] px-3.5 py-3 text-[#253D4E] ring-1 shadow-[0_14px_34px_-8px_rgba(37,61,78,0.18)] ${
+              className={`toast-enter flex w-full items-center gap-2.5 rounded-2xl border bg-white/[0.97] px-3 py-2.5 text-[#253D4E] ring-1 backdrop-blur-md shadow-[0_12px_28px_-8px_rgba(37,61,78,0.18)] sm:gap-3 sm:px-3.5 sm:py-3 ${
                 isError
                   ? 'border-rose-100 ring-rose-500/25'
                   : isInfo
@@ -111,13 +168,13 @@ export function ToastNotification() {
 
               <div className="min-w-0 flex-1">
                 <p
-                  className={`text-xs font-extrabold leading-tight ${
+                  className={`truncate text-xs font-extrabold leading-tight ${
                     isError ? 'text-rose-700' : 'text-[#253D4E]'
                   }`}
                 >
                   {item.title}
                 </p>
-                <p className="mt-0.5 line-clamp-2 text-[11px] font-medium leading-snug text-[#4B5862]">
+                <p className="mt-0.5 truncate text-[11px] font-medium leading-snug text-[#4B5862]">
                   {item.subtitle}
                 </p>
               </div>
@@ -126,7 +183,7 @@ export function ToastNotification() {
                 type="button"
                 onClick={() => dismissToast(item.id)}
                 aria-label="Փակել ծանուցումը"
-                className="rounded-lg p-1 text-gray-400 transition-colors hover:bg-[#F3FBF7] hover:text-[#253D4E]"
+                className="shrink-0 rounded-lg p-1 text-gray-400 transition-colors hover:bg-[#F3FBF7] hover:text-[#253D4E]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

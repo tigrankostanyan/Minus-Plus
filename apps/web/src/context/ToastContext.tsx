@@ -20,9 +20,14 @@ interface ToastActionsValue {
 const ToastStateContext = createContext<ToastItem[] | null>(null)
 const ToastActionsContext = createContext<ToastActionsValue | null>(null)
 
+const TOAST_DURATION_MS = 3000
+const TOAST_EXIT_MS = 280
+const MAX_ACTIVE_TOASTS = 4
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const timersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map())
+  const exitTimersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map())
   const nextIdRef = useRef(1)
 
   const dismissToast = useCallback((id: number) => {
@@ -31,30 +36,41 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       clearTimeout(timer)
       timersRef.current.delete(id)
     }
-    setToasts((prev) => prev.filter((item) => item.id !== id))
-  }, [])
+    if (exitTimersRef.current.has(id)) return
 
-  const pushToast = useCallback((payload: Omit<ToastItem, 'id'>) => {
-    playCartChime(payload.sound ?? payload.type)
-    const id = nextIdRef.current
-    nextIdRef.current += 1
+    setToasts((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, leaving: true } : item)),
+    )
 
-    // Evict oldest active timers beyond the 4-toast stack cap so no orphaned timeouts remain
-    while (timersRef.current.size >= 4) {
-      const oldestId = timersRef.current.keys().next().value
-      if (oldestId === undefined) break
-      const oldestTimer = timersRef.current.get(oldestId)
-      if (oldestTimer) clearTimeout(oldestTimer)
-      timersRef.current.delete(oldestId)
-    }
-
-    setToasts((prev) => [{ ...payload, id }, ...prev].slice(0, 4))
-    const timer = setTimeout(() => {
-      timersRef.current.delete(id)
+    const exitTimer = setTimeout(() => {
+      exitTimersRef.current.delete(id)
       setToasts((prev) => prev.filter((item) => item.id !== id))
-    }, 3200)
-    timersRef.current.set(id, timer)
+    }, TOAST_EXIT_MS)
+    exitTimersRef.current.set(id, exitTimer)
   }, [])
+
+  const pushToast = useCallback(
+    (payload: Omit<ToastItem, 'id'>) => {
+      playCartChime(payload.sound ?? payload.type)
+      const id = nextIdRef.current
+      nextIdRef.current += 1
+
+      // Smoothly dismiss oldest active toasts beyond the stack cap so no orphaned timeouts remain
+      while (timersRef.current.size >= MAX_ACTIVE_TOASTS) {
+        const oldestId = timersRef.current.keys().next().value
+        if (oldestId === undefined) break
+        dismissToast(oldestId)
+      }
+
+      setToasts((prev) => [{ ...payload, id, leaving: false }, ...prev])
+      const timer = setTimeout(() => {
+        timersRef.current.delete(id)
+        dismissToast(id)
+      }, TOAST_DURATION_MS)
+      timersRef.current.set(id, timer)
+    },
+    [dismissToast],
+  )
 
   const showToast = useCallback(
     (message: string, title = 'Պատրաստ է', type?: ToastItem['type']) => {
@@ -67,9 +83,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const timers = timersRef.current
+    const exitTimers = exitTimersRef.current
     return () => {
       timers.forEach((timer) => clearTimeout(timer))
       timers.clear()
+      exitTimers.forEach((timer) => clearTimeout(timer))
+      exitTimers.clear()
     }
   }, [])
 
