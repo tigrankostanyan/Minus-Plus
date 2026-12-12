@@ -354,7 +354,7 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
                   aria-label="Նախորդ բաժինները"
                   disabled={!canScrollPrev}
                   onClick={() => stepPage(-1)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#ECECEC] bg-white text-[#253D4E] shadow-2xs transition-colors hover:border-[#BCE3C9] hover:bg-[#1B7A4E] hover:text-white disabled:opacity-40 disabled:hover:border-[#ECECEC] disabled:hover:bg-white disabled:hover:text-[#253D4E] sm:h-9 sm:w-9"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#ECECEC] bg-white text-[#253D4E] shadow-2xs transition-colors hover:border-[#BCE3C9] hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white disabled:opacity-40 disabled:hover:border-[#ECECEC] disabled:hover:bg-white disabled:hover:text-[#253D4E] sm:h-9 sm:w-9"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -363,7 +363,7 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
                   aria-label="Հաջորդ բաժինները"
                   disabled={!canScrollNext}
                   onClick={() => stepPage(1)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#ECECEC] bg-white text-[#253D4E] shadow-2xs transition-colors hover:border-[#BCE3C9] hover:bg-[#1B7A4E] hover:text-white disabled:opacity-40 disabled:hover:border-[#ECECEC] disabled:hover:bg-white disabled:hover:text-[#253D4E] sm:h-9 sm:w-9"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#ECECEC] bg-white text-[#253D4E] shadow-2xs transition-colors hover:border-[#BCE3C9] hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white disabled:opacity-40 disabled:hover:border-[#ECECEC] disabled:hover:bg-white disabled:hover:text-[#253D4E] sm:h-9 sm:w-9"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -374,7 +374,7 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
 
           <Link
             to="/shop"
-            className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#59656E] transition-colors hover:text-[#18754B]"
+            className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#47525A] transition-colors hover:text-[#0E9F5A]"
           >
             <span>Բոլոր բաժինները</span>
             <ChevronRight className="h-4 w-4" />
@@ -418,10 +418,10 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
                 className="h-6 w-6 sm:h-7 sm:w-7"
               />
             </div>
-            <h3 className="text-xs font-bold leading-snug text-[#253D4E] transition-colors group-hover:text-[#18754B]">
+            <h3 className="text-xs font-bold leading-snug text-[#253D4E] transition-colors group-hover:text-[#0E9F5A]">
               {cat.shortName}
             </h3>
-            <span className="mt-1 text-[11px] text-[#59656E]">{cat.itemCount} ապրանք</span>
+            <span className="mt-1 text-[11px] text-[#47525A]">{cat.itemCount} ապրանք</span>
           </Link>
         ))}
       </div>
@@ -439,7 +439,7 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
             >
               <span
                 className={`h-1.5 rounded-full transition-all duration-200 ${
-                  idx === activePage ? 'w-6 bg-[#1B7A4E]' : 'w-1.5 bg-[#D4DDD8] hover:bg-[#1B7A4E]/50'
+                  idx === activePage ? 'w-6 bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468]' : 'w-1.5 bg-[#D4DDD8] hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468]/50'
                 }`}
               />
             </button>

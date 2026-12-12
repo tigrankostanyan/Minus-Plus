@@ -28,7 +28,7 @@ export function DeliveryTab() {
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <div className="rounded-2xl border border-[#ECECEC] bg-[#F8FAF9] p-3.5">
           <div className="flex items-center gap-2 font-bold text-[#253D4E]">
-            <Truck className="h-4 w-4 text-[#18754B]" />
+            <Truck className="h-4 w-4 text-[#0E9F5A]" />
             <span>Արագ առաքում</span>
           </div>
           <p className="mt-1 text-xs">
@@ -41,7 +41,7 @@ export function DeliveryTab() {
 
         <div className="rounded-2xl border border-[#ECECEC] bg-[#F8FAF9] p-3.5">
           <div className="flex items-center gap-2 font-bold text-[#253D4E]">
-            <CreditCard className="h-4 w-4 text-[#18754B]" />
+            <CreditCard className="h-4 w-4 text-[#0E9F5A]" />
             <span>Արժեք և վճարում</span>
           </div>
           <p className="mt-1 text-xs">
@@ -56,14 +56,14 @@ export function DeliveryTab() {
       {districts.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-bold text-[#253D4E]">
-            <MapPin className="h-4 w-4 shrink-0 text-[#18754B]" />
+            <MapPin className="h-4 w-4 shrink-0 text-[#0E9F5A]" />
             <span>Առաքման հասանելի գոտիներ</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {districts.map((item) => (
               <span
                 key={item}
-                className="rounded-full border border-[#DCEEE4] bg-[#F5FAF7] px-2.5 py-1 text-xs font-semibold text-[#18754B]"
+                className="rounded-full border border-[#DCEEE4] bg-[#F5FAF7] px-2.5 py-1 text-xs font-semibold text-[#0E9F5A]"
               >
                 {item}
               </span>
@@ -73,15 +73,15 @@ export function DeliveryTab() {
       )}
 
       {(hours || phone) && (
-        <div className="flex items-center gap-2 text-xs text-[#59656E]">
-          <Clock className="h-4 w-4 shrink-0 text-[#18754B]" />
+        <div className="flex items-center gap-2 text-xs text-[#47525A]">
+          <Clock className="h-4 w-4 shrink-0 text-[#0E9F5A]" />
           <span>
             {hours ? `Աշխատանքային ժամեր՝ ամեն օր ${hours}` : ''}
             {hours && phone ? ' · ' : ''}
             {phone && (
               <a
                 href={`tel:${phone.replace(/[^\d+]/g, '')}`}
-                className="font-semibold text-[#18754B] transition-colors hover:text-[#18754B] hover:underline"
+                className="font-semibold text-[#0E9F5A] transition-colors hover:text-[#0E9F5A] hover:underline"
               >
                 {phone}
               </a>

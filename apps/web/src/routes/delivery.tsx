@@ -133,7 +133,7 @@ function DeliveryPage() {
       <section className="soft-reveal relative overflow-hidden rounded-3xl border border-[#DCEEE4] bg-gradient-to-br from-[#F3FBF7] via-white to-[#E9F9F0] p-5 shadow-[0_14px_40px_-22px_rgba(24,117,75,0.2)] sm:p-8 lg:p-12">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#3BB77E]/10 blur-3xl"
+          className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#1FD37F]/10 blur-3xl"
         />
         <div
           aria-hidden="true"
@@ -142,7 +142,7 @@ function DeliveryPage() {
 
         <div className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-7">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#BCE3C9] bg-white/90 px-3.5 py-1.5 text-xs font-bold text-[#18754B] shadow-2xs">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#BCE3C9] bg-white/90 px-3.5 py-1.5 text-xs font-bold text-[#0E9F5A] shadow-2xs">
               <Truck className="h-3.5 w-3.5" />
               Առաքում և վճարում
             </span>
@@ -161,7 +161,7 @@ function DeliveryPage() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <a href={telHref} className="btn-milk px-4 py-3 text-xs sm:text-sm">
-                <Phone className="h-4 w-4 text-[#18754B]" />
+                <Phone className="h-4 w-4 text-[#0E9F5A]" />
                 <span>{phone}</span>
               </a>
             </div>
@@ -173,14 +173,14 @@ function DeliveryPage() {
               return (
                 <div
                   key={badge.title}
-                  className="flex items-start gap-3.5 rounded-2xl border border-[#DCEEE4] bg-white/95 p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#3BB77E]/60 hover:shadow-md"
+                  className="flex items-start gap-3.5 rounded-2xl border border-[#DCEEE4] bg-white/95 p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1FD37F]/60 hover:shadow-md"
                 >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#DEF9EC] text-[#18754B]">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#DEF9EC] text-[#0E9F5A]">
                     <Icon className="h-5 w-5" />
                   </div>
                   <div>
                     <h2 className="text-sm font-extrabold text-[#253D4E]">{badge.title}</h2>
-                    <p className="mt-0.5 text-xs leading-relaxed text-[#59656E]">
+                    <p className="mt-0.5 text-xs leading-relaxed text-[#47525A]">
                       {badge.subtitle}
                     </p>
                   </div>
@@ -194,7 +194,7 @@ function DeliveryPage() {
       {/* 2. 3-Step Process */}
       <RevealOnScroll as="section" aria-labelledby="delivery-steps-heading" className="space-y-6">
         <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCEEE4] bg-[#F8FAF9] px-3 py-1 text-xs font-bold text-[#18754B]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCEEE4] bg-[#F8FAF9] px-3 py-1 text-xs font-bold text-[#0E9F5A]">
             Պարզ և արագ
           </span>
           <h2
@@ -219,10 +219,10 @@ function DeliveryPage() {
                 className="group relative rounded-2xl border border-[#ECECEC] bg-white p-6 transition-all duration-250 hover:-translate-y-1 hover:border-[#BCE3C9] hover:shadow-[0_14px_30px_-14px_rgba(37,61,78,0.14)] sm:rounded-3xl"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#DEF9EC] text-[#18754B] transition-colors group-hover:bg-[#3BB77E] group-hover:text-white">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#DEF9EC] text-[#0E9F5A] transition-colors group-hover:bg-[#1FD37F] group-hover:text-white">
                     <Icon className="h-6 w-6" />
                   </div>
-                  <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-full border border-[#BCE3C9] bg-[#F3FBF7] px-2.5 text-xs font-extrabold text-[#18754B]">
+                  <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-full border border-[#BCE3C9] bg-[#F3FBF7] px-2.5 text-xs font-extrabold text-[#0E9F5A]">
                     Քայլ {item.step}
                   </span>
                 </div>
@@ -230,7 +230,7 @@ function DeliveryPage() {
                 <h3 className="mt-5 text-base font-extrabold text-[#253D4E] sm:text-lg">
                   {item.title}
                 </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#59656E] sm:text-sm">
+                <p className="mt-2 text-xs leading-relaxed text-[#47525A] sm:text-sm">
                   {item.description}
                 </p>
               </div>
@@ -257,7 +257,7 @@ function DeliveryPage() {
             <h2 className="text-xl font-extrabold tracking-tight text-[#253D4E] sm:text-2xl lg:text-3xl">
               Վճարման եղանակներ
             </h2>
-            <p className="mt-1.5 text-sm text-[#59656E]">
+            <p className="mt-1.5 text-sm text-[#47525A]">
               Ընտրեք Ձեզ առավել հարմար տարբերակը պատվերի ձևակերպման ժամանակ։
             </p>
           </div>
@@ -265,27 +265,27 @@ function DeliveryPage() {
           <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
             <div className="rounded-2xl border border-[#ECECEC] bg-white p-6 transition-all duration-200 hover:border-[#BCE3C9] hover:shadow-[0_12px_28px_-14px_rgba(37,61,78,0.12)] sm:rounded-3xl">
               <div className="flex items-center gap-3.5">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#DEF9EC] text-[#18754B]">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#DEF9EC] text-[#0E9F5A]">
                   <Banknote className="h-6 w-6" />
                 </div>
                 <div>
                   <h3 className="text-base font-extrabold text-[#253D4E] sm:text-lg">
                     Կանխիկ վճարում
                   </h3>
-                  <p className="text-xs font-medium text-[#18754B]">Առաքումը ստանալիս՝ տեղում</p>
+                  <p className="text-xs font-medium text-[#0E9F5A]">Առաքումը ստանալիս՝ տեղում</p>
                 </div>
               </div>
               <p className="mt-4 text-xs leading-relaxed text-[#4B5862] sm:text-sm">
                 Վճարեք անմիջապես առաքիչին՝ պատվերը ստուգելուց և ընդունելուց հետո։ Առաքիչը
                 մշտապես ունենում է անհրաժեշտ մանրադրամ՝ հարմարավետ հաշվարկի համար։
               </p>
-              <ul className="mt-4 space-y-2 text-xs text-[#59656E]">
+              <ul className="mt-4 space-y-2 text-xs text-[#47525A]">
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#3BB77E]" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1FD37F]" />
                   <span>Ոչ մի նախնական կանխավճար կամ քարտային տվյալ</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#3BB77E]" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1FD37F]" />
                   <span>ՀԴՄ կտրոն և մանրամասն հաշիվ ապրանքների հետ միասին</span>
                 </li>
               </ul>
@@ -293,14 +293,14 @@ function DeliveryPage() {
 
             <div className="rounded-2xl border border-[#ECECEC] bg-white p-6 transition-all duration-200 hover:border-[#BCE3C9] hover:shadow-[0_12px_28px_-14px_rgba(37,61,78,0.12)] sm:rounded-3xl">
               <div className="flex items-center gap-3.5">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#DEF9EC] text-[#18754B]">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#DEF9EC] text-[#0E9F5A]">
                   <CreditCard className="h-6 w-6" />
                 </div>
                 <div>
                   <h3 className="text-base font-extrabold text-[#253D4E] sm:text-lg">
                     Քարտով / Անկանխիկ
                   </h3>
-                  <p className="text-xs font-medium text-[#18754B]">
+                  <p className="text-xs font-medium text-[#0E9F5A]">
                     POS տերմինալով տեղում
                   </p>
                 </div>
@@ -313,7 +313,7 @@ function DeliveryPage() {
                 {['Visa', 'MasterCard', 'ArCa'].map((method) => (
                   <span
                     key={method}
-                    className="rounded-full border border-[#DCEEE4] bg-[#F3FBF7] px-3 py-1 text-xs font-bold text-[#18754B]"
+                    className="rounded-full border border-[#DCEEE4] bg-[#F3FBF7] px-3 py-1 text-xs font-bold text-[#0E9F5A]"
                   >
                     {method}
                   </span>
@@ -332,7 +332,7 @@ function DeliveryPage() {
 
         <div className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-[#BCE3C9] bg-gradient-to-r from-[#F3FBF7] to-[#DEF9EC]/60 p-5 sm:flex-row sm:items-center sm:p-6">
           <div className="flex items-start gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-[#18754B] shadow-2xs">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-[#0E9F5A] shadow-2xs">
               <Clock className="h-5 w-5" />
             </div>
             <div>

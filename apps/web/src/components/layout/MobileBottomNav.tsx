@@ -125,7 +125,7 @@ function MobileCartBadge({ isActive }: { isActive: boolean }) {
       className={`absolute flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-extrabold text-white ring-2 ring-white transition-all duration-300 ${
         isActive
           ? '-right-1 -top-1 bg-[#253D4E]'
-          : 'right-0.5 top-0.5 bg-[#1B7A4E]'
+          : 'right-0.5 top-0.5 bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468]'
       }`}
     >
       {cartCount}
@@ -220,8 +220,8 @@ export function MobileBottomNav() {
   const iconBubbleClass = (isActive: boolean) =>
     `relative inline-flex h-[38px] w-[38px] items-center justify-center rounded-full transition-all duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
       isActive
-        ? '-translate-y-[24px] bg-[#1B7A4E] text-white shadow-[0_6px_16px_-2px_rgba(27,122,78,0.45)]'
-        : 'translate-y-0 bg-transparent text-[#253D4E]/75 hover:text-[#18754B]'
+        ? '-translate-y-[24px] bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] text-white shadow-[0_6px_16px_-2px_rgba(27,122,78,0.45)]'
+        : 'translate-y-0 bg-transparent text-[#253D4E]/75 hover:text-[#0E9F5A]'
     }`
 
   return (
@@ -273,12 +273,12 @@ export function MobileBottomNav() {
             onMouseEnter={() => preloadRoute('/cart')}
             onTouchStart={() => preloadRoute('/cart')}
             onClick={() => triggerRouteNavigation(2, '/cart')}
-            aria-label="Զամբյուղ"
             aria-current={displayIndex === 2 ? 'page' : undefined}
             className="relative flex h-full w-full items-center justify-center"
           >
+            <span className="sr-only">Զամբյուղ </span>
             <span className={iconBubbleClass(displayIndex === 2)}>
-              <ShoppingCart className="h-[19px] w-[19px]" />
+              <ShoppingCart aria-hidden="true" className="h-[19px] w-[19px]" />
               <MobileCartBadge isActive={displayIndex === 2} />
             </span>
           </button>
@@ -288,10 +288,10 @@ export function MobileBottomNav() {
             onMouseEnter={() => preloadRoute('/wishlist')}
             onTouchStart={() => preloadRoute('/wishlist')}
             onClick={() => triggerRouteNavigation(3, '/wishlist')}
-            aria-label="Նախընտրածներ"
             aria-current={displayIndex === 3 ? 'page' : undefined}
             className="relative flex h-full w-full items-center justify-center"
           >
+            <span className="sr-only">Նախընտրածներ </span>
             <span className={iconBubbleClass(displayIndex === 3)}>
               <MobileWishlistIcon isActive={displayIndex === 3} />
             </span>

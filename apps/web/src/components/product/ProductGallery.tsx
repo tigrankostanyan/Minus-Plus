@@ -55,7 +55,7 @@ function MobileGalleryTopBar() {
       >
         <ShoppingBag className="h-5 w-5" />
         {cartCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#1B7A4E] px-1 text-[9px] font-extrabold text-white ring-2 ring-white">
+          <span className="absolute -right-1 -top-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] px-1 text-[9px] font-extrabold text-white ring-2 ring-white">
             {cartCount}
           </span>
         )}
@@ -172,7 +172,7 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
         <MobileGalleryTopBar />
 
         {discount > 0 && (
-          <span className="absolute bottom-3 left-3 z-10 rounded-full bg-rose-500 px-2.5 py-1 text-[11px] font-bold text-white shadow-xs md:bottom-auto md:left-4 md:top-4 md:px-3 md:text-xs">
+          <span className="absolute bottom-3 left-3 z-10 rounded-full bg-gradient-to-r from-[#F59E0B] via-[#F9A825] to-[#EB8A00] px-3 py-1 text-xs font-extrabold text-white shadow-sm md:bottom-auto md:left-4 md:top-4 md:px-3.5 md:py-1.5 md:text-[13px]">
             -{discount}%
           </span>
         )}
@@ -184,8 +184,8 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
             aria-label="Խոշորացնել տեղում"
             className={`hidden h-9 w-9 items-center justify-center rounded-xl border shadow-xs transition-colors md:flex ${
               hoverZoom
-                ? 'border-[#3BB77E] bg-[#1B7A4E] text-white'
-                : 'border-[#ECECEC] bg-white/90 text-[#253D4E] hover:border-[#3BB77E] hover:text-[#18754B]'
+                ? 'border-[#1FD37F] bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] text-white'
+                : 'border-[#ECECEC] bg-white/90 text-[#253D4E] hover:border-[#1FD37F] hover:text-[#0E9F5A]'
             }`}
           >
             <ZoomIn className="h-4 w-4" />
@@ -194,7 +194,7 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
             type="button"
             onClick={openModal}
             aria-label="Մեծացնել նկարը"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/[0.05] bg-white/90 text-[#253D4E] shadow-xs backdrop-blur-sm transition-colors hover:border-[#3BB77E] hover:text-[#18754B] md:h-auto md:w-auto md:gap-1.5 md:rounded-xl md:border-[#ECECEC] md:px-3 md:py-2 md:text-xs md:font-bold"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/[0.05] bg-white/90 text-[#253D4E] shadow-xs backdrop-blur-sm transition-colors hover:border-[#1FD37F] hover:text-[#0E9F5A] md:h-auto md:w-auto md:gap-1.5 md:rounded-xl md:border-[#ECECEC] md:px-3 md:py-2 md:text-xs md:font-bold"
           >
             <Maximize2 className="h-4 w-4 md:h-3.5 md:w-3.5" />
             <span className="hidden md:inline">Մեծացնել</span>
@@ -243,7 +243,7 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
               type="button"
               aria-label="Նախորդ նկարը"
               onClick={() => goTo(activeIndex - 1)}
-              className="absolute left-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#253D4E] shadow-md transition-all hover:bg-[#1B7A4E] hover:text-white md:flex"
+              className="absolute left-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#253D4E] shadow-md transition-all hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white md:flex"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -251,7 +251,7 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
               type="button"
               aria-label="Հաջորդ նկարը"
               onClick={() => goTo(activeIndex + 1)}
-              className="absolute right-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#253D4E] shadow-md transition-all hover:bg-[#1B7A4E] hover:text-white md:flex"
+              className="absolute right-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#253D4E] shadow-md transition-all hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white md:flex"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -276,7 +276,7 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
               >
                 <span
                   className={`h-2 rounded-full transition-all duration-300 ${
-                    i === activeIndex ? 'w-5 bg-[#1B7A4E]' : 'w-2 bg-[#D6DCDA]'
+                    i === activeIndex ? 'w-5 bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468]' : 'w-2 bg-[#D6DCDA]'
                   }`}
                 />
               </button>
@@ -294,7 +294,7 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
                   onClick={() => goTo(i)}
                   className={`h-20 w-20 aspect-square shrink-0 overflow-hidden rounded-2xl border-2 transition-all ${
                     i === activeIndex
-                      ? 'border-[#3BB77E] ring-2 ring-[#3BB77E]/25 shadow-sm'
+                      ? 'border-[#1FD37F] ring-2 ring-[#1FD37F]/25 shadow-sm'
                       : 'border-[#ECECEC] opacity-75 hover:opacity-100 hover:border-[#BCE3C9]'
                   }`}
                 >

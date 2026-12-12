@@ -85,7 +85,7 @@ export function InfoModal() {
                   onClick={() => setInfoModalTab(item.id)}
                   className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors sm:flex-initial sm:py-1.5 ${
                     active
-                      ? 'bg-white text-[#18754B] shadow-xs sm:bg-[#DEF9EC] sm:shadow-none'
+                      ? 'bg-white text-[#0E9F5A] shadow-xs sm:bg-[#DEF9EC] sm:shadow-none'
                       : 'text-[#4B5862] hover:text-[#253D4E] sm:bg-[#F8FAF9]'
                   }`}
                 >

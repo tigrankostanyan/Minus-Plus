@@ -98,7 +98,7 @@ export const ShopPagination = memo(function ShopPagination({
       aria-label="Էջավորում"
       className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#ECECEC] bg-white px-4 py-3.5 sm:flex-row sm:px-5"
     >
-      <p className="text-xs font-medium text-[#59656E]">
+      <p className="text-xs font-medium text-[#47525A]">
         Ցուցադրված է{' '}
         <span className="font-bold text-[#253D4E]">
           {from}–{to}
@@ -114,7 +114,7 @@ export const ShopPagination = memo(function ShopPagination({
           onMouseLeave={cancelPrefetch}
           disabled={safePage <= 1}
           aria-label="Նախորդ էջ"
-          className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs font-semibold text-[#253D4E] transition-colors hover:border-[#BCE3C9] hover:bg-[#F3FBF7] hover:text-[#18754B] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs font-semibold text-[#253D4E] transition-colors hover:border-[#BCE3C9] hover:bg-[#F3FBF7] hover:text-[#0E9F5A] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronLeft className="h-4 w-4" />
           <span className="hidden sm:inline">Նախորդ</span>
@@ -124,7 +124,7 @@ export const ShopPagination = memo(function ShopPagination({
           item === 'ellipsis' ? (
             <span
               key={`ellipsis-${idx}`}
-              className="inline-flex h-9 w-8 items-center justify-center text-xs font-semibold text-[#59656E]"
+              className="inline-flex h-9 w-8 items-center justify-center text-xs font-semibold text-[#47525A]"
             >
               …
             </span>
@@ -139,8 +139,8 @@ export const ShopPagination = memo(function ShopPagination({
               aria-current={item === safePage ? 'page' : undefined}
               className={`inline-flex h-9 min-w-[36px] items-center justify-center rounded-xl px-2.5 text-xs font-bold transition-colors ${
                 item === safePage
-                  ? 'bg-[#18754B] text-white shadow-sm'
-                  : 'border border-[#E5E7EB] bg-white text-[#253D4E] hover:border-[#BCE3C9] hover:bg-[#F3FBF7] hover:text-[#18754B]'
+                  ? 'bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] text-white shadow-sm'
+                  : 'border border-[#E5E7EB] bg-white text-[#253D4E] hover:border-[#BCE3C9] hover:bg-[#F3FBF7] hover:text-[#0E9F5A]'
               }`}
             >
               {item}
@@ -155,7 +155,7 @@ export const ShopPagination = memo(function ShopPagination({
           onMouseLeave={cancelPrefetch}
           disabled={safePage >= totalPages}
           aria-label="Հաջորդ էջ"
-          className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs font-semibold text-[#253D4E] transition-colors hover:border-[#BCE3C9] hover:bg-[#F3FBF7] hover:text-[#18754B] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs font-semibold text-[#253D4E] transition-colors hover:border-[#BCE3C9] hover:bg-[#F3FBF7] hover:text-[#0E9F5A] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <span className="hidden sm:inline">Հաջորդ</span>
           <ChevronRight className="h-4 w-4" />

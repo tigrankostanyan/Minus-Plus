@@ -5,6 +5,7 @@ const AppError = require("./appError");
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const ALLOWED_CONTACT_FIELDS = [
+  "companyName",
   "phone",
   "email",
   "address",
@@ -12,12 +13,14 @@ const ALLOWED_CONTACT_FIELDS = [
   "workingHours",
   "freeDeliveryThreshold",
   "deliveryFee",
+  "defaultDeliveryDistrict",
   "deliveryDistricts",
   "instagram",
   "facebook",
   "telegram",
   "whatsapp",
   "mapUrl",
+  "map_iframe",
   "description",
 ];
 
@@ -27,6 +30,7 @@ const CONTACT_HTTPS_URL_FIELDS = new Set([
   "telegram",
   "whatsapp",
   "mapUrl",
+  "map_iframe",
 ]);
 
 function isPlainObject(val) {

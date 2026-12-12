@@ -230,7 +230,7 @@ export function HeaderSearchBar({ categories }: { categories: Category[] }) {
       className={`relative order-3 flex w-full items-center rounded-full border bg-[#F6F8F7] py-1 pl-3 pr-1 shadow-2xs transition-colors focus-within:bg-white sm:rounded-2xl sm:border-2 sm:bg-white sm:py-1.5 sm:pl-3 sm:pr-1.5 sm:shadow-xs lg:order-2 lg:max-w-2xl lg:flex-1 xl:max-w-3xl 2xl:max-w-4xl ${
         error
           ? 'border-rose-400 focus-within:border-rose-500 ring-2 ring-rose-500/15 sm:border-rose-400'
-          : 'border-[#E5EAE7] focus-within:border-[#3BB77E] sm:border-[#BCE3C9]'
+          : 'border-[#E5EAE7] focus-within:border-[#1FD37F] sm:border-[#BCE3C9]'
       } ${shaking ? 'search-shake' : ''}`}
     >
       <div
@@ -280,7 +280,7 @@ export function HeaderSearchBar({ categories }: { categories: Category[] }) {
         }}
         onKeyDown={handleInputKeyDown}
         placeholder="Որոնել մթերք՝ թթվասեր, սուրճ, պանիր..."
-        className="min-w-0 w-full bg-transparent px-2 py-1.5 text-base text-[#253D4E] placeholder:text-xs placeholder:text-gray-400 outline-none sm:px-3 sm:text-sm sm:placeholder:text-sm"
+        className="min-w-0 w-full bg-transparent px-2 py-1.5 text-base text-[#253D4E] placeholder:text-xs placeholder:text-[#47525A] outline-none sm:px-3 sm:text-sm sm:placeholder:text-sm"
       />
 
       {query && (
@@ -304,9 +304,10 @@ export function HeaderSearchBar({ categories }: { categories: Category[] }) {
       <button
         type="submit"
         aria-label="Որոնել"
-        className="btn-primary shrink-0 rounded-full border-0 p-2 shadow-none hover:shadow-none active:shadow-none sm:rounded-xl sm:p-2.5"
+        className="btn-primary shrink-0 gap-1.5 rounded-xl border-0 px-2.5 py-2 text-xs font-bold sm:px-4 sm:py-2.5"
       >
-        <Search className="h-4 w-4" />
+        <Search className="h-4 w-4 shrink-0" />
+        <span className="hidden sm:inline">Որոնել</span>
       </button>
 
       {!dropdownOpen && error && (

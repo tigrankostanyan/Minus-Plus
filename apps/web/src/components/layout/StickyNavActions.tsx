@@ -41,17 +41,17 @@ export function StickyNavActions() {
       {phone && (
         <a
           href={`tel:${phone.replace(/[^\d+]/g, '')}`}
-          aria-label={`Զանգահարել ${phone}`}
           className={`group transition-colors ${
             isScrolled ? 'hidden items-center gap-2 2xl:flex' : 'hidden items-center gap-2 xl:flex'
           }`}
         >
-          <Headphones className="h-6 w-6 text-[#253D4E] transition-colors group-hover:text-[#18754B]" />
+          <span className="sr-only">Զանգահարել </span>
+          <Headphones aria-hidden="true" className="h-6 w-6 text-[#253D4E] transition-colors group-hover:text-[#0E9F5A]" />
           <div>
-            <p className="text-sm font-extrabold leading-none text-[#18754B] transition-colors group-hover:text-[#18754B]">
+            <p className="text-sm font-extrabold leading-none text-[#0E9F5A] transition-colors group-hover:text-[#0E9F5A]">
               {phone}
             </p>
-            <p className="text-[10px] text-[#59656E]">Ամենօրյա սպասարկում</p>
+            <p className="text-[10px] text-[#47525A]">Ամենօրյա սպասարկում</p>
           </div>
         </a>
       )}

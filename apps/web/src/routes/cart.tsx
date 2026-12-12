@@ -24,6 +24,7 @@ import {
   useShopHydrated,
 } from '~/hooks/useShopStore'
 import { shopStore } from '~/store/shopStore'
+import { buildCanonicalUrl } from '~/utils/canonical'
 
 const CheckoutModal = lazy(() =>
   import('~/components/cart/CheckoutModal').then((m) => ({ default: m.CheckoutModal })),
@@ -37,7 +38,9 @@ export const Route = createFileRoute('/cart')({
         name: 'description',
         content: 'Ձեր գնումների զամբյուղը և պատվերի արագ ձևակերպումը Plus-Minus առցանց սուպերմարկետում։',
       },
-      { name: 'robots', content: 'noindex, follow' },
+    ],
+    links: [
+      { rel: 'canonical', href: buildCanonicalUrl('/cart') },
     ],
   }),
   component: CartPage,
@@ -86,7 +89,7 @@ function CartCheckoutProvider({ children }: { children: ReactNode }) {
 
 function CartLoadingSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-7 lg:grid-cols-12" aria-busy="true" aria-label="Բեռնվում է զամբյուղը">
+    <div role="status" className="grid grid-cols-1 gap-7 lg:grid-cols-12" aria-busy="true" aria-label="Բեռնվում է զամբյուղը">
       <div className="space-y-3 lg:col-span-8">
         {[0, 1, 2].map((idx) => (
           <div
@@ -160,10 +163,10 @@ function CartPageContent() {
           <h1 className="text-xl font-extrabold text-[#1E2F3B] sm:text-2xl md:text-3xl">
             Իմ զամբյուղը
           </h1>
-          <p className="mt-1 text-sm text-[#59656E]">
-            Ակտիվ ապրանքներ՝ <strong className="text-[#18754B]">{cartCount}</strong> հատ
+          <p className="mt-1 text-sm text-[#47525A]">
+            Ակտիվ ապրանքներ՝ <strong className="text-[#0E9F5A]">{cartCount}</strong> հատ
             {cart.length > 0 && (
-              <span className="ml-2 text-xs text-[#8A949E] sm:hidden">
+              <span className="ml-2 text-xs text-[#47525A] sm:hidden">
                 · Սահեցրեք ձախ՝ ջնջելու համար
               </span>
             )}
@@ -174,7 +177,7 @@ function CartPageContent() {
           <button
             type="button"
             onClick={clearCart}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#ECECEC] bg-white px-3.5 py-2 text-xs font-semibold text-[#59656E] transition-colors hover:border-rose-200 hover:bg-rose-50/50 hover:text-rose-500"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#ECECEC] bg-white px-3.5 py-2 text-xs font-semibold text-[#47525A] transition-colors hover:border-rose-200 hover:bg-rose-50/50 hover:text-rose-500"
           >
             <Trash2 className="h-4 w-4" />
             <span>Դատարկել զամբյուղը</span>
@@ -190,7 +193,7 @@ function CartPageContent() {
           <h2 className="mt-4 text-xl font-extrabold text-[#253D4E]">
             Չհաջողվեց բեռնել զամբյուղի տվյալները սերվերից
           </h2>
-          <p className="mt-2 text-sm text-[#59656E]">
+          <p className="mt-2 text-sm text-[#47525A]">
             Ստուգեք ինտերնետ կապը և փորձեք կրկին թարմացնել ապրանքների ցանկը։
           </p>
           <button
@@ -204,9 +207,9 @@ function CartPageContent() {
         </div>
       ) : cart.length === 0 ? (
         <div className="rounded-3xl border border-[#ECECEC] bg-white px-4 py-14 text-center sm:px-6 sm:py-16">
-          <ShoppingBag className="mx-auto h-14 w-14 text-[#18754B]" />
+          <ShoppingBag className="mx-auto h-14 w-14 text-[#0E9F5A]" />
           <h2 className="mt-4 text-xl font-extrabold text-[#253D4E]">Ձեր զամբյուղը դատարկ է</h2>
-          <p className="mt-2 text-sm text-[#59656E]">
+          <p className="mt-2 text-sm text-[#47525A]">
             Ավելացրեք թարմ մթերքներ և կաթնամթերք մեր տեսականուց՝ պատվեր ձևակերպելու համար։
           </p>
           <Link to="/shop" className="btn-primary mt-6 px-6 py-3 text-sm">
@@ -248,7 +251,7 @@ function CartPageContent() {
             <div className="pt-2">
               <Link
                 to="/shop"
-                className="inline-flex items-center gap-2 text-xs font-bold text-[#18754B] hover:underline"
+                className="inline-flex items-center gap-2 text-xs font-bold text-[#0E9F5A] hover:underline"
               >
                 <ArrowLeft className="h-4 w-4" />
                 <span>Շարունակել գնումները</span>

@@ -157,9 +157,9 @@ export function CategoryNavBar({ categories }: { categories: Category[] }) {
     `relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 transition-colors duration-200 ${
       active
         ? indicator.measured
-          ? 'border-transparent text-[#18754B]'
-          : 'border-[#BCE3C9] bg-[#DEF9EC] text-[#18754B]'
-        : 'border-transparent text-[#253D4E] hover:bg-[#F3FBF7] hover:text-[#18754B]'
+          ? 'border-transparent text-[#0E9F5A]'
+          : 'border-[#BCE3C9] bg-[#DEF9EC] text-[#0E9F5A]'
+        : 'border-transparent text-[#253D4E] hover:bg-[#F3FBF7] hover:text-[#0E9F5A]'
     }`
 
   const isHome = activeNavKey === 'home'
@@ -170,7 +170,10 @@ export function CategoryNavBar({ categories }: { categories: Category[] }) {
   const isDelivery = activeNavKey === 'delivery'
 
   return (
-    <nav className="sticky top-0 z-30 hidden border-b border-[#ECECEC] bg-white/[0.97] shadow-[0_1px_6px_rgba(37,61,78,0.03)] min-[576px]:block">
+    <nav
+      aria-label="Հիմնական նավիգացիա"
+      className="sticky top-0 z-30 hidden border-b border-[#ECECEC] bg-white/[0.97] shadow-[0_1px_6px_rgba(37,61,78,0.03)] min-[576px]:block"
+    >
       <div className="container-pm flex h-13 sm:h-14 items-center justify-between gap-2 sm:gap-4">
         <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-5">
           <CategoryMegaMenu categories={categories} />
@@ -223,7 +226,7 @@ export function CategoryNavBar({ categories }: { categories: Category[] }) {
                 aria-current={isDeals ? 'page' : undefined}
                 className={getNavLinkClass(isDeals)}
               >
-                <BadgePercent className="h-4 w-4 text-[#18754B]" />
+                <BadgePercent className="h-4 w-4 text-[#0E9F5A]" />
                 Զեղչեր և ակցիաներ
               </Link>
               <Link
@@ -235,7 +238,7 @@ export function CategoryNavBar({ categories }: { categories: Category[] }) {
                 aria-current={isPopular ? 'page' : undefined}
                 className={getNavLinkClass(isPopular)}
               >
-                <Flame className="h-4 w-4 text-[#18754B]" />
+                <Flame className="h-4 w-4 text-[#0E9F5A]" />
                 Թոփ ապրանքներ
               </Link>
               <Link

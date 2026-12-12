@@ -33,7 +33,7 @@ export function CustomSelect({
 
   const triggerClass =
     variant === 'embedded'
-      ? 'flex items-center gap-2 border-r border-[#ECECEC] pr-3 py-1 text-xs font-semibold text-[#253D4E] hover:text-[#18754B] transition-[color,background-color,border-color,scale] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]'
+      ? 'flex items-center gap-2 border-r border-[#ECECEC] pr-3 py-1 text-xs font-semibold text-[#253D4E] hover:text-[#0E9F5A] transition-[color,background-color,border-color,scale] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]'
       : 'flex h-9 w-full items-center justify-between gap-1 rounded-xl border border-[#ECECEC] bg-white px-2 py-2 text-[11px] font-semibold text-[#253D4E] shadow-xs transition-[color,background-color,border-color,box-shadow,scale] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#BCE3C9] min-[360px]:gap-1.5 min-[360px]:px-2.5 min-[360px]:text-xs sm:w-auto sm:gap-2.5 sm:px-3.5'
 
   const dropdownPositionClass =
@@ -45,7 +45,7 @@ export function CustomSelect({
     <div ref={containerRef} className={variant === 'pill' ? 'relative w-full sm:w-auto' : undefined}>
       <button
         type="button"
-        aria-label={ariaLabel}
+        aria-label={activeOption?.label ? `${ariaLabel}՝ ${activeOption.label}` : ariaLabel}
         aria-expanded={open}
         onClick={() => {
           setHasOpened(true)
@@ -57,8 +57,8 @@ export function CustomSelect({
           {activeOption?.label}
         </span>
         <ChevronDown
-          className={`h-3.5 w-3.5 shrink-0 text-[#59656E] transition-transform duration-200 ${
-            open ? 'rotate-180 text-[#18754B]' : ''
+          className={`h-3.5 w-3.5 shrink-0 text-[#47525A] transition-transform duration-200 ${
+            open ? 'rotate-180 text-[#0E9F5A]' : ''
           }`}
         />
       </button>
@@ -88,8 +88,8 @@ export function CustomSelect({
                 }}
                 className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-[color,background-color,border-color,scale] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   selected
-                    ? 'bg-[#DEF9EC] text-[#18754B]'
-                    : 'text-[#253D4E] hover:bg-[#F3FBF7] hover:text-[#18754B]'
+                    ? 'bg-[#DEF9EC] text-[#0E9F5A]'
+                    : 'text-[#253D4E] hover:bg-[#F3FBF7] hover:text-[#0E9F5A]'
                 }`}
               >
                 <span className="truncate">{opt.label}</span>

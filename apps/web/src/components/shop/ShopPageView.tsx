@@ -139,7 +139,7 @@ export function ShopPageView({
                 <h2 className="mt-4 text-lg font-bold text-[#253D4E]">
                   Չհաջողվեց բեռնել տեսականին
                 </h2>
-                <p className="mt-1 text-sm text-[#59656E]">
+                <p className="mt-1 text-sm text-[#47525A]">
                   Սերվերի կամ ինտերնետ կապի ժամանակավոր խափանում է տեղի ունեցել։ Փորձեք կրկին։
                 </p>
                 <button

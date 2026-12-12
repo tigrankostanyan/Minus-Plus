@@ -12,6 +12,7 @@ import {
   useWishlistSyncStatus,
 } from '~/hooks/useShopStore'
 import { shopStore } from '~/store/shopStore'
+import { buildCanonicalUrl } from '~/utils/canonical'
 
 export const Route = createFileRoute('/wishlist')({
   head: () => ({
@@ -21,7 +22,9 @@ export const Route = createFileRoute('/wishlist')({
         name: 'description',
         content: 'Ձեր պահպանված նախընտրած ապրանքները Plus-Minus առցանց սուպերմարկետում։',
       },
-      { name: 'robots', content: 'noindex, follow' },
+    ],
+    links: [
+      { rel: 'canonical', href: buildCanonicalUrl('/wishlist') },
     ],
   }),
   component: WishlistPage,
@@ -29,7 +32,7 @@ export const Route = createFileRoute('/wishlist')({
 
 function WishlistLoadingSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Բեռնվում են նախընտրած ապրանքները">
+    <div role="status" aria-busy="true" aria-label="Բեռնվում են նախընտրած ապրանքները">
       <div className="space-y-2.5 sm:hidden">
         {[0, 1, 2, 3].map((idx) => (
           <div
@@ -120,10 +123,10 @@ function WishlistPage() {
           <h1 className="text-xl font-extrabold text-[#1E2F3B] sm:text-2xl md:text-3xl">
             Նախընտրած ապրանքներ
           </h1>
-          <p className="mt-1 text-sm text-[#59656E]">
-            Պահպանված է <strong className="text-[#18754B]">{wishlistCount}</strong> ապրանք
+          <p className="mt-1 text-sm text-[#47525A]">
+            Պահպանված է <strong className="text-[#0E9F5A]">{wishlistCount}</strong> ապրանք
             {favoriteProducts.length > 0 && (
-              <span className="ml-2 text-xs text-[#8A949E] sm:hidden">
+              <span className="ml-2 text-xs text-[#47525A] sm:hidden">
                 · Սահեցրեք ձախ՝ ջնջելու համար
               </span>
             )}
@@ -135,7 +138,7 @@ function WishlistPage() {
             <button
               type="button"
               onClick={handleAddAll}
-              className="btn-primary rounded-2xl px-4 py-2 text-xs"
+              className="btn-primary px-4 py-2 text-xs"
             >
               <ShoppingCart className="h-4 w-4" />
               <span>Ավելացնել բոլորը զամբյուղ</span>
@@ -143,7 +146,7 @@ function WishlistPage() {
             <button
               type="button"
               onClick={clearWishlist}
-              className="inline-flex items-center gap-1.5 rounded-2xl border border-[#ECECEC] bg-white px-3.5 py-2 text-xs font-semibold text-[#59656E] transition-colors hover:border-rose-200 hover:bg-rose-50/50 hover:text-rose-500"
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-[#ECECEC] bg-white px-3.5 py-2 text-xs font-semibold text-[#47525A] transition-colors hover:border-rose-200 hover:bg-rose-50/50 hover:text-rose-500"
             >
               <Trash2 className="h-4 w-4" />
               <span>Մաքրել ցուցակը</span>
@@ -160,7 +163,7 @@ function WishlistPage() {
           <h2 className="mt-4 text-xl font-extrabold text-[#253D4E]">
             Չհաջողվեց բեռնել նախընտրած ապրանքները սերվերից
           </h2>
-          <p className="mt-2 text-sm text-[#59656E]">
+          <p className="mt-2 text-sm text-[#47525A]">
             Ստուգեք ինտերնետ կապը և փորձեք կրկին թարմացնել ցանկը։
           </p>
           <button
@@ -174,11 +177,11 @@ function WishlistPage() {
         </div>
       ) : favoriteProducts.length === 0 ? (
         <div className="rounded-3xl border border-[#ECECEC] bg-white px-4 py-14 text-center sm:px-6 sm:py-16">
-          <Heart className="mx-auto h-14 w-14 text-[#18754B]" />
+          <Heart className="mx-auto h-14 w-14 text-[#0E9F5A]" />
           <h2 className="mt-4 text-xl font-extrabold text-[#253D4E]">
             Նախընտրած ապրանքներ դեռ չկան
           </h2>
-          <p className="mt-2 text-sm text-[#59656E]">
+          <p className="mt-2 text-sm text-[#47525A]">
             Սեղմեք սրտիկի նշանին ցանկացած ապրանքի վրա՝ այն այստեղ արագ գտնելու համար։
           </p>
           <Link to="/shop" className="btn-primary mt-6 px-6 py-3 text-sm">

@@ -242,7 +242,7 @@ export function ProductCardSlider({
             type="button"
             aria-label="Նախորդ նկարը"
             onClick={(e) => handleArrow(e, -1)}
-            className="absolute left-2 top-1/2 z-10 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#253D4E] shadow-sm opacity-0 transition-[opacity,background-color,color,transform] duration-300 ease-[cubic-bezier(0.25,0.8,0.25,1)] hover:bg-[#1B7A4E] hover:text-white focus-visible:opacity-100 group-hover/slider:opacity-100 sm:flex"
+            className="absolute left-2 top-1/2 z-10 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#253D4E] shadow-sm opacity-0 transition-[opacity,background-color,color,transform] duration-300 ease-[cubic-bezier(0.25,0.8,0.25,1)] hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white focus-visible:opacity-100 group-hover/slider:opacity-100 sm:flex"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -250,7 +250,7 @@ export function ProductCardSlider({
             type="button"
             aria-label="Հաջորդ նկարը"
             onClick={(e) => handleArrow(e, 1)}
-            className="absolute right-2 top-1/2 z-10 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#253D4E] shadow-sm opacity-0 transition-[opacity,background-color,color,transform] duration-300 ease-[cubic-bezier(0.25,0.8,0.25,1)] hover:bg-[#1B7A4E] hover:text-white focus-visible:opacity-100 group-hover/slider:opacity-100 sm:flex"
+            className="absolute right-2 top-1/2 z-10 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#253D4E] shadow-sm opacity-0 transition-[opacity,background-color,color,transform] duration-300 ease-[cubic-bezier(0.25,0.8,0.25,1)] hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white focus-visible:opacity-100 group-hover/slider:opacity-100 sm:flex"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

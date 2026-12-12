@@ -17,7 +17,7 @@ import { buildCanonicalUrl } from '~/utils/canonical'
 import { serializeJsonLd } from '~/utils/safeHtml'
 
 export const Route = createFileRoute('/')({
-  staleTime: 0,
+  staleTime: 30_000,
   loader: () => loadHomeData(),
   head: ({ loaderData }) => {
     const rawHeroImage = loaderData?.heroSlides?.[0]?.image
@@ -103,7 +103,7 @@ function HomePage() {
                 </h2>
                 <Link
                   to="/shop"
-                  className="text-xs font-semibold text-[#7A868E] transition-colors hover:text-[#18754B]"
+                  className="text-xs font-semibold text-[#47525A] transition-colors hover:text-[#0E9F5A]"
                 >
                   Տեսնել բոլորը
                 </Link>
@@ -115,7 +115,7 @@ function HomePage() {
                       key={cat.slug}
                       to="/shop"
                       search={{ category: cat.slug }}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#EAECEB] bg-white px-3.5 py-2 text-xs font-semibold text-[#253D4E] shadow-[0_1px_4px_rgba(37,61,78,0.04)] transition-colors hover:border-[#BCE3C9] hover:text-[#18754B] active:scale-95"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#EAECEB] bg-white px-3.5 py-2 text-xs font-semibold text-[#253D4E] shadow-[0_1px_4px_rgba(37,61,78,0.04)] transition-colors hover:border-[#BCE3C9] hover:text-[#0E9F5A] active:scale-95"
                     >
                       <CategoryIcon
                         iconName={cat.iconName}

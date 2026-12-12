@@ -31,12 +31,12 @@ export function PackSelector({
               onClick={() => onSelect(pack)}
               className={`flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all ${
                 active
-                  ? 'border-[#1B7A4E] bg-[#ECF9F2] text-[#18754B] shadow-2xs'
+                  ? 'border-[#10B468] bg-[#ECF9F2] text-[#0E9F5A] shadow-2xs'
                   : 'border-[#E6EAE8] bg-white text-[#253D4E] hover:border-[#BCE3C9]'
               }`}
             >
               <span>{pack}</span>
-              <span className={`text-[11px] font-semibold ${active ? 'text-[#18754B]' : 'text-[#59656E]'}`}>
+              <span className={`text-[11px] font-semibold ${active ? 'text-[#0E9F5A]' : 'text-[#47525A]'}`}>
                 · {formatDram(packPrice)}
               </span>
             </button>

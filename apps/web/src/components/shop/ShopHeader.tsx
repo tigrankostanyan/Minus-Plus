@@ -19,8 +19,8 @@ export const ShopHeader = memo(function ShopHeader({
       <h1 className="text-xl font-extrabold text-[#253D4E] sm:text-2xl md:text-3xl">
         {heading}
       </h1>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-[#59656E]">
-        <Link to="/" className="transition-colors hover:text-[#18754B]">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-[#47525A]">
+        <Link to="/" className="transition-colors hover:text-[#0E9F5A]">
           Գլխավոր
         </Link>
         <ChevronRight className="h-3.5 w-3.5" />
@@ -28,8 +28,8 @@ export const ShopHeader = memo(function ShopHeader({
           to="/shop"
           className={
             activeCategory
-              ? 'transition-colors hover:text-[#18754B]'
-              : 'font-semibold text-[#18754B]'
+              ? 'transition-colors hover:text-[#0E9F5A]'
+              : 'font-semibold text-[#0E9F5A]'
           }
         >
           Խանութ
@@ -42,8 +42,8 @@ export const ShopHeader = memo(function ShopHeader({
               search={{ category: activeCategory.slug }}
               className={
                 activeSubcategory
-                  ? 'transition-colors hover:text-[#18754B]'
-                  : 'font-semibold text-[#18754B]'
+                  ? 'transition-colors hover:text-[#0E9F5A]'
+                  : 'font-semibold text-[#0E9F5A]'
               }
             >
               {activeCategory.name}
@@ -53,7 +53,7 @@ export const ShopHeader = memo(function ShopHeader({
         {activeSubcategory && (
           <>
             <ChevronRight className="h-3.5 w-3.5" />
-            <span className="font-semibold text-[#18754B]">{activeSubcategory.name}</span>
+            <span className="font-semibold text-[#0E9F5A]">{activeSubcategory.name}</span>
           </>
         )}
       </div>

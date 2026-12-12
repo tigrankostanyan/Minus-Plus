@@ -55,8 +55,8 @@ export function SearchAutocomplete({
       )}
       {!trimmed ? (
         <div className="p-1.5">
-          <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#59656E]">
-            <Sparkles className="h-3.5 w-3.5 text-[#18754B]" />
+          <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#47525A]">
+            <Sparkles className="h-3.5 w-3.5 text-[#0E9F5A]" />
             <span>Բաժիններ արագ որոնման համար</span>
           </div>
           <div className="flex flex-wrap gap-1.5 sm:gap-2">
@@ -65,7 +65,7 @@ export function SearchAutocomplete({
                 key={chip}
                 type="button"
                 onClick={() => onSelectQuickQuery(chip)}
-                className="rounded-xl border border-[#ECECEC] bg-[#F8FAF9] px-3 py-1.5 text-xs font-semibold text-[#253D4E] transition-colors hover:border-[#BCE3C9] hover:bg-[#F3FBF7] hover:text-[#18754B]"
+                className="rounded-xl border border-[#ECECEC] bg-[#F8FAF9] px-3 py-1.5 text-xs font-semibold text-[#253D4E] transition-colors hover:border-[#BCE3C9] hover:bg-[#F3FBF7] hover:text-[#0E9F5A]"
               >
                 {chip}
               </button>
@@ -73,11 +73,11 @@ export function SearchAutocomplete({
           </div>
         </div>
       ) : trimmed.length < 2 ? (
-        <div className="px-2 py-5 text-center text-xs font-medium text-[#59656E]">
+        <div className="px-2 py-5 text-center text-xs font-medium text-[#47525A]">
           Մուտքագրեք առնվազն 2 նիշ՝ արագ որոնման համար
         </div>
       ) : loading && visibleMatches.length === 0 ? (
-        <div className="px-2 py-6 text-center text-xs font-semibold text-[#59656E]">
+        <div className="px-2 py-6 text-center text-xs font-semibold text-[#47525A]">
           Որոնվում է...
         </div>
       ) : searchError && visibleMatches.length === 0 ? (
@@ -85,7 +85,7 @@ export function SearchAutocomplete({
           <p className="text-xs font-bold text-rose-600 sm:text-sm">
             Չհաջողվեց կապ հաստատել սերվերի հետ
           </p>
-          <p className="mt-1 text-[11px] text-[#59656E]">
+          <p className="mt-1 text-[11px] text-[#47525A]">
             Ստուգեք կապը կամ սեղմեք Enter՝ կրկին փորձելու համար։
           </p>
         </div>
@@ -98,7 +98,7 @@ export function SearchAutocomplete({
           </p>
           {quickQueries.length > 0 && (
             <>
-              <p className="mt-1 text-[11px] text-[#59656E]">
+              <p className="mt-1 text-[11px] text-[#47525A]">
                 Փորձեք այլ բառ կամ ընտրեք բաժիններից՝
               </p>
               <div className="mt-3 flex flex-wrap justify-center gap-1.5">
@@ -107,7 +107,7 @@ export function SearchAutocomplete({
                     key={chip}
                     type="button"
                     onClick={() => onSelectQuickQuery(chip)}
-                    className="rounded-xl border border-[#ECECEC] bg-[#F8FAF9] px-2.5 py-1 text-xs font-semibold text-[#18754B] hover:border-[#BCE3C9] hover:bg-[#F3FBF7]"
+                    className="rounded-xl border border-[#ECECEC] bg-[#F8FAF9] px-2.5 py-1 text-xs font-semibold text-[#0E9F5A] hover:border-[#BCE3C9] hover:bg-[#F3FBF7]"
                   >
                     {chip}
                   </button>
@@ -119,7 +119,7 @@ export function SearchAutocomplete({
       ) : (
         <div className={`space-y-1 transition-opacity duration-150 ${loading ? 'opacity-65' : 'opacity-100'}`}>
           {loading && (
-            <div className="px-2 pb-0.5 text-[11px] font-semibold text-[#18754B]">
+            <div className="px-2 pb-0.5 text-[11px] font-semibold text-[#0E9F5A]">
               Թարմացվում է...
             </div>
           )}
@@ -128,11 +128,11 @@ export function SearchAutocomplete({
 
             const priceContent = (
               <>
-                <span className="whitespace-nowrap text-xs font-extrabold text-[#18754B]">
+                <span className="whitespace-nowrap text-xs font-extrabold text-[#0E9F5A]">
                   {formatDram(product.price)}
                 </span>
                 {product.oldPrice && (
-                  <span className="whitespace-nowrap text-[10px] text-[#59656E] line-through">
+                  <span className="whitespace-nowrap text-[10px] text-[#47525A] line-through">
                     {formatDram(product.oldPrice)}
                   </span>
                 )}
@@ -164,7 +164,7 @@ export function SearchAutocomplete({
                     <p className="line-clamp-2 text-xs font-bold leading-snug text-[#253D4E] sm:text-sm">
                       {product.name}
                     </p>
-                    <p className="mt-0.5 truncate text-[11px] text-[#59656E]">
+                    <p className="mt-0.5 truncate text-[11px] text-[#47525A]">
                       {product.producer} · {product.unit}
                     </p>
                     <div className="mt-0.5 hidden items-center gap-1.5 min-[400px]:flex">
@@ -193,7 +193,7 @@ export function SearchAutocomplete({
             <button
               type="button"
               onClick={onViewAll}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#F3FBF7] py-2 text-xs font-bold text-[#18754B] transition-colors hover:bg-[#DEF9EC]"
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#F3FBF7] py-2 text-xs font-bold text-[#0E9F5A] transition-colors hover:bg-[#DEF9EC]"
             >
               <span>Դիտել բոլոր արդյունքները ({totalMatches ?? matches.length})</span>
               <ArrowRight className="h-3.5 w-3.5" />

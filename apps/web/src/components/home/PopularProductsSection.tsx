@@ -45,7 +45,7 @@ export const PopularProductsSection = memo(function PopularProductsSection({
           <Link
             to="/shop"
             search={{ tab: 'popular' }}
-            className="text-xs font-semibold text-[#7A868E] transition-colors hover:text-[#18754B] sm:hidden"
+            className="text-xs font-semibold text-[#47525A] transition-colors hover:text-[#0E9F5A] sm:hidden"
           >
             Տեսնել բոլորը
           </Link>
@@ -60,8 +60,8 @@ export const PopularProductsSection = memo(function PopularProductsSection({
                 onClick={() => setActiveTab(tab.id)}
                 className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-[color,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.25,0.8,0.25,1)] sm:text-sm ${
                   activeTab === tab.id
-                    ? 'border-[#BCE3C9] bg-[#DEF9EC] text-[#18754B]'
-                    : 'border-[#ECECEC] bg-white text-[#253D4E] hover:border-[#BCE3C9] hover:bg-[#F3FBF7] hover:text-[#18754B] sm:border-transparent sm:bg-transparent'
+                    ? 'border-[#BCE3C9] bg-[#DEF9EC] text-[#0E9F5A]'
+                    : 'border-[#ECECEC] bg-white text-[#253D4E] hover:border-[#BCE3C9] hover:bg-[#F3FBF7] hover:text-[#0E9F5A] sm:border-transparent sm:bg-transparent'
                 }`}
               >
                 {tab.label}
@@ -76,7 +76,7 @@ export const PopularProductsSection = memo(function PopularProductsSection({
       </div>
 
       {visibleProducts.length === 0 ? (
-        <div className="rounded-2xl border border-[#ECECEC] bg-white px-4 py-10 text-center text-sm text-[#59656E]">
+        <div className="rounded-2xl border border-[#ECECEC] bg-white px-4 py-10 text-center text-sm text-[#47525A]">
           Այս բաժնում այս պահին առաջարկներ չկան։
         </div>
       ) : (

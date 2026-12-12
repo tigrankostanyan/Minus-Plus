@@ -68,14 +68,14 @@ export function DeliveryFaqSection({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2.5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#DEF9EC] text-[#18754B]">
+        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#DEF9EC] text-[#0E9F5A]">
           <HelpCircle className="h-5 w-5" />
         </div>
         <div>
           <h2 className="text-xl font-extrabold text-[#253D4E] sm:text-2xl">
             Հաճախ տրվող հարցեր
           </h2>
-          <p className="text-xs text-[#59656E] sm:text-sm">
+          <p className="text-xs text-[#47525A] sm:text-sm">
             Աշխատանքային ժամերի, փոփոխությունների և կապի վերաբերյալ կարևոր մանրամասներ
           </p>
         </div>
@@ -110,8 +110,8 @@ export function DeliveryFaqSection({
                 <span
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors ${
                     isOpen
-                      ? 'bg-[#DEF9EC] text-[#18754B]'
-                      : 'bg-[#F8FAF9] text-[#59656E]'
+                      ? 'bg-[#DEF9EC] text-[#0E9F5A]'
+                      : 'bg-[#F8FAF9] text-[#47525A]'
                   }`}
                 >
                   <ChevronDown

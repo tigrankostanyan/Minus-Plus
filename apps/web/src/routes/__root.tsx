@@ -13,8 +13,8 @@ import { MainHeader } from '~/components/layout/MainHeader'
 import { MobileBottomNav } from '~/components/layout/MobileBottomNav'
 import { OfflineGuard, useNetworkStatus } from '~/components/layout/OfflineGuard'
 import { ServiceHighlights } from '~/components/layout/ServiceHighlights'
+import { SitePreloader } from '~/components/layout/SitePreloader'
 import { ToastNotification } from '~/components/layout/ToastNotification'
-import { TopUtilityBar } from '~/components/layout/TopUtilityBar'
 import { ShopProvider } from '~/context/ShopContext'
 import { StoreConfigProvider, useStoreConfig } from '~/context/StoreConfigContext'
 import { ToastProvider } from '~/context/ToastContext'
@@ -42,7 +42,7 @@ export const Route = createRootRoute({
       },
       { title: 'Plus-Minus | Առցանց սուպերմարկետ և թարմ մթերք' },
       { name: 'description', content: SITE_DESCRIPTION },
-      { name: 'theme-color', content: '#3BB77E' },
+      { name: 'theme-color', content: '#1FD37F' },
       { property: 'og:type', content: 'website' },
       { property: 'og:locale', content: 'hy_AM' },
       { property: 'og:site_name', content: 'Plus-Minus Սուպերմարկետ' },
@@ -127,7 +127,7 @@ function RouteProgressBar() {
       aria-hidden="true"
       className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2.5px] overflow-hidden"
     >
-      <div className="pm-route-progress h-full w-full bg-gradient-to-r from-[#3BB77E] via-[#29A56C] to-[#1B7A4E]" />
+      <div className="pm-route-progress h-full w-full bg-gradient-to-r from-[#1FD37F] via-[#10B468] to-[#10B468]" />
     </div>
   )
 }
@@ -195,6 +195,7 @@ function AppShell() {
 
   return (
     <>
+      <SitePreloader />
       <RouteProgressBar />
       <div
         inert={!isOnline}
@@ -202,7 +203,6 @@ function AppShell() {
           !isOnline ? 'pointer-events-none select-none' : ''
         }`}
       >
-        <TopUtilityBar />
         <MainHeader categories={categories} />
         <CategoryNavBar categories={categories} />
         <main className="flex-1">
@@ -222,9 +222,9 @@ function AppShell() {
 function NotFoundPage() {
   return (
     <div className="container-pm flex min-h-[60dvh] flex-col items-center justify-center py-16 text-center">
-      <p className="text-5xl font-extrabold text-[#18754B]">404</p>
+      <p className="text-5xl font-extrabold text-[#0E9F5A]">404</p>
       <h1 className="mt-3 text-2xl font-extrabold text-[#253D4E]">Էջը չի գտնվել</h1>
-      <p className="mt-2 text-sm text-[#59656E]">
+      <p className="mt-2 text-sm text-[#47525A]">
         Ձեր փնտրած էջը տեղափոխվել է կամ գոյություն չունի։
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -247,7 +247,7 @@ function GlobalErrorPage({ reset }: { error: unknown; reset: () => void }) {
         <h1 className="mt-3 text-2xl font-extrabold text-[#253D4E]">
           Տեղի է ունեցել տեխնիկական խնդիր
         </h1>
-        <p className="mt-2 text-sm text-[#59656E]">
+        <p className="mt-2 text-sm text-[#47525A]">
           Խնդրում ենք թարմացնել էջը կամ վերադառնալ գլխավոր էջ։
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">

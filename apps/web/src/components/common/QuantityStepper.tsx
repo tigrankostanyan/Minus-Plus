@@ -66,8 +66,8 @@ export function QuantityStepper({
         aria-label="Պակասեցնել քանակը"
         className={`flex h-full items-center ${s.btn} transition-colors disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:bg-transparent ${
           isPill
-            ? 'rounded-full text-[#1E2F3B] hover:bg-[#F3FBF7] hover:text-[#18754B]'
-            : 'rounded-l-xl text-[#18754B] hover:bg-[#1B7A4E] hover:text-white'
+            ? 'rounded-full text-[#1E2F3B] hover:bg-[#F3FBF7] hover:text-[#0E9F5A]'
+            : 'rounded-l-xl text-[#0E9F5A] hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white'
         }`}
       >
         <Minus className={s.icon} />
@@ -82,8 +82,8 @@ export function QuantityStepper({
         aria-label="Ավելացնել քանակը"
         className={`flex h-full items-center ${s.btn} transition-colors disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:bg-transparent ${
           isPill
-            ? 'rounded-full text-[#1E2F3B] hover:bg-[#F3FBF7] hover:text-[#18754B]'
-            : 'rounded-r-xl text-[#18754B] hover:bg-[#1B7A4E] hover:text-white'
+            ? 'rounded-full text-[#1E2F3B] hover:bg-[#F3FBF7] hover:text-[#0E9F5A]'
+            : 'rounded-r-xl text-[#0E9F5A] hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white'
         }`}
       >
         <Plus className={s.icon} />

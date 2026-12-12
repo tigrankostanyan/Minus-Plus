@@ -396,17 +396,17 @@ function CheckoutModalContent({
       <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
         {step === 'done' && submittedOrder ? (
           <div className="space-y-4 py-2 text-center">
-            <CheckCircle2 className="mx-auto h-14 w-14 text-[#18754B]" />
+            <CheckCircle2 className="mx-auto h-14 w-14 text-[#0E9F5A]" />
             <div>
-              <p className="text-xs font-bold tracking-wide text-[#59656E] uppercase">
+              <p className="text-xs font-bold tracking-wide text-[#47525A] uppercase">
                 Պատվերի համար
               </p>
-              <p className="mt-1 inline-block rounded-xl bg-[#DEF9EC] px-3.5 py-1 text-lg font-extrabold text-[#18754B]">
+              <p className="mt-1 inline-block rounded-xl bg-[#DEF9EC] px-3.5 py-1 text-lg font-extrabold text-[#0E9F5A]">
                 #{submittedOrder.id}
               </p>
             </div>
 
-            <p className="text-xs leading-relaxed text-[#59656E]">
+            <p className="text-xs leading-relaxed text-[#47525A]">
               Շնորհակալություն պատվերի համար։ Ձեր պատվերը հաջողությամբ գրանցվել է, մեր աշխատակիցը շուտով կապ կհաստատի Ձեզ հետ։
             </p>
 
@@ -421,7 +421,7 @@ function CheckoutModalContent({
               </div>
               <div className="flex items-center justify-between border-t border-[#E6ECE9] pt-2">
                 <span className="font-bold text-[#253D4E]">Ընդամենը՝</span>
-                <strong className="text-sm text-[#18754B]">
+                <strong className="text-sm text-[#0E9F5A]">
                   {formatDram(submittedOrder.total)}
                 </strong>
               </div>
@@ -429,7 +429,7 @@ function CheckoutModalContent({
 
             {submittedOrder.location && (
               <div className="rounded-2xl border border-[#BCE3C9] bg-[#F3FBF7] p-3 text-center">
-                <p className="text-xs font-bold text-[#18754B]">
+                <p className="text-xs font-bold text-[#0E9F5A]">
                   Ճշգրիտ GPS կոորդինատները կցված են պատվերին
                 </p>
                 {(() => {
@@ -443,7 +443,7 @@ function CheckoutModalContent({
                       href={safeMapUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-[#BCE3C9] bg-white px-3 py-1.5 text-xs font-bold text-[#18754B] transition-colors hover:bg-[#DEF9EC]"
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-[#BCE3C9] bg-white px-3 py-1.5 text-xs font-bold text-[#0E9F5A] transition-colors hover:bg-[#DEF9EC]"
                     >
                       <MapPin className="h-3.5 w-3.5 shrink-0" />
                       <span>Դիտել առաքման կետը Google Maps-ում</span>
@@ -467,57 +467,57 @@ function CheckoutModalContent({
         ) : step === 'confirm' && pendingOrder ? (
           <div className="space-y-4">
             <div className="rounded-2xl border border-[#BCE3C9] bg-[#F3FBF7] p-4 text-center">
-              <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-[#DEF9EC] text-[#18754B]">
+              <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-[#DEF9EC] text-[#0E9F5A]">
                 <ShieldCheck className="h-6 w-6" />
               </div>
               <p className="text-xs font-semibold text-[#4B5862]">
                 Ստուգեք Ձեր հեռախոսահամարը և պատվերի տվյալները
               </p>
               <p className="mt-1 inline-flex items-center gap-1.5 text-base font-extrabold text-[#253D4E]">
-                <Phone className="h-4 w-4 text-[#18754B]" />
+                <Phone className="h-4 w-4 text-[#0E9F5A]" />
                 <span>{pendingOrder.phone}</span>
               </p>
             </div>
 
             <div className="space-y-2 rounded-2xl border border-[#ECECEC] bg-[#F8FAF9] p-3.5 text-xs">
               <div className="flex justify-between gap-2">
-                <span className="text-[#59656E]">Անուն Ազգանուն՝</span>
+                <span className="text-[#47525A]">Անուն Ազգանուն՝</span>
                 <span className="text-right font-bold text-[#253D4E]">
                   {pendingOrder.customerName}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#59656E]">Հեռախոսահամար՝</span>
+                <span className="text-[#47525A]">Հեռախոսահամար՝</span>
                 <span className="text-right font-bold text-[#253D4E]">{pendingOrder.phone}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#59656E]">Հասցե՝</span>
+                <span className="text-[#47525A]">Հասցե՝</span>
                 <span className="text-right font-semibold text-[#253D4E]">
                   {pendingOrder.address}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#59656E]">Վճարում՝</span>
-                <span className="font-bold text-[#18754B]">
+                <span className="text-[#47525A]">Վճարում՝</span>
+                <span className="font-bold text-[#0E9F5A]">
                   {getPaymentMethodLabel(pendingOrder.payment)}
                 </span>
               </div>
               {pendingOrder.notes && (
                 <div className="border-t border-[#E6ECE9] pt-2">
-                  <span className="block text-[#59656E]">Նշում՝</span>
+                  <span className="block text-[#47525A]">Նշում՝</span>
                   <p className="mt-0.5 font-medium text-[#253D4E]">{pendingOrder.notes}</p>
                 </div>
               )}
             </div>
 
             <div className="space-y-1.5 rounded-2xl border border-[#ECECEC] bg-white p-3.5 text-xs">
-              <div className="flex justify-between text-[#59656E]">
+              <div className="flex justify-between text-[#47525A]">
                 <span>Ապրանքներ ({pendingOrder.totalItemsCount} հատ)՝</span>
                 <span className="font-semibold text-[#253D4E]">
                   {formatDram(pendingOrder.subtotal)}
                 </span>
               </div>
-              <div className="flex justify-between text-[#59656E]">
+              <div className="flex justify-between text-[#47525A]">
                 <span>Առաքում՝</span>
                 <span className="font-semibold text-[#253D4E]">
                   {pendingOrder.deliveryFee > 0 ? formatDram(pendingOrder.deliveryFee) : 'Անվճար'}
@@ -525,7 +525,7 @@ function CheckoutModalContent({
               </div>
               <div className="flex justify-between border-t border-[#ECECEC] pt-2 text-sm font-extrabold text-[#253D4E]">
                 <span>Ընդամենը՝</span>
-                <span className="text-[#18754B]">{formatDram(pendingOrder.total)}</span>
+                <span className="text-[#0E9F5A]">{formatDram(pendingOrder.total)}</span>
               </div>
             </div>
 
@@ -635,7 +635,7 @@ function CheckoutModalContent({
                     type="button"
                     onClick={handleDetectLocation}
                     disabled={locating}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#DEF9EC] px-2.5 py-1 text-[11px] font-bold text-[#18754B] transition-colors hover:bg-[#BCE3C9] disabled:opacity-60"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#DEF9EC] px-2.5 py-1 text-[11px] font-bold text-[#0E9F5A] transition-colors hover:bg-[#BCE3C9] disabled:opacity-60"
                   >
                     {locating ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -673,7 +673,7 @@ function CheckoutModalContent({
               {location && (
                 <div className="space-y-2 rounded-2xl border border-[#BCE3C9] bg-[#F3FBF7] p-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-[#DEF9EC] px-2 py-0.5 text-[11px] font-bold text-[#18754B]">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-[#DEF9EC] px-2 py-0.5 text-[11px] font-bold text-[#0E9F5A]">
                       <MapPin className="h-3 w-3 shrink-0" />
                       <span>GPS կոորդինատները կցված են</span>
                     </span>
@@ -683,7 +683,7 @@ function CheckoutModalContent({
                         onClick={handleDetectLocation}
                         disabled={locating}
                         aria-label="Թարմացնել գտնվելու վայրը"
-                        className="rounded-lg p-1 text-[#18754B] hover:bg-[#DEF9EC]"
+                        className="rounded-lg p-1 text-[#0E9F5A] hover:bg-[#DEF9EC]"
                       >
                         <RefreshCw className={`h-3.5 w-3.5 ${locating ? 'animate-spin' : ''}`} />
                       </button>
@@ -691,7 +691,7 @@ function CheckoutModalContent({
                         type="button"
                         onClick={handleClearLocation}
                         aria-label="Հեռացնել գտնվելու վայրը"
-                        className="rounded-lg p-1 text-[#59656E] hover:bg-white hover:text-rose-500"
+                        className="rounded-lg p-1 text-[#47525A] hover:bg-white hover:text-rose-500"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -721,8 +721,8 @@ function CheckoutModalContent({
                       onClick={() => setPayment(opt.value)}
                       className={`rounded-xl border px-2.5 py-2.5 text-center text-xs font-bold transition-colors ${
                         selected
-                          ? 'border-[#3BB77E] bg-[#DEF9EC] text-[#18754B]'
-                          : 'border-[#ECECEC] bg-white text-[#59656E] hover:border-[#BCE3C9] hover:text-[#253D4E]'
+                          ? 'border-[#1FD37F] bg-[#DEF9EC] text-[#0E9F5A]'
+                          : 'border-[#ECECEC] bg-white text-[#47525A] hover:border-[#BCE3C9] hover:text-[#253D4E]'
                       }`}
                     >
                       {opt.label}
@@ -759,7 +759,7 @@ function CheckoutModalContent({
 
             <div className="flex items-center justify-between gap-2 border-t border-[#ECECEC] pt-3 text-sm font-extrabold">
               <span>Ընդամենը՝</span>
-              <span className="shrink-0 whitespace-nowrap text-[#18754B]">
+              <span className="shrink-0 whitespace-nowrap text-[#0E9F5A]">
                 {formatDram(cartTotal)}
               </span>
             </div>

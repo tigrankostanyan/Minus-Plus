@@ -78,7 +78,7 @@ export const CartItemRow = memo(function CartItemRow({
               <Link
                 to="/product/$productId"
                 params={{ productId: product.id }}
-                className={`line-clamp-2 text-[13px] font-bold leading-snug transition-colors hover:text-[#18754B] sm:text-sm ${
+                className={`line-clamp-2 text-[13px] font-bold leading-snug transition-colors hover:text-[#0E9F5A] sm:text-sm ${
                   isDeactivated ? 'text-gray-500 line-through' : 'text-[#1E2F3B]'
                 }`}
               >

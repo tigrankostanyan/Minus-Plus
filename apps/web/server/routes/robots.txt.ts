@@ -18,8 +18,6 @@ export default function robotsTxtHandler(event: H3EventLike) {
     'User-agent: *',
     'Allow: /',
     'Disallow: /admin',
-    'Disallow: /cart',
-    'Disallow: /wishlist',
     'Disallow: /api/',
     '',
     `Sitemap: ${origin}/sitemap.xml`,

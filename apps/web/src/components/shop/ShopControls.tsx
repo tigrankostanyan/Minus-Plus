@@ -72,14 +72,14 @@ export function ShopControls({
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ECECEC] bg-[#F8FAF9] px-2.5 py-3 sm:px-5 sm:py-3.5">
       <div className="flex flex-wrap items-center gap-2 text-xs text-[#253D4E] sm:text-sm">
         <span>
-          Գտնվել է <strong className="text-[#18754B]">{totalCount}</strong> ապրանք
+          Գտնվել է <strong className="text-[#0E9F5A]">{totalCount}</strong> ապրանք
         </span>
 
         {activeCategoryLabel && (
           <FilterChip
             label={activeCategoryLabel}
             onRemove={onRemoveCategory}
-            className="bg-[#DEF9EC] text-[#18754B] hover:bg-[#c8f3de]"
+            className="bg-[#DEF9EC] text-[#0E9F5A] hover:bg-[#c8f3de]"
           />
         )}
 
@@ -87,7 +87,7 @@ export function ShopControls({
           <FilterChip
             label={activeSubcategoryLabel}
             onRemove={onRemoveSubcategory}
-            className="border border-[#C4E8D5] bg-white text-[#18754B] hover:bg-[#F3FBF7]"
+            className="border border-[#C4E8D5] bg-white text-[#0E9F5A] hover:bg-[#F3FBF7]"
           />
         )}
 
@@ -95,7 +95,7 @@ export function ShopControls({
           <FilterChip
             label={TAB_LABELS[activeTab] ?? activeTab}
             onRemove={onRemoveTab}
-            className="border border-[#C4E8D5] bg-[#E8F8F0] text-[#18754B] hover:bg-[#DEF9EC]"
+            className="border border-[#C4E8D5] bg-[#E8F8F0] text-[#0E9F5A] hover:bg-[#DEF9EC]"
           />
         )}
 
@@ -111,7 +111,7 @@ export function ShopControls({
           <FilterChip
             label={`Մինչև ${formatDram(activeMaxPrice)}`}
             onRemove={onRemoveMaxPrice}
-            className="border border-[#C4E8D5] bg-white text-[#18754B] hover:bg-[#F3FBF7]"
+            className="border border-[#C4E8D5] bg-white text-[#0E9F5A] hover:bg-[#F3FBF7]"
           />
         )}
 
@@ -120,7 +120,7 @@ export function ShopControls({
             key={tag}
             label={TAG_LABELS[tag] ?? tag}
             onRemove={() => onRemoveTag?.(tag)}
-            className="border border-[#ECECEC] bg-white text-[#4B5862] hover:border-[#BCE3C9] hover:text-[#18754B]"
+            className="border border-[#ECECEC] bg-white text-[#4B5862] hover:border-[#BCE3C9] hover:text-[#0E9F5A]"
           />
         ))}
 
@@ -144,8 +144,8 @@ export function ShopControls({
             aria-expanded={filtersOpen}
             className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition-all min-[360px]:gap-1.5 min-[360px]:px-2.5 min-[360px]:text-xs sm:px-3.5 lg:hidden ${
               filtersOpen
-                ? 'border-[#3BB77E] bg-[#1B7A4E] text-white shadow-xs'
-                : 'border-[#BCE3C9] bg-white text-[#253D4E] hover:border-[#3BB77E] hover:text-[#18754B]'
+                ? 'border-[#1FD37F] bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] text-white shadow-xs'
+                : 'border-[#BCE3C9] bg-white text-[#253D4E] hover:border-[#1FD37F] hover:text-[#0E9F5A]'
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
@@ -153,7 +153,7 @@ export function ShopControls({
             {activeFilterCount > 0 && (
               <span
                 className={`flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-extrabold ${
-                  filtersOpen ? 'bg-white text-[#18754B]' : 'bg-[#1B7A4E] text-white'
+                  filtersOpen ? 'bg-white text-[#0E9F5A]' : 'bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] text-white'
                 }`}
               >
                 {activeFilterCount}
@@ -168,7 +168,7 @@ export function ShopControls({
         )}
 
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-initial">
-          <ArrowUpDown className="hidden h-4 w-4 shrink-0 text-[#59656E] sm:block" />
+          <ArrowUpDown className="hidden h-4 w-4 shrink-0 text-[#47525A] sm:block" />
           <CustomSelect
             value={sort}
             options={SORT_OPTIONS}

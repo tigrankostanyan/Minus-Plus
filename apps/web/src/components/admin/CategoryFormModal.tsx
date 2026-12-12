@@ -18,21 +18,27 @@ import { slugifyArmenian } from './ProductFormModal'
 
 const ICON_OPTIONS = [
   { name: 'Milk', label: 'Կաթնամթերք' },
-  { name: 'Apple', label: 'Միրգ' },
-  { name: 'Beef', label: 'Միս' },
-  { name: 'Croissant', label: 'Հաց' },
-  { name: 'Coffee', label: 'Սուրճ' },
-  { name: 'Cookie', label: 'Քաղցր' },
+  { name: 'Apple', label: 'Միրգ և բանջ.' },
+  { name: 'Beef', label: 'Մսամթերք' },
+  { name: 'Croissant', label: 'Հացաբուլկ.' },
+  { name: 'Coffee', label: 'Ըմպելիք' },
+  { name: 'Cookie', label: 'Քաղցրավենիք' },
+  { name: 'Wine', label: 'Ալկոհոլ' },
   { name: 'Wheat', label: 'Նպարեղեն' },
   { name: 'Leaf', label: 'Օրգանական' },
+  { name: 'Fish', label: 'Ձկնեղեն' },
+  { name: 'Package', label: 'Փաթեթ' },
+  { name: 'ShoppingBasket', label: 'Զամբյուղ' },
 ]
 
 const BG_PRESETS = [
   { label: 'Կանաչ', value: 'bg-emerald-50', accent: '#3BB77E' },
+  { label: 'Երկնագույն', value: 'bg-sky-50', accent: '#0EA5E9' },
   { label: 'Դեղին', value: 'bg-amber-50', accent: '#F59E0B' },
   { label: 'Վարդագույն', value: 'bg-rose-50', accent: '#F43F5E' },
   { label: 'Նարնջագույն', value: 'bg-orange-50', accent: '#EA580C' },
-  { label: 'Երկնագույն', value: 'bg-sky-50', accent: '#0EA5E9' },
+  { label: 'Մանուշակագույն', value: 'bg-purple-50', accent: '#9333EA' },
+  { label: 'Փիրուզագույն', value: 'bg-teal-50', accent: '#14B8A6' },
   { label: 'Լայմ', value: 'bg-lime-50', accent: '#65A30D' },
 ]
 
@@ -228,7 +234,7 @@ export function CategoryFormModal({
           <span className="mb-2 block text-xs font-semibold text-[#374151]">
             Պատկերակ
           </span>
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
             {ICON_OPTIONS.map((opt) => {
               const selected = iconName === opt.name
               return (
@@ -237,13 +243,16 @@ export function CategoryFormModal({
                   type="button"
                   onClick={() => setIconName(opt.name)}
                   title={opt.label}
-                  className={`flex flex-col items-center justify-center gap-1 rounded-xl border p-2.5 transition-colors ${
+                  className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 transition-colors ${
                     selected
-                      ? 'border-[#3BB77E] bg-[#F3FBF7]'
-                      : 'border-[#E5E7EB] bg-white hover:bg-[#F9FAFB]'
+                      ? 'border-[#3BB77E] bg-[#F3FBF7] ring-1 ring-[#3BB77E]/25'
+                      : 'border-[#E5E7EB] bg-white hover:border-[#BCE3C9] hover:bg-[#F9FAFB]'
                   }`}
                 >
-                  <CategoryIcon iconName={opt.name} color={accentColor} className="h-5 w-5" />
+                  <CategoryIcon iconName={opt.name} color={accentColor} className="h-7 w-7" />
+                  <span className="truncate text-[10px] font-semibold text-[#4B5862]">
+                    {opt.label}
+                  </span>
                 </button>
               )
             })}

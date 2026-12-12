@@ -38,14 +38,14 @@ export function CategoryMegaMenu({ categories }: { categories: Category[] }) {
           aria-hidden={!menuOpen}
           inert={!menuOpen || undefined}
           data-lenis-prevent
-          className={`absolute left-0 top-full z-40 mt-2 flex max-h-[80vh] w-[calc(100vw-1.5rem)] max-w-[340px] origin-top-left flex-col overflow-y-auto overscroll-contain rounded-2xl border border-[#DEF9EC] bg-white shadow-2xl transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] sm:w-[600px] sm:max-w-[calc(100vw-2rem)] sm:flex-row sm:overflow-hidden ${
+          className={`absolute left-0 top-full z-40 mt-2 flex max-h-[80vh] w-[calc(100vw-1.5rem)] max-w-[340px] origin-top-left flex-col overflow-y-auto overscroll-contain rounded-2xl border border-[#DEF9EC] bg-white shadow-2xl transition-[opacity,translate,scale,visibility] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[600px] sm:max-w-[calc(100vw-2rem)] sm:flex-row sm:overflow-hidden ${
             menuOpen
-              ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
-              : 'pointer-events-none -translate-y-2 scale-[0.98] opacity-0'
+              ? 'visible pointer-events-auto translate-y-0 scale-100 opacity-100'
+              : 'invisible pointer-events-none -translate-y-1.5 scale-[0.98] opacity-0'
           }`}
         >
           <div className="w-full border-b border-[#F0F4F2] bg-[#F8FAF9] p-2.5 sm:max-h-[75vh] sm:w-60 sm:overflow-y-auto sm:overscroll-contain sm:border-b-0 sm:border-r">
-          <p className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#59656E]">
+          <p className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#47525A]">
             Բաժիններ
           </p>
           {categories.map((cat) => (
@@ -64,7 +64,7 @@ export function CategoryMegaMenu({ categories }: { categories: Category[] }) {
               }}
               className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors ${
                 cat.slug === activeCat?.slug
-                  ? 'bg-white text-[#18754B] shadow-xs ring-1 ring-[#DEF9EC]'
+                  ? 'bg-white text-[#0E9F5A] shadow-xs ring-1 ring-[#DEF9EC]'
                   : 'text-[#253D4E] hover:bg-white/80'
               }`}
             >
@@ -98,7 +98,7 @@ export function CategoryMegaMenu({ categories }: { categories: Category[] }) {
                       className="btn-milk justify-between px-3 py-2 text-xs sm:px-3.5 sm:py-2.5"
                     >
                       <span className="truncate">{sub.name}</span>
-                      <span className="rounded-full bg-[#DEF9EC] px-2 py-0.5 text-[10px] font-bold text-[#18754B]">
+                      <span className="rounded-full bg-[#DEF9EC] px-2 py-0.5 text-[10px] font-bold text-[#0E9F5A]">
                         {sub.itemCount}
                       </span>
                     </Link>
@@ -109,14 +109,14 @@ export function CategoryMegaMenu({ categories }: { categories: Category[] }) {
                 to="/shop"
                 search={{ category: activeCat.slug }}
                 onClick={() => setMenuOpen(false)}
-                className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#18754B] hover:underline"
+                className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#0E9F5A] hover:underline"
               >
                 <span>Դիտել ամբողջ բաժինը ({activeCat.itemCount})</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </>
           ) : (
-            <p className="text-xs text-[#59656E]">Բաժինները դեռ դատարկ են</p>
+            <p className="text-xs text-[#47525A]">Բաժինները դեռ դատարկ են</p>
           )}
         </div>
       </div>

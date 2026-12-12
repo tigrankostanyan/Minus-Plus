@@ -66,7 +66,7 @@ export const DealsOfTheDaySection = memo(function DealsOfTheDaySection({
         <Link
           to="/shop"
           search={{ tab: 'deals' }}
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#59656E] transition-colors hover:text-[#18754B]"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#47525A] transition-colors hover:text-[#0E9F5A]"
         >
           <span>Բոլոր առաջարկները</span>
           <ChevronRight className="h-4 w-4" />
@@ -98,22 +98,22 @@ export const DealsOfTheDaySection = memo(function DealsOfTheDaySection({
                   <Link
                     to="/product/$productId"
                     params={{ productId: deal.productId }}
-                    className="line-clamp-2 text-sm font-bold leading-snug text-[#253D4E] transition-colors hover:text-[#18754B]"
+                    className="line-clamp-2 text-sm font-bold leading-snug text-[#253D4E] transition-colors hover:text-[#0E9F5A]"
                   >
                     {deal.name}
                   </Link>
-                  <p className="mt-1 text-xs text-[#59656E]">
-                    Արտադրող՝ <span className="font-semibold text-[#18754B]">{deal.producer}</span>
+                  <p className="mt-1 text-xs text-[#47525A]">
+                    Արտադրող՝ <span className="font-semibold text-[#0E9F5A]">{deal.producer}</span>
                   </p>
                 </div>
 
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <div className="flex flex-col leading-tight">
-                    <span className="whitespace-nowrap text-base font-extrabold text-[#18754B]">
+                    <span className="whitespace-nowrap text-base font-extrabold text-[#0E9F5A]">
                       {formatDram(displayPrice)}
                     </span>
                     {displayOldPrice && (
-                      <span className="whitespace-nowrap text-xs text-[#59656E] line-through">
+                      <span className="whitespace-nowrap text-xs text-[#47525A] line-through">
                         {formatDram(displayOldPrice)}
                       </span>
                     )}

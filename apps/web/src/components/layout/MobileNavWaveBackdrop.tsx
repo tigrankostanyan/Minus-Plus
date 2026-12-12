@@ -57,7 +57,7 @@ export const MobileNavWaveBackdrop = memo(function MobileNavWaveBackdrop({
                     <path
                       d="M 567,0.5 C 578,0.5 578,25 600,25 C 622,25 622,0.5 633,0.5"
                       fill="none"
-                      stroke="#3BB77E"
+                      stroke="#1FD37F"
                       strokeWidth="1.5"
                       strokeLinecap="round"
                     />

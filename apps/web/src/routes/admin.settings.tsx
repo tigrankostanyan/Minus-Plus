@@ -556,52 +556,64 @@ function AdminSettingsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-3 border-t border-[#EFEFF2] pt-4">
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-[#374151]">
-                        Facebook
-                      </label>
-                      <input
-                        type="text"
-                        value={facebook}
-                        onChange={(e) => setFacebook(e.target.value)}
-                        placeholder="https://facebook.com/..."
-                        className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs outline-none focus:border-[#3BB77E]"
-                      />
+                      <span className="block text-xs font-bold text-[#1F2937]">
+                        Սոցիալական հարթակներ (ֆուտեր)
+                      </span>
+                      <p className="mt-0.5 text-[11px] text-[#6B7280]">
+                        Լրացված հղումները ավտոմատ կցուցադրվեն կայքի ֆուտերի «Սկսել գնումները» կոճակի տակ։ Դատարկ դաշտերը թաքցվում են։
+                      </p>
                     </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-[#374151]">
-                        Instagram
-                      </label>
-                      <input
-                        type="text"
-                        value={instagram}
-                        onChange={(e) => setInstagram(e.target.value)}
-                        placeholder="https://instagram.com/..."
-                        className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs outline-none focus:border-[#3BB77E]"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-[#374151]">
-                        WhatsApp
-                      </label>
-                      <input
-                        type="text"
-                        value={whatsapp}
-                        onChange={(e) => setWhatsapp(e.target.value)}
-                        className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs outline-none focus:border-[#3BB77E]"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-[#374151]">
-                        Telegram
-                      </label>
-                      <input
-                        type="text"
-                        value={telegram}
-                        onChange={(e) => setTelegram(e.target.value)}
-                        className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs outline-none focus:border-[#3BB77E]"
-                      />
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-[#374151]">
+                          Facebook
+                        </label>
+                        <input
+                          type="url"
+                          value={facebook}
+                          onChange={(e) => setFacebook(e.target.value)}
+                          placeholder="https://facebook.com/plusminus"
+                          className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs outline-none focus:border-[#3BB77E]"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-[#374151]">
+                          Instagram
+                        </label>
+                        <input
+                          type="url"
+                          value={instagram}
+                          onChange={(e) => setInstagram(e.target.value)}
+                          placeholder="https://instagram.com/plusminus"
+                          className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs outline-none focus:border-[#3BB77E]"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-[#374151]">
+                          WhatsApp
+                        </label>
+                        <input
+                          type="url"
+                          value={whatsapp}
+                          onChange={(e) => setWhatsapp(e.target.value)}
+                          placeholder="https://wa.me/37410500888"
+                          className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs outline-none focus:border-[#3BB77E]"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-[#374151]">
+                          Telegram
+                        </label>
+                        <input
+                          type="url"
+                          value={telegram}
+                          onChange={(e) => setTelegram(e.target.value)}
+                          placeholder="https://t.me/plusminus"
+                          className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs outline-none focus:border-[#3BB77E]"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>

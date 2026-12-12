@@ -29,9 +29,9 @@ export const SidebarNewProducts = memo(function SidebarNewProducts({
       </div>
 
       <div className="relative overflow-hidden rounded-2xl bg-[#F4F0E6] p-6 border border-[#ECECEC]">
-        <span className="text-xs font-semibold text-[#59656E]">Բնական մթերք</span>
+        <span className="text-xs font-semibold text-[#47525A]">Բնական մթերք</span>
         <h2 className="mt-1.5 text-lg font-extrabold leading-snug text-[#253D4E]">
-          Խնայեք <span className="text-[#18754B]">17%</span> բնական հյութերի վրա
+          Խնայեք <span className="text-[#0E9F5A]">17%</span> բնական հյութերի վրա
         </h2>
         <Link
           to="/shop"

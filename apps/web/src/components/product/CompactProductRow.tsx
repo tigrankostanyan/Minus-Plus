@@ -30,15 +30,15 @@ export const CompactProductRow = memo(function CompactProductRow({
       </div>
 
       <div className="min-w-0 flex-1">
-        <h3 className="line-clamp-2 text-xs font-bold leading-snug text-[#253D4E] transition-colors group-hover:text-[#18754B]">
+        <h3 className="line-clamp-2 text-xs font-bold leading-snug text-[#253D4E] transition-colors group-hover:text-[#0E9F5A]">
           {product.name}
         </h3>
         <div className="mt-1 flex items-center gap-2">
-          <span className="whitespace-nowrap text-sm font-extrabold text-[#18754B]">
+          <span className="whitespace-nowrap text-sm font-extrabold text-[#0E9F5A]">
             {formatDram(product.price)}
           </span>
           {product.oldPrice && (
-            <span className="whitespace-nowrap text-[11px] text-[#59656E] line-through">
+            <span className="whitespace-nowrap text-[11px] text-[#47525A] line-through">
               {formatDram(product.oldPrice)}
             </span>
           )}

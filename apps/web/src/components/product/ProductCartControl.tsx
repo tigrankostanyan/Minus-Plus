@@ -71,7 +71,7 @@ export const ProductCartControl = memo(function ProductCartControl({
           disabled={atStockCap}
           aria-label={`Ավելացնել ${product.name} զամբյուղ`}
           onClick={() => addToCart(product)}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1E2F3B] text-white shadow-xs transition-colors hover:bg-[#1B7A4E] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:w-8"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1E2F3B] text-white shadow-xs transition-colors hover:bg-[#1FD37F] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:w-8"
         >
           <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
         </button>

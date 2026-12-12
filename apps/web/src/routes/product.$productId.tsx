@@ -76,7 +76,7 @@ function ProductDetailPage() {
         <h1 className="mt-4 text-2xl font-extrabold text-[#253D4E]">
           Չհաջողվեց բեռնել ապրանքի տվյալները
         </h1>
-        <p className="mt-2 text-sm text-[#59656E]">
+        <p className="mt-2 text-sm text-[#47525A]">
           Ստուգեք ինտերնետ կապը և փորձեք թարմացնել էջը։
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -100,7 +100,7 @@ function ProductDetailPage() {
     return (
       <div className="container-pm py-16 text-center">
         <h1 className="text-2xl font-extrabold text-[#253D4E]">Ապրանքը չի գտնվել</h1>
-        <p className="mt-2 text-sm text-[#59656E]">
+        <p className="mt-2 text-sm text-[#47525A]">
           Հնարավոր է ապրանքը տեղափոխվել է կամ հեռացվել տեսականուց։
         </p>
         <Link to="/shop" className="btn-primary mt-6 px-6 py-3 text-sm">
@@ -162,15 +162,15 @@ function ProductDetailPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }}
       />
-      <nav className="mb-5 hidden flex-wrap items-center gap-1.5 text-xs text-[#59656E] md:mb-6 md:flex">
-        <Link to="/" className="transition-colors hover:text-[#18754B]">
+      <nav className="mb-5 hidden flex-wrap items-center gap-1.5 text-xs text-[#47525A] md:mb-6 md:flex">
+        <Link to="/" className="transition-colors hover:text-[#0E9F5A]">
           Գլխավոր
         </Link>
         <ChevronRight className="h-3.5 w-3.5" />
         <Link
           to="/shop"
           search={{ category: product.category }}
-          className="transition-colors hover:text-[#18754B]"
+          className="transition-colors hover:text-[#0E9F5A]"
         >
           {product.categoryLabel}
         </Link>
@@ -180,7 +180,7 @@ function ProductDetailPage() {
             <Link
               to="/shop"
               search={{ category: product.category, subcategory: product.subcategory }}
-              className="transition-colors hover:text-[#18754B]"
+              className="transition-colors hover:text-[#0E9F5A]"
             >
               {product.subcategoryLabel}
             </Link>

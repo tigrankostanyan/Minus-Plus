@@ -642,6 +642,10 @@ export async function fetchContact(): Promise<StoreContact | null> {
         address: typeof raw.address === 'string' ? raw.address : '',
         phone: typeof raw.phone === 'string' ? raw.phone : '',
         companyName: typeof raw.companyName === 'string' ? raw.companyName : '',
+        facebook: typeof raw.facebook === 'string' && raw.facebook.trim() ? raw.facebook.trim() : null,
+        instagram: typeof raw.instagram === 'string' && raw.instagram.trim() ? raw.instagram.trim() : null,
+        whatsapp: typeof raw.whatsapp === 'string' && raw.whatsapp.trim() ? raw.whatsapp.trim() : null,
+        telegram: typeof raw.telegram === 'string' && raw.telegram.trim() ? raw.telegram.trim() : null,
         workingHours:
           raw.workingHours && typeof raw.workingHours === 'object'
             ? (raw.workingHours as { daily?: string })

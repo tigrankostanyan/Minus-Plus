@@ -8,6 +8,8 @@ const helmetConfig = {
         "https://maps.googleapis.com",
         "https://challenges.cloudflare.com",
       ],
+      workerSrc: ["'self'", "blob:"],
+      childSrc: ["'self'", "blob:"],
       styleSrc: [
         "'self'",
         "https://fonts.googleapis.com",

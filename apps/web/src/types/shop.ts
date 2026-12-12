@@ -188,6 +188,10 @@ export interface StoreContact {
   address: string
   phone: string
   companyName: string
+  facebook?: string | null
+  instagram?: string | null
+  whatsapp?: string | null
+  telegram?: string | null
   workingHours?: { daily?: string } | null
   freeDeliveryThreshold: number
   deliveryFee: number

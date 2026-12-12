@@ -612,7 +612,7 @@ export function ProductZoomModal({
                 e.stopPropagation()
                 goPrev()
               }}
-              className="absolute left-2.5 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#253D4E] shadow-lg transition-colors hover:bg-[#1B7A4E] hover:text-white sm:left-3 sm:flex sm:h-10 sm:w-10"
+              className="absolute left-2.5 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#253D4E] shadow-lg transition-colors hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white sm:left-3 sm:flex sm:h-10 sm:w-10"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -623,7 +623,7 @@ export function ProductZoomModal({
                 e.stopPropagation()
                 goNext()
               }}
-              className="absolute right-2.5 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#253D4E] shadow-lg transition-colors hover:bg-[#1B7A4E] hover:text-white sm:right-3 sm:flex sm:h-10 sm:w-10"
+              className="absolute right-2.5 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#253D4E] shadow-lg transition-colors hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white sm:right-3 sm:flex sm:h-10 sm:w-10"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -650,7 +650,7 @@ export function ProductZoomModal({
               }}
               className={`h-14 w-14 aspect-square shrink-0 overflow-hidden rounded-xl border-2 transition-all sm:h-16 sm:w-16 ${
                 i === activeIndex
-                  ? 'border-[#3BB77E] scale-105'
+                  ? 'border-[#1FD37F] scale-105'
                   : 'border-white/30 opacity-65 hover:opacity-100'
               }`}
             >

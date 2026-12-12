@@ -15,9 +15,9 @@ export const ShopProductGrid = memo(function ShopProductGrid({
   if (products.length === 0) {
     return (
       <div className="rounded-3xl border border-[#ECECEC] bg-white px-4 py-14 text-center sm:px-6 sm:py-16">
-        <PackageSearch className="mx-auto h-12 w-12 text-[#18754B]" />
+        <PackageSearch className="mx-auto h-12 w-12 text-[#0E9F5A]" />
         <h2 className="mt-4 text-lg font-bold text-[#253D4E]">Ապրանքներ չեն գտնվել</h2>
-        <p className="mt-1 text-sm text-[#59656E]">
+        <p className="mt-1 text-sm text-[#47525A]">
           Փորձեք փոխել որոնման բառը կամ մաքրել ընտրված ֆիլտրերը։
         </p>
         <button

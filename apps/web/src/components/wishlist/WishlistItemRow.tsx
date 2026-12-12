@@ -55,7 +55,7 @@ export const WishlistItemRow = memo(function WishlistItemRow({
               <Link
                 to="/product/$productId"
                 params={{ productId: product.id }}
-                className="line-clamp-2 text-[13px] font-bold leading-snug text-[#1E2F3B] transition-colors hover:text-[#18754B]"
+                className="line-clamp-2 text-[13px] font-bold leading-snug text-[#1E2F3B] transition-colors hover:text-[#0E9F5A]"
               >
                 {product.name}
               </Link>

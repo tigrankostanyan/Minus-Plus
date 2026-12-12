@@ -34,9 +34,9 @@ export const CartSummaryCard = memo(function CartSummaryCard({
       {freeThreshold > 0 && (
         <div className="rounded-xl bg-[#F3FBF7] p-3.5 text-xs">
           <div className="flex items-center gap-2 font-semibold text-[#253D4E]">
-            <Truck className="h-4 w-4 shrink-0 text-[#18754B]" />
+            <Truck className="h-4 w-4 shrink-0 text-[#0E9F5A]" />
             {remainingForFree === 0 ? (
-              <span className="text-[#18754B]">Դուք ստանում եք անվճար առաքում</span>
+              <span className="text-[#0E9F5A]">Դուք ստանում եք անվճար առաքում</span>
             ) : (
               <span>
                 Անվճար առաքման համար մնացել է{' '}
@@ -46,7 +46,7 @@ export const CartSummaryCard = memo(function CartSummaryCard({
           </div>
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white">
             <div
-              className="h-full rounded-full bg-[#1B7A4E] transition-all duration-300"
+              className="h-full rounded-full bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] transition-all duration-300"
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -54,11 +54,11 @@ export const CartSummaryCard = memo(function CartSummaryCard({
       )}
 
       <div className="space-y-2.5 border-t border-[#ECECEC] pt-4 text-sm">
-        <div className="flex items-center justify-between gap-3 text-[#59656E]">
+        <div className="flex items-center justify-between gap-3 text-[#47525A]">
           <span>Ապրանքների արժեքը</span>
           <strong className="shrink-0 whitespace-nowrap text-[#253D4E]">{formatDram(cartSubtotal)}</strong>
         </div>
-        <div className="flex items-center justify-between gap-3 text-[#59656E]">
+        <div className="flex items-center justify-between gap-3 text-[#47525A]">
           <span className="min-w-0 truncate">
             {deliveryDistrict ? `Առաքում (${deliveryDistrict})` : 'Առաքում'}
           </span>
@@ -68,7 +68,7 @@ export const CartSummaryCard = memo(function CartSummaryCard({
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-[#ECECEC] pt-3 text-base font-extrabold text-[#253D4E]">
           <span>Ընդամենը վճարման</span>
-          <span className="shrink-0 whitespace-nowrap text-[#18754B]">{formatDram(cartTotal)}</span>
+          <span className="shrink-0 whitespace-nowrap text-[#0E9F5A]">{formatDram(cartTotal)}</span>
         </div>
       </div>
 

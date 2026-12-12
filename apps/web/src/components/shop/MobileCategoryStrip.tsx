@@ -29,7 +29,7 @@ export const MobileCategoryStrip = memo(function MobileCategoryStrip({
             })}
             className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
               !activeCategorySlug
-                ? 'bg-[#1B7A4E] text-white shadow-xs'
+                ? 'bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] text-white shadow-xs'
                 : 'border border-[#ECECEC] bg-[#F8FAF9] text-[#253D4E] hover:border-[#BCE3C9]'
             }`}
           >
@@ -50,7 +50,7 @@ export const MobileCategoryStrip = memo(function MobileCategoryStrip({
                 })}
                 className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
                   active
-                    ? 'bg-[#1B7A4E] text-white shadow-xs'
+                    ? 'bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] text-white shadow-xs'
                     : 'border border-[#ECECEC] bg-[#F8FAF9] text-[#253D4E] hover:border-[#BCE3C9]'
                 }`}
               >
@@ -60,7 +60,7 @@ export const MobileCategoryStrip = memo(function MobileCategoryStrip({
                   className="h-3.5 w-3.5 shrink-0"
                 />
                 <span>{cat.shortName}</span>
-                <span className={`text-[10px] ${active ? 'text-white/85' : 'text-[#59656E]'}`}>
+                <span className={`text-[10px] ${active ? 'text-white/85' : 'text-[#47525A]'}`}>
                   ({cat.itemCount})
                 </span>
               </Link>
@@ -76,7 +76,7 @@ export const MobileCategoryStrip = memo(function MobileCategoryStrip({
       {activeCategory && activeCategory.subcategories.length > 0 && (
         <div className="relative mt-2.5 border-t border-[#F0F4F2] pt-2.5">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-6 sm:flex-wrap sm:overflow-visible sm:pr-0">
-            <span className="mr-1 shrink-0 whitespace-nowrap text-[11px] font-bold text-[#59656E]">
+            <span className="mr-1 shrink-0 whitespace-nowrap text-[11px] font-bold text-[#47525A]">
               Ենթաբաժիններ՝
             </span>
             <Link
@@ -89,7 +89,7 @@ export const MobileCategoryStrip = memo(function MobileCategoryStrip({
               })}
               className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] transition-all ${
                 !activeSubcategorySlug
-                  ? 'border-[#3BB77E] bg-[#DEF9EC] font-bold text-[#18754B]'
+                  ? 'border-[#1FD37F] bg-[#DEF9EC] font-bold text-[#0E9F5A]'
                   : 'border-[#ECECEC] bg-[#F8FAF9] font-medium text-[#4B5862] hover:border-[#BCE3C9]'
               }`}
             >
@@ -108,7 +108,7 @@ export const MobileCategoryStrip = memo(function MobileCategoryStrip({
                 })}
                 className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] transition-all ${
                   activeSubcategorySlug === sub.slug
-                    ? 'border-[#3BB77E] bg-[#DEF9EC] font-bold text-[#18754B]'
+                    ? 'border-[#1FD37F] bg-[#DEF9EC] font-bold text-[#0E9F5A]'
                     : 'border-[#ECECEC] bg-[#F8FAF9] font-medium text-[#4B5862] hover:border-[#BCE3C9]'
                 }`}
               >

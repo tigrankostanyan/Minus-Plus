@@ -38,8 +38,8 @@ export function ProductSpecsTabs({ product }: ProductSpecsTabsProps) {
               onClick={() => setTab(item.id as typeof tab)}
               className={`shrink-0 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
                 tab === item.id
-                  ? 'border-[#3BB77E] bg-[#DEF9EC] text-[#18754B]'
-                  : 'border-[#ECECEC] bg-white text-[#59656E] hover:border-[#BCE3C9] hover:text-[#253D4E]'
+                  ? 'border-[#1FD37F] bg-[#DEF9EC] text-[#0E9F5A]'
+                  : 'border-[#ECECEC] bg-white text-[#47525A] hover:border-[#BCE3C9] hover:text-[#253D4E]'
               }`}
             >
               {item.label}
@@ -60,7 +60,7 @@ export function ProductSpecsTabs({ product }: ProductSpecsTabsProps) {
                 key={row.label}
                 className="flex flex-col gap-0.5 rounded-xl border border-[#F2F3F4] bg-[#F8FAF9] px-3.5 py-3 text-xs min-[360px]:flex-row min-[360px]:items-center min-[360px]:justify-between min-[360px]:gap-2 sm:px-4 sm:text-sm"
               >
-                <span className="text-[#59656E]">{row.label}</span>
+                <span className="text-[#47525A]">{row.label}</span>
                 <span className="font-bold text-[#253D4E]">{row.value}</span>
               </div>
             ))}

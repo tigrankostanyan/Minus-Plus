@@ -13,7 +13,7 @@ export function InfoPageHeaderBar({ active }: InfoPageHeaderBarProps) {
       <nav aria-label="Նավիգացիոն շղթա" className="flex items-center gap-1.5 text-xs sm:text-sm">
         <Link
           to="/"
-          className="font-semibold text-[#59656E] transition-colors hover:text-[#18754B]"
+          className="font-semibold text-[#47525A] transition-colors hover:text-[#0E9F5A]"
         >
           Գլխավոր
         </Link>
@@ -27,8 +27,8 @@ export function InfoPageHeaderBar({ active }: InfoPageHeaderBarProps) {
           aria-current={active === 'delivery' ? 'page' : undefined}
           className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
             active === 'delivery'
-              ? 'bg-white text-[#18754B] shadow-xs'
-              : 'text-[#4B5862] hover:text-[#18754B]'
+              ? 'bg-white text-[#0E9F5A] shadow-xs'
+              : 'text-[#4B5862] hover:text-[#0E9F5A]'
           }`}
         >
           <Truck className="h-3.5 w-3.5 shrink-0" />
@@ -39,8 +39,8 @@ export function InfoPageHeaderBar({ active }: InfoPageHeaderBarProps) {
           aria-current={active === 'about' ? 'page' : undefined}
           className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
             active === 'about'
-              ? 'bg-white text-[#18754B] shadow-xs'
-              : 'text-[#4B5862] hover:text-[#18754B]'
+              ? 'bg-white text-[#0E9F5A] shadow-xs'
+              : 'text-[#4B5862] hover:text-[#0E9F5A]'
           }`}
         >
           <Info className="h-3.5 w-3.5 shrink-0" />

@@ -40,7 +40,7 @@ export function AboutTab() {
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <div className="rounded-2xl border border-[#ECECEC] bg-[#F8FAF9] p-3.5">
           <div className="flex items-center gap-2 font-bold text-[#253D4E]">
-            <Truck className="h-4 w-4 text-[#18754B]" />
+            <Truck className="h-4 w-4 text-[#0E9F5A]" />
             <span>Արագ առաքում</span>
           </div>
           <p className="mt-1 text-xs">
@@ -50,7 +50,7 @@ export function AboutTab() {
         </div>
         <div className="rounded-2xl border border-[#ECECEC] bg-[#F8FAF9] p-3.5">
           <div className="flex items-center gap-2 font-bold text-[#253D4E]">
-            <ShieldCheck className="h-4 w-4 text-[#18754B]" />
+            <ShieldCheck className="h-4 w-4 text-[#0E9F5A]" />
             <span>Որակի երաշխիք</span>
           </div>
           <p className="mt-1 text-xs">Հեշտ վերադարձ կամ փոխանակում տեղում՝ առանց բարդությունների։</p>
@@ -58,15 +58,15 @@ export function AboutTab() {
       </div>
 
       {(hours || phone) && (
-        <div className="flex items-center gap-2 text-xs text-[#59656E]">
-          <Clock className="h-4 w-4 shrink-0 text-[#18754B]" />
+        <div className="flex items-center gap-2 text-xs text-[#47525A]">
+          <Clock className="h-4 w-4 shrink-0 text-[#0E9F5A]" />
           <span>
             {hours ? `Աշխատանքային ժամեր՝ ամեն օր ${hours}` : ''}
             {hours && phone ? ' · ' : ''}
             {phone && (
               <a
                 href={`tel:${phone.replace(/[^\d+]/g, '')}`}
-                className="font-semibold text-[#18754B] transition-colors hover:text-[#18754B] hover:underline"
+                className="font-semibold text-[#0E9F5A] transition-colors hover:text-[#0E9F5A] hover:underline"
               >
                 {phone}
               </a>
