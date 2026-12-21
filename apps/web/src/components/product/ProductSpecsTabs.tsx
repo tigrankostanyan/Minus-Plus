@@ -12,70 +12,74 @@ export function ProductSpecsTabs({ product }: ProductSpecsTabsProps) {
   const { contact } = useStoreConfig()
   const freeThreshold = contact?.freeDeliveryThreshold ?? 0
   const deliveryFee = contact?.deliveryFee ?? 0
+  const hasDiscount = Boolean(product.oldPrice && product.oldPrice > product.price)
 
   const specRows = [
+    { label: 'Արտադրման երկիր', value: product.specs.origin },
+    { label: 'Ապրանքանիշ', value: product.producer },
     { label: 'Քաշ / ծավալ', value: product.specs.weight },
-    { label: 'Ծագման երկիր', value: product.specs.origin },
     { label: 'Պահպանման ժամկետ', value: product.specs.shelfLife },
     { label: 'Պահպանման պայմաններ', value: product.specs.storage },
     ...(product.specs.calories
       ? [{ label: 'Կալորիականություն', value: product.specs.calories }]
       : []),
+    { label: 'Զեղչված ապրանք', value: hasDiscount ? 'Այո' : 'Ոչ' },
   ].filter((row) => typeof row.value === 'string' && row.value.trim().length > 0)
 
   return (
-    <div className="mt-8 rounded-2xl border border-[#ECECEC] bg-white p-4 sm:mt-10 sm:rounded-3xl sm:p-6 md:p-8">
-      <div className="relative border-b border-[#ECECEC]">
-        <div className="flex items-center gap-2 overflow-x-auto pb-3.5 pr-6 sm:flex-wrap sm:overflow-visible sm:pb-4 sm:pr-0">
-          {[
-            { id: 'specs', label: 'Բնութագրեր և պահպանում' },
-            { id: 'description', label: 'Մանրամասն նկարագրություն' },
-            { id: 'delivery', label: 'Առաքում և վճարում' },
-          ].map((item) => (
+    <div className="mt-5">
+      <div className="flex items-center gap-6 overflow-x-auto border-b border-[#ECECEC]">
+        {[
+          { id: 'specs', label: 'Մանրամասներ' },
+          { id: 'description', label: 'Նկարագրություն' },
+          { id: 'delivery', label: 'Առաքում և վճարում' },
+        ].map((item) => {
+          const active = tab === item.id
+          return (
             <button
               key={item.id}
               type="button"
               onClick={() => setTab(item.id as typeof tab)}
-              className={`shrink-0 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
-                tab === item.id
-                  ? 'border-[#1FD37F] bg-[#DEF9EC] text-[#0E9F5A]'
-                  : 'border-[#ECECEC] bg-white text-[#47525A] hover:border-[#BCE3C9] hover:text-[#253D4E]'
+              className={`shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-sm transition-colors ${
+                active
+                  ? 'border-[#0E9F5A] font-bold text-[#1E2F3B]'
+                  : 'border-transparent font-medium text-[#8A949E] hover:text-[#253D4E]'
               }`}
             >
               {item.label}
             </button>
-          ))}
-        </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 bottom-1 w-7 bg-gradient-to-l from-white to-transparent sm:hidden"
-        />
+          )
+        })}
       </div>
 
-      <div className="mt-6 text-sm text-[#4B5862]">
+      <div className="mt-4 text-sm text-[#4B5862]">
         {tab === 'specs' && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="divide-y divide-[#F4F5F6] sm:divide-y-0">
             {specRows.map((row) => (
               <div
                 key={row.label}
-                className="flex flex-col gap-0.5 rounded-xl border border-[#F2F3F4] bg-[#F8FAF9] px-3.5 py-3 text-xs min-[360px]:flex-row min-[360px]:items-center min-[360px]:justify-between min-[360px]:gap-2 sm:px-4 sm:text-sm"
+                className="flex items-baseline justify-between gap-2 py-2 text-xs sm:text-[13px]"
               >
-                <span className="text-[#47525A]">{row.label}</span>
-                <span className="font-bold text-[#253D4E]">{row.value}</span>
+                <span className="shrink-0 text-[#8A949E]">{row.label}</span>
+                <span
+                  aria-hidden="true"
+                  className="hidden flex-1 border-b border-dotted border-[#E2E8F0] sm:block"
+                />
+                <span className="text-right font-medium text-[#1E2F3B]">{row.value}</span>
               </div>
             ))}
           </div>
         )}
 
         {tab === 'description' && (
-          <p className="leading-relaxed">
+          <p className="text-xs leading-relaxed text-[#4B5862] sm:text-sm">
             {product.description} Ապրանքը անցնում է ամենօրյա որակի վերահսկողություն «Plus-Minus»
             սուպերմարկետի պահեստներում՝ ապահովելով թարմ տեսք և համային լավագույն հատկանիշներ։
           </p>
         )}
 
         {tab === 'delivery' && (
-          <ul className="list-disc space-y-2 pl-5 leading-relaxed">
+          <ul className="list-disc space-y-2 pl-5 text-xs leading-relaxed sm:text-sm">
             {freeThreshold > 0 ? (
               <li>
                 Անվճար առաքում՝ {formatDram(freeThreshold)} և ավելի պատվերների դեպքում։
@@ -89,7 +93,7 @@ export function ProductSpecsTabs({ product }: ProductSpecsTabsProps) {
                 {formatDram(deliveryFee)}։
               </li>
             )}
-            <li>Վճարումը կարող եք կատարել կանխիկ կամ քարտով (առաքիչին տեղում)։</li>
+            <li>Արագ առաքում 35-50 րոպեում · Վճարումը՝ կանխիկ կամ քարտով։</li>
           </ul>
         )}
       </div>

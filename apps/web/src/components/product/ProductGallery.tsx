@@ -157,7 +157,35 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
   }, [clearProgrammaticLock, slides.length])
 
   return (
-    <div className="space-y-2.5 md:space-y-4">
+    <div className="space-y-2.5 md:flex md:items-start md:gap-3.5 md:space-y-0">
+      <div className="hidden md:flex md:w-[68px] md:shrink-0 md:flex-col md:gap-2.5">
+        {slides.map((img, i) => (
+          <button
+            key={`${img}-thumb-${i}`}
+            type="button"
+            aria-label={`Նկար ${i + 1}`}
+            aria-current={i === activeIndex ? 'true' : undefined}
+            onClick={() => goTo(i)}
+            className={`aspect-square w-[68px] shrink-0 overflow-hidden rounded-xl border bg-white p-1 transition-all ${
+              i === activeIndex
+                ? 'border-[#1FD37F] ring-2 ring-[#1FD37F]/20 shadow-xs'
+                : 'border-[#ECECEC] opacity-75 hover:border-[#BCE3C9] hover:opacity-100'
+            }`}
+          >
+            <img
+              src={optimizeImageUrl(img, IMAGE_WIDTHS.thumb)}
+              alt={name}
+              width={68}
+              height={68}
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              className="h-full w-full rounded-lg object-cover"
+            />
+          </button>
+        ))}
+      </div>
+
       <div
         onMouseMove={(e) => {
           if (!hoverZoom || !imgRef.current) return
@@ -167,12 +195,12 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
           imgRef.current.style.transformOrigin = `${x}% ${y}%`
         }}
         onMouseLeave={() => setHoverZoom(false)}
-        className="group relative aspect-[5/4] overflow-hidden rounded-3xl border border-[#ECECEC] bg-[#F7F9F8] select-none md:aspect-[4/3]"
+        className="group relative aspect-[5/4] flex-1 overflow-hidden rounded-3xl border border-[#F0F2F1] bg-white select-none md:aspect-square"
       >
         <MobileGalleryTopBar />
 
         {discount > 0 && (
-          <span className="absolute bottom-3 left-3 z-10 rounded-full bg-gradient-to-r from-[#F59E0B] via-[#F9A825] to-[#EB8A00] px-3 py-1 text-xs font-extrabold text-white shadow-sm md:bottom-auto md:left-4 md:top-4 md:px-3.5 md:py-1.5 md:text-[13px]">
+          <span className="absolute bottom-3 left-3 z-10 rounded-full bg-[#E53935] px-3 py-1 text-xs font-extrabold text-white shadow-xs md:bottom-auto md:left-3.5 md:top-3.5 md:px-3 md:py-1 md:text-xs">
             -{discount}%
           </span>
         )}
@@ -263,56 +291,24 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
       </div>
 
       {slides.length > 1 && (
-        <>
-          <div className="flex items-center justify-center gap-1 pt-1 md:hidden">
-            {slides.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                aria-label={`Նկար ${i + 1}`}
-                aria-current={i === activeIndex ? 'true' : undefined}
-                onClick={() => goTo(i)}
-                className="flex h-6 min-w-6 items-center justify-center"
-              >
-                <span
-                  className={`h-2 rounded-full transition-all duration-300 ${
-                    i === activeIndex ? 'w-5 bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468]' : 'w-2 bg-[#D6DCDA]'
-                  }`}
-                />
-              </button>
-            ))}
-          </div>
-
-          <div className="relative hidden md:block">
-            <div className="flex gap-3 overflow-x-auto pb-1">
-              {slides.map((img, i) => (
-                <button
-                  key={`${img}-thumb-${i}`}
-                  type="button"
-                  aria-label={`Նկար ${i + 1}`}
-                  aria-current={i === activeIndex ? 'true' : undefined}
-                  onClick={() => goTo(i)}
-                  className={`h-20 w-20 aspect-square shrink-0 overflow-hidden rounded-2xl border-2 transition-all ${
-                    i === activeIndex
-                      ? 'border-[#1FD37F] ring-2 ring-[#1FD37F]/25 shadow-sm'
-                      : 'border-[#ECECEC] opacity-75 hover:opacity-100 hover:border-[#BCE3C9]'
-                  }`}
-                >
-                  <img
-                    src={optimizeImageUrl(img, IMAGE_WIDTHS.thumb)}
-                    alt={name}
-                    width={80}
-                    height={80}
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                    className="h-full w-full object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          </div>
-        </>
+        <div className="flex items-center justify-center gap-1 pt-1 md:hidden">
+          {slides.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={`Նկար ${i + 1}`}
+              aria-current={i === activeIndex ? 'true' : undefined}
+              onClick={() => goTo(i)}
+              className="flex h-6 min-w-6 items-center justify-center"
+            >
+              <span
+                className={`h-2 rounded-full transition-all duration-300 ${
+                  i === activeIndex ? 'w-5 bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468]' : 'w-2 bg-[#D6DCDA]'
+                }`}
+              />
+            </button>
+          ))}
+        </div>
       )}
 
       {hasOpenedModal && (

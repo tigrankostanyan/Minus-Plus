@@ -190,18 +190,21 @@ function ProductDetailPage() {
         <span className="font-semibold text-[#253D4E]">{product.name}</span>
       </nav>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-8 md:rounded-3xl md:border md:border-[#ECECEC] md:bg-white md:p-8">
-        <ProductGallery
-          key={`gallery-${product.id}`}
-          name={product.name}
-          images={product.gallery.length ? product.gallery : [product.image]}
-          price={product.price}
-          oldPrice={product.oldPrice}
-        />
-        <ProductPurchaseBox key={`purchase-${product.id}`} product={product} />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-start md:gap-8 lg:gap-12">
+        <div className="md:col-span-5 lg:col-span-5">
+          <ProductGallery
+            key={`gallery-${product.id}`}
+            name={product.name}
+            images={product.gallery.length ? product.gallery : [product.image]}
+            price={product.price}
+            oldPrice={product.oldPrice}
+          />
+        </div>
+        <div className="md:col-span-7 lg:col-span-7">
+          <ProductPurchaseBox key={`purchase-${product.id}`} product={product} />
+          <ProductSpecsTabs key={`specs-${product.id}`} product={product} />
+        </div>
       </div>
-
-      <ProductSpecsTabs key={`specs-${product.id}`} product={product} />
 
       {related.length > 0 && (
         <section className="mt-10 sm:mt-12">
