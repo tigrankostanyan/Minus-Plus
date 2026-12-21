@@ -65,7 +65,12 @@ export function CategoryFormModal({
   const [bgClass, setBgClass] = useState('bg-emerald-50')
   const [accentColor, setAccentColor] = useState('#3BB77E')
   const [isActive, setIsActive] = useState(true)
-  const [subcategories, setSubcategories] = useState<Array<{ name: string; slug: string }>>([])
+  type SubFormItem = {
+    name: string
+    slug: string
+    subcategories: Array<{ name: string; slug: string }>
+  }
+  const [subcategories, setSubcategories] = useState<SubFormItem[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -81,7 +86,14 @@ export function CategoryFormModal({
       setAccentColor(category.accentColor || '#3BB77E')
       setIsActive(Boolean(category.isActive))
       setSubcategories(
-        category.subcategories.map((s) => ({ name: s.name, slug: s.slug })),
+        category.subcategories.map((s) => ({
+          name: s.name,
+          slug: s.slug,
+          subcategories: (s.subcategories ?? []).map((c) => ({
+            name: c.name,
+            slug: c.slug,
+          })),
+        })),
       )
     } else {
       setName('')
@@ -91,7 +103,7 @@ export function CategoryFormModal({
       setBgClass('bg-emerald-50')
       setAccentColor('#3BB77E')
       setIsActive(true)
-      setSubcategories([{ name: '', slug: '' }])
+      setSubcategories([{ name: '', slug: '', subcategories: [] }])
     }
   }, [open, category])
 
@@ -110,6 +122,12 @@ export function CategoryFormModal({
       .map((s) => ({
         name: s.name.trim(),
         slug: (s.slug.trim() || slugifyArmenian(s.name)).trim(),
+        subcategories: s.subcategories
+          .map((c) => ({
+            name: c.name.trim(),
+            slug: (c.slug.trim() || slugifyArmenian(c.name)).trim(),
+          }))
+          .filter((c) => c.name && c.slug),
       }))
       .filter((s) => s.name && s.slug)
 
@@ -302,7 +320,12 @@ export function CategoryFormModal({
             <span className="text-xs font-bold text-[#374151]">Ենթակատեգորիաներ</span>
             <button
               type="button"
-              onClick={() => setSubcategories((prev) => [...prev, { name: '', slug: '' }])}
+              onClick={() =>
+                setSubcategories((prev) => [
+                  ...prev,
+                  { name: '', slug: '', subcategories: [] },
+                ])
+              }
               className="inline-flex items-center gap-1 rounded-lg bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#249360] hover:bg-[#DEF9EC]"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -313,50 +336,151 @@ export function CategoryFormModal({
           {subcategories.length === 0 ? (
             <p className="text-xs text-[#6B7280]">Ենթակատեգորիաներ չկան</p>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {subcategories.map((sub, idx) => (
-                <div key={idx} className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={sub.name}
-                    onChange={(e) => {
-                      const val = e.target.value
-                      setSubcategories((prev) =>
-                        prev.map((item, i) =>
-                          i === idx
-                            ? {
-                                name: val,
-                                slug: isEdit ? item.slug : slugifyArmenian(val),
-                              }
-                            : item,
-                        ),
-                      )
-                    }}
-                    placeholder="Անվանում (օր․ Պանիր և կարագ)"
-                    className="flex-1 rounded-xl border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#3BB77E]"
-                  />
-                  <input
-                    type="text"
-                    value={sub.slug}
-                    onChange={(e) => {
-                      const val = e.target.value
-                      setSubcategories((prev) =>
-                        prev.map((item, i) => (i === idx ? { ...item, slug: val } : item)),
-                      )
-                    }}
-                    placeholder="slug"
-                    className="w-32 rounded-xl border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#3BB77E] sm:w-40"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSubcategories((prev) => prev.filter((_, i) => i !== idx))
-                    }
-                    className="rounded-lg p-1.5 text-[#9CA3AF] hover:bg-rose-50 hover:text-rose-600"
-                    aria-label="Հեռացնել ենթակատեգորիան"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                <div key={idx} className="space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={sub.name}
+                      onChange={(e) => {
+                        const val = e.target.value
+                        setSubcategories((prev) =>
+                          prev.map((item, i) =>
+                            i === idx
+                              ? {
+                                  ...item,
+                                  name: val,
+                                  slug: isEdit ? item.slug : slugifyArmenian(val),
+                                }
+                              : item,
+                          ),
+                        )
+                      }}
+                      placeholder="Անվանում (օր․ Պանիր և կարագ)"
+                      className="flex-1 rounded-xl border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#3BB77E]"
+                    />
+                    <input
+                      type="text"
+                      value={sub.slug}
+                      onChange={(e) => {
+                        const val = e.target.value
+                        setSubcategories((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, slug: val } : item)),
+                        )
+                      }}
+                      placeholder="slug"
+                      className="w-28 rounded-xl border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#3BB77E] sm:w-36"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSubcategories((prev) =>
+                          prev.map((item, i) =>
+                            i === idx
+                              ? {
+                                  ...item,
+                                  subcategories: [
+                                    ...item.subcategories,
+                                    { name: '', slug: '' },
+                                  ],
+                                }
+                              : item,
+                          ),
+                        )
+                      }
+                      title="Ավելացնել ներքին ենթաբաժին"
+                      className="rounded-lg bg-[#F1F5F9] px-2 py-1.5 text-[10px] font-semibold text-[#475569] hover:bg-[#E2E8F0]"
+                    >
+                      + Ներքին
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSubcategories((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="rounded-lg p-1.5 text-[#9CA3AF] hover:bg-rose-50 hover:text-rose-600"
+                      aria-label="Հեռացնել ենթակատեգորիան"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  {sub.subcategories.length > 0 && (
+                    <div className="ml-5 space-y-1.5 border-l-2 border-[#E2E8F0] pl-3">
+                      {sub.subcategories.map((child, cIdx) => (
+                        <div key={cIdx} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={child.name}
+                            onChange={(e) => {
+                              const val = e.target.value
+                              setSubcategories((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx
+                                    ? {
+                                        ...item,
+                                        subcategories: item.subcategories.map((c, ci) =>
+                                          ci === cIdx
+                                            ? {
+                                                name: val,
+                                                slug: isEdit ? c.slug : slugifyArmenian(val),
+                                              }
+                                            : c,
+                                        ),
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }}
+                            placeholder="Ներքին ենթաբաժին"
+                            className="flex-1 rounded-xl border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] outline-none focus:border-[#3BB77E]"
+                          />
+                          <input
+                            type="text"
+                            value={child.slug}
+                            onChange={(e) => {
+                              const val = e.target.value
+                              setSubcategories((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx
+                                    ? {
+                                        ...item,
+                                        subcategories: item.subcategories.map((c, ci) =>
+                                          ci === cIdx ? { ...c, slug: val } : c,
+                                        ),
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }}
+                            placeholder="slug"
+                            className="w-24 rounded-xl border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] outline-none focus:border-[#3BB77E] sm:w-32"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSubcategories((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx
+                                    ? {
+                                        ...item,
+                                        subcategories: item.subcategories.filter(
+                                          (_, ci) => ci !== cIdx,
+                                        ),
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }
+                            className="rounded-lg p-1 text-[#9CA3AF] hover:bg-rose-50 hover:text-rose-600"
+                            aria-label="Հեռացնել ներքին ենթաբաժինը"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

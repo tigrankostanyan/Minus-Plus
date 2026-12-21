@@ -10,7 +10,6 @@ import {
 } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { Search, X } from 'lucide-react'
-import { CustomSelect } from '~/components/common/CustomSelect'
 import { SearchValidationAlert } from '~/components/common/SearchValidationAlert'
 import { useClickOutside } from '~/hooks/useClickOutside'
 import { useSearchValidation } from '~/hooks/useSearchValidation'
@@ -227,35 +226,12 @@ export function HeaderSearchBar({ categories }: { categories: Category[] }) {
     <form
       ref={searchContainerRef}
       onSubmit={handleSearch}
-      className={`relative order-3 flex w-full items-center rounded-full border bg-[#F6F8F7] py-1 pl-3 pr-1 shadow-2xs transition-colors focus-within:bg-white sm:rounded-2xl sm:border-2 sm:bg-white sm:py-1.5 sm:pl-3 sm:pr-1.5 sm:shadow-xs lg:order-2 lg:max-w-2xl lg:flex-1 xl:max-w-3xl 2xl:max-w-4xl ${
+      className={`relative order-3 flex w-full items-center rounded-full border bg-[#F5F6F8] py-1 pl-4 pr-1.5 transition-colors focus-within:bg-white sm:h-[42px] sm:py-0 sm:pl-5 sm:pr-2 lg:order-2 lg:max-w-[580px] lg:flex-1 xl:max-w-[660px] ${
         error
-          ? 'border-rose-400 focus-within:border-rose-500 ring-2 ring-rose-500/15 sm:border-rose-400'
-          : 'border-[#E5EAE7] focus-within:border-[#1FD37F] sm:border-[#BCE3C9]'
+          ? 'border-rose-400 focus-within:border-rose-500 ring-2 ring-rose-500/15'
+          : 'border-[#DCE1E7] focus-within:border-[#10B468]'
       } ${shaking ? 'search-shake' : ''}`}
     >
-      <div
-        className="hidden sm:block"
-        onPointerDown={() => {
-          setDropdownOpen(false)
-          setActiveIndex(-1)
-        }}
-        onFocus={() => {
-          setDropdownOpen(false)
-          setActiveIndex(-1)
-        }}
-      >
-        <CustomSelect
-          value={category}
-          options={categoryOptions}
-          onChange={(val) => {
-            setCategory(val as CategorySlug | 'all')
-            setActiveIndex(-1)
-          }}
-          ariaLabel="Ընտրել բաժինը"
-          variant="embedded"
-        />
-      </div>
-
       <input
         ref={inputRef}
         id="header-search-input"
@@ -279,8 +255,8 @@ export function HeaderSearchBar({ categories }: { categories: Category[] }) {
           })
         }}
         onKeyDown={handleInputKeyDown}
-        placeholder="Որոնել մթերք՝ թթվասեր, սուրճ, պանիր..."
-        className="min-w-0 w-full bg-transparent px-2 py-1.5 text-base text-[#253D4E] placeholder:text-xs placeholder:text-[#47525A] outline-none sm:px-3 sm:text-sm sm:placeholder:text-sm"
+        placeholder="Ցանկանում եմ գնել..."
+        className="min-w-0 w-full bg-transparent px-2 py-1.5 text-base text-[#1A2433] placeholder:text-xs placeholder:text-[#8D9299] outline-none sm:px-3 sm:text-sm sm:placeholder:text-sm"
       />
 
       {query && (
@@ -304,10 +280,9 @@ export function HeaderSearchBar({ categories }: { categories: Category[] }) {
       <button
         type="submit"
         aria-label="Որոնել"
-        className="btn-primary shrink-0 gap-1.5 rounded-xl border-0 px-2.5 py-2 text-xs font-bold sm:px-4 sm:py-2.5"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#10B468] transition-colors hover:bg-[#E6FCF1] sm:h-9 sm:w-9"
       >
-        <Search className="h-4 w-4 shrink-0" />
-        <span className="hidden sm:inline">Որոնել</span>
+        <Search className="h-[18px] w-[18px] shrink-0 stroke-[2.2]" />
       </button>
 
       {!dropdownOpen && error && (

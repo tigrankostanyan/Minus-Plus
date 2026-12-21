@@ -191,6 +191,12 @@ export const SidebarCategories = memo(function SidebarCategories({
                         </Link>
                       </li>
                       {cat.subcategories.map((sub) => {
+                        const hasChildren = (sub.subcategories?.length ?? 0) > 0
+                        const childActive = Boolean(
+                          isActive &&
+                            hasChildren &&
+                            sub.subcategories!.some((c) => c.slug === activeSubcategory),
+                        )
                         const subActive = isActive && activeSubcategory === sub.slug
                         return (
                           <li key={sub.slug}>
@@ -204,7 +210,7 @@ export const SidebarCategories = memo(function SidebarCategories({
                                 subcategory: sub.slug,
                               })}
                               className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition-colors ${
-                                subActive
+                                subActive || childActive
                                   ? 'bg-[#DEF9EC] font-bold text-[#0E9F5A]'
                                   : 'font-medium text-[#4B5862] hover:bg-[#F3FBF7] hover:text-[#0E9F5A]'
                               }`}
@@ -212,7 +218,9 @@ export const SidebarCategories = memo(function SidebarCategories({
                               <span className="flex items-center gap-2 truncate">
                                 <span
                                   className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                                    subActive ? 'bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468]' : 'bg-[#CBEAD9]'
+                                    subActive || childActive
+                                      ? 'bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468]'
+                                      : 'bg-[#CBEAD9]'
                                   }`}
                                 />
                                 <span className="truncate">{sub.name}</span>
@@ -221,6 +229,38 @@ export const SidebarCategories = memo(function SidebarCategories({
                                 {sub.itemCount}
                               </span>
                             </Link>
+                            {hasChildren && (
+                              <ul className="ml-3.5 mt-0.5 space-y-0.5 border-l border-[#CBEAD9]/70 pl-2">
+                                {sub.subcategories!.map((child) => {
+                                  const isChildActive =
+                                    isActive && activeSubcategory === child.slug
+                                  return (
+                                    <li key={child.slug}>
+                                      <Link
+                                        to="/shop"
+                                        search={(prev) => ({
+                                          sort: prev.sort,
+                                          maxPrice: prev.maxPrice,
+                                          tags: prev.tags,
+                                          category: cat.slug,
+                                          subcategory: child.slug,
+                                        })}
+                                        className={`flex items-center justify-between rounded-md px-2 py-1 text-[11px] transition-colors ${
+                                          isChildActive
+                                            ? 'bg-[#DEF9EC] font-bold text-[#0E9F5A]'
+                                            : 'font-medium text-[#6B7682] hover:bg-[#F3FBF7] hover:text-[#0E9F5A]'
+                                        }`}
+                                      >
+                                        <span className="truncate">{child.name}</span>
+                                        <span className="text-[10px] font-semibold text-[#6B7682]">
+                                          {child.itemCount}
+                                        </span>
+                                      </Link>
+                                    </li>
+                                  )
+                                })}
+                              </ul>
+                            )}
                           </li>
                         )
                       })}

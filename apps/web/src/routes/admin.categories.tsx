@@ -28,6 +28,7 @@ import { SearchValidationAlert } from '~/components/common/SearchValidationAlert
 import { useAdminAuth } from '~/context/AdminAuthContext'
 import { useToastActions } from '~/context/ToastContext'
 import { useSearchValidation } from '~/hooks/useSearchValidation'
+import { findSubcategoryMatch } from '~/utils/categoryTree'
 import {
   deleteCategory,
   deleteProduct,
@@ -140,13 +141,15 @@ function AdminCategoriesPage() {
     [categories, activeCatSlug],
   )
 
-  const activeSubcategory = useMemo(
+  const activeSubMatch = useMemo(
     () =>
       activeCategory && activeSubSlug
-        ? activeCategory.subcategories.find((s) => s.slug === activeSubSlug) ?? null
+        ? findSubcategoryMatch(activeCategory.subcategories, activeSubSlug)
         : null,
     [activeCategory, activeSubSlug],
   )
+  const activeSubcategory = activeSubMatch?.sub ?? null
+  const activeSubChildren = activeSubcategory?.subcategories ?? []
 
   const hasSubcategories = Boolean(
     activeCategory && activeCategory.subcategories.length > 0,
@@ -731,8 +734,37 @@ function AdminCategoriesPage() {
             )}
           </div>
         ) : (
-          /* LEVEL 2B (no subcategories) OR LEVEL 3 (subcategory selected): Show Products Table */
-          <AdminProductsTable
+          /* LEVEL 2B (no subcategories) OR LEVEL 3 (subcategory selected): Show child subcategories if any + Products Table */
+          <div className="space-y-6">
+            {activeCategory && activeSubChildren.length > 0 && (
+              <div className="grid grid-cols-1 gap-3 px-6 pt-6 sm:grid-cols-2 xl:grid-cols-3">
+                {activeSubChildren.map((child) => (
+                  <button
+                    key={child.slug}
+                    type="button"
+                    onClick={() => goSubcategory(activeCategory.slug, child.slug)}
+                    className="group flex items-center justify-between gap-3 rounded-2xl border border-[#EEF2F6] bg-white p-3.5 text-left transition-all hover:-translate-y-0.5 hover:border-[#BCE3C9] hover:shadow-[0_10px_24px_-10px_rgba(16,185,129,0.2)]"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-[#0F172A] group-hover:text-[#059669]">
+                        {child.name}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#64748B]">
+                        /{child.slug}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F1F5F9] px-2.5 py-1 text-[11px] font-bold text-[#334155]">
+                        <Package className="h-3 w-3 text-[#10B981]" />
+                        {child.itemCount}
+                      </span>
+                      <ChevronRight className="h-4 w-4 text-[#94A3B8] group-hover:text-[#059669]" />
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+            <AdminProductsTable
             products={scopedProducts}
             categories={categories}
             loading={productsLoading}
@@ -761,6 +793,7 @@ function AdminCategoriesPage() {
             }
             emptyResetLabel="Մաքրել ֆիլտրերը"
           />
+          </div>
         )}
       </div>
 

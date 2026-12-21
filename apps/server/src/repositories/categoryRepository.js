@@ -14,7 +14,7 @@ module.exports = {
         raw: true,
       }),
       Subcategory.findAll({
-        attributes: ["id", "categoryId", "slug", "name"],
+        attributes: ["id", "categoryId", "parentId", "slug", "name"],
         order: [
           ["sortControl", "ASC"],
           ["id", "ASC"],

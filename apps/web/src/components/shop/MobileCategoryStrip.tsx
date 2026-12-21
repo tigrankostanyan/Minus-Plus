@@ -95,27 +95,82 @@ export const MobileCategoryStrip = memo(function MobileCategoryStrip({
             >
               Բոլորը
             </Link>
-            {activeCategory.subcategories.map((sub) => (
-              <Link
-                key={sub.slug}
-                to="/shop"
-                search={(prev) => ({
-                  sort: prev.sort,
-                  maxPrice: prev.maxPrice,
-                  tags: prev.tags,
-                  category: activeCategory.slug,
-                  subcategory: sub.slug,
-                })}
-                className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] transition-all ${
-                  activeSubcategorySlug === sub.slug
-                    ? 'border-[#1FD37F] bg-[#DEF9EC] font-bold text-[#0E9F5A]'
-                    : 'border-[#ECECEC] bg-[#F8FAF9] font-medium text-[#4B5862] hover:border-[#BCE3C9]'
-                }`}
-              >
-                {sub.name} ({sub.itemCount})
-              </Link>
-            ))}
+            {activeCategory.subcategories.map((sub) => {
+              const isSelected =
+                activeSubcategorySlug === sub.slug ||
+                Boolean(sub.subcategories?.some((c) => c.slug === activeSubcategorySlug))
+              return (
+                <Link
+                  key={sub.slug}
+                  to="/shop"
+                  search={(prev) => ({
+                    sort: prev.sort,
+                    maxPrice: prev.maxPrice,
+                    tags: prev.tags,
+                    category: activeCategory.slug,
+                    subcategory: sub.slug,
+                  })}
+                  className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] transition-all ${
+                    isSelected
+                      ? 'border-[#1FD37F] bg-[#DEF9EC] font-bold text-[#0E9F5A]'
+                      : 'border-[#ECECEC] bg-[#F8FAF9] font-medium text-[#4B5862] hover:border-[#BCE3C9]'
+                  }`}
+                >
+                  {sub.name} ({sub.itemCount})
+                </Link>
+              )
+            })}
           </div>
+          {(() => {
+            const activeParent = activeCategory.subcategories.find(
+              (s) =>
+                s.slug === activeSubcategorySlug ||
+                s.subcategories?.some((c) => c.slug === activeSubcategorySlug),
+            )
+            const children = activeParent?.subcategories ?? []
+            if (!activeParent || children.length === 0) return null
+            return (
+              <div className="mt-2 flex items-center gap-1.5 overflow-x-auto border-t border-[#F0F4F2] pt-2 pr-6 sm:flex-wrap sm:overflow-visible sm:pr-0">
+                <Link
+                  to="/shop"
+                  search={(prev) => ({
+                    sort: prev.sort,
+                    maxPrice: prev.maxPrice,
+                    tags: prev.tags,
+                    category: activeCategory.slug,
+                    subcategory: activeParent.slug,
+                  })}
+                  className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] transition-all ${
+                    activeSubcategorySlug === activeParent.slug
+                      ? 'border-[#1FD37F] bg-[#DEF9EC] font-bold text-[#0E9F5A]'
+                      : 'border-[#ECECEC] bg-white font-medium text-[#4B5862]'
+                  }`}
+                >
+                  Բոլորը
+                </Link>
+                {children.map((child) => (
+                  <Link
+                    key={child.slug}
+                    to="/shop"
+                    search={(prev) => ({
+                      sort: prev.sort,
+                      maxPrice: prev.maxPrice,
+                      tags: prev.tags,
+                      category: activeCategory.slug,
+                      subcategory: child.slug,
+                    })}
+                    className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] transition-all ${
+                      activeSubcategorySlug === child.slug
+                        ? 'border-[#1FD37F] bg-[#DEF9EC] font-bold text-[#0E9F5A]'
+                        : 'border-[#ECECEC] bg-white font-medium text-[#4B5862]'
+                    }`}
+                  >
+                    {child.name} ({child.itemCount})
+                  </Link>
+                ))}
+              </div>
+            )
+          })()}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 right-0 top-2.5 w-7 bg-gradient-to-l from-white to-transparent sm:hidden"

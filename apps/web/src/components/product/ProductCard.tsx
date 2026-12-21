@@ -14,10 +14,10 @@ import { formatDram } from '~/utils/format'
 import { ProductCardSlider } from './ProductCardSlider'
 
 const BADGE_STYLES: Record<ProductBadgeType, string> = {
-  hot: 'bg-[#1E2F3B] text-white',
-  best: 'bg-[#1E2F3B] text-white',
-  new: 'bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] text-white',
-  sale: 'bg-gradient-to-r from-[#F59E0B] via-[#F9A825] to-[#EB8A00] text-white',
+  hot: 'bg-[#1A2433] text-white',
+  best: 'bg-[#1A2433] text-white',
+  new: 'bg-[#1FD37F] text-white',
+  sale: 'bg-[#0E9F5A] text-white',
 }
 
 interface ProductCardProps {
@@ -61,48 +61,44 @@ function ProductCardFooter({
   const outOfStock = liveStock <= 0
   const inCart = packQuantity > 0 && !outOfStock
   const atStockCap = totalQuantity >= liveStock && !outOfStock
+  const hasDiscount = Boolean(product.oldPrice && product.oldPrice > product.price)
 
   return (
-    <div className="mt-auto pt-2.5 sm:pt-3.5">
-      <div className="mb-1 flex h-3.5 items-center justify-between gap-2 px-1 text-[10px] leading-none sm:h-4 sm:text-[11px]">
-        {product.oldPrice ? (
-          <>
-            <span className="whitespace-nowrap text-[#47525A] line-through">
-              {formatDram(product.oldPrice)}
+    <div className="mt-auto pt-3">
+      <div className="flex items-end justify-between gap-2">
+        <div className="flex min-w-0 flex-col leading-tight">
+          {hasDiscount && (
+            <span className="mb-0.5 whitespace-nowrap text-[11px] text-[#8D9299] line-through">
+              {formatDram(product.oldPrice!)}
             </span>
-            <span className="truncate text-[#47525A]">{product.unit}</span>
-          </>
-        ) : (
-          <span className="truncate text-[#47525A]">{product.unit}</span>
-        )}
-      </div>
-
-      <div
-        className={`flex h-9 items-center justify-between gap-1.5 rounded-full pl-3 pr-1 transition-colors sm:h-10 sm:pl-3.5 sm:pr-1 ${
-          inCart
-            ? 'border border-[#BCE3C9] bg-[#E9F9F0]'
-            : 'border border-transparent bg-[#F4F6F5]'
-        }`}
-      >
-        <span className="min-w-0 truncate whitespace-nowrap text-[12.5px] font-extrabold text-[#1E2F3B] sm:text-sm">
-          {formatDram(product.price)}
-        </span>
+          )}
+          <span
+            className={`whitespace-nowrap text-[15px] font-bold sm:text-base ${
+              hasDiscount ? 'text-[#0E9F5A]' : 'text-[#1A2433]'
+            }`}
+          >
+            {formatDram(product.price)}
+          </span>
+          <span className="mt-0.5 truncate text-[11px] text-[#8D9299]">
+            {product.unit}
+          </span>
+        </div>
 
         {outOfStock ? (
-          <span className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full bg-rose-50 px-2.5 text-[10px] font-bold text-rose-700 sm:h-8 sm:text-[11px]">
+          <span className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-[5px] bg-rose-50 px-2.5 text-[10px] font-semibold text-rose-700">
             Սպառված է
           </span>
         ) : inCart ? (
-          <div className="inline-flex h-7 shrink-0 items-center rounded-full bg-white px-0.5 shadow-2xs sm:h-8">
+          <div className="inline-flex h-8 shrink-0 items-center overflow-hidden rounded-[5px] border border-[#10B468] bg-white">
             <button
               type="button"
               onClick={() => updateQuantity(product.id, packQuantity - 1, defaultPack)}
               aria-label="Պակասեցնել քանակը"
-              className="flex h-6 w-6 items-center justify-center rounded-full text-[#0E9F5A] transition-colors hover:bg-[#DEF9EC] sm:h-7 sm:w-7"
+              className="flex h-8 w-7 items-center justify-center bg-[#10B468] text-white transition-colors hover:bg-[#0E9F5A]"
             >
-              <Minus className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+              <Minus className="h-3.5 w-3.5" />
             </button>
-            <span className="min-w-4 text-center text-xs font-extrabold text-[#1E2F3B] sm:min-w-5">
+            <span className="min-w-6 text-center text-xs font-bold text-[#1A2433]">
               {packQuantity}
             </span>
             <button
@@ -110,9 +106,9 @@ function ProductCardFooter({
               disabled={totalQuantity >= liveStock}
               onClick={() => updateQuantity(product.id, packQuantity + 1, defaultPack)}
               aria-label="Ավելացնել քանակը"
-              className="flex h-6 w-6 items-center justify-center rounded-full text-[#0E9F5A] transition-colors hover:bg-[#DEF9EC] disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:bg-transparent sm:h-7 sm:w-7"
+              className="flex h-8 w-7 items-center justify-center bg-[#10B468] text-white transition-colors hover:bg-[#0E9F5A] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
             >
-              <Plus className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+              <Plus className="h-3.5 w-3.5" />
             </button>
           </div>
         ) : (
@@ -125,9 +121,9 @@ function ProductCardFooter({
                 : `Ավելացնել ${product.name} զամբյուղ`
             }
             onClick={() => addToCart(product, 1, defaultPack)}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1E2F3B] text-white shadow-xs transition-colors hover:bg-[#1FD37F] active:scale-95 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 disabled:active:scale-100 sm:h-8 sm:w-8"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] bg-[#10B468] text-white shadow-[0_2px_4px_rgba(16,180,104,0.22)] transition-colors hover:bg-[#0E9F5A] active:scale-95 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none disabled:active:scale-100"
           >
-            <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <Plus className="h-4 w-4 stroke-[2.2]" />
           </button>
         )}
       </div>
@@ -150,13 +146,13 @@ export const ProductCard = memo(function ProductCard({
 
   return (
     <article
-      className={`relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[#EFEFEF] bg-white p-2.5 shadow-[0_2px_12px_-6px_rgba(37,61,78,0.08)] transition-[border-color,box-shadow] duration-200 [contain:layout_style] hover:border-[#BCE3C9] hover:shadow-[0_12px_28px_-10px_rgba(37,61,78,0.12)] sm:rounded-[20px] sm:p-3.5 ${
+      className={`relative flex h-full w-full flex-col overflow-hidden rounded-[3px] border border-[#EBEBEB] bg-white p-2.5 transition-colors duration-200 [contain:layout_style] hover:border-[#A8EDCC] sm:p-3 ${
         deferred ? '[content-visibility:auto] [contain-intrinsic-size:auto_360px] ' : ''
       }${outOfStock ? 'opacity-80' : ''}`}
     >
       {product.badge && badgeClass && (
         <span
-          className={`absolute left-3.5 top-3.5 z-20 inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-extrabold leading-none tracking-wide shadow-sm sm:left-4.5 sm:top-4.5 sm:px-3 sm:py-1.5 sm:text-xs ${badgeClass}`}
+          className={`absolute left-2.5 top-2.5 z-20 inline-flex items-center rounded-[5px] px-2 py-0.5 text-[10px] font-semibold leading-tight tracking-wide sm:left-3 sm:top-3 ${badgeClass}`}
         >
           {product.badge.label}
         </span>
@@ -203,13 +199,13 @@ export const ProductCard = memo(function ProductCard({
         <Link
           to="/product/$productId"
           params={{ productId: product.id }}
-          className="mt-0.5 line-clamp-2 h-[2.125rem] overflow-hidden text-[12.5px] font-bold leading-[1.0625rem] text-[#1E2F3B] transition-colors hover:text-[#0E9F5A] sm:mt-1 sm:h-10 sm:text-sm sm:leading-5"
+          className="mt-0.5 line-clamp-2 h-[2.25rem] overflow-hidden text-[13px] font-normal leading-[1.125rem] text-[#1A2433] transition-colors hover:text-[#0E9F5A] sm:mt-1 sm:h-10 sm:text-[13.5px] sm:leading-5"
         >
           {product.name}
         </Link>
 
-        <p className="mt-1 hidden h-4 truncate text-xs leading-4 text-[#47525A] sm:block">
-          Արտադրող՝ <span className="font-semibold text-[#0E9F5A]">{product.producer}</span>
+        <p className="mt-1 hidden h-4 truncate text-[11px] leading-4 text-[#8D9299] sm:block">
+          {product.producer}
         </p>
       </div>
 

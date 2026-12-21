@@ -15,11 +15,11 @@ export const PromoBannersRow = memo(function PromoBannersRow({ banners }: PromoB
       {banners.map((banner) => (
         <div
           key={banner.id}
-          className="group relative flex flex-row items-center justify-between gap-3 overflow-hidden rounded-2xl border border-[#ECECEC] p-3.5 transition-colors hover:border-[#BCE3C9] sm:p-4 md:flex-col md:items-stretch md:justify-between md:p-5 2xl:min-h-48 2xl:flex-row 2xl:items-center 2xl:p-6"
+          className="group relative flex flex-row items-center justify-between gap-3 overflow-hidden border border-[#EBEBEB] p-4 transition-colors hover:border-[#A8EDCC] sm:p-5 md:flex-col md:items-stretch md:justify-between 2xl:min-h-48 2xl:flex-row 2xl:items-center 2xl:p-6"
           style={{ backgroundColor: banner.bgColor }}
         >
           <div className="relative z-10 flex min-w-0 flex-1 flex-col items-start">
-            <h2 className="text-sm font-extrabold leading-snug text-[#253D4E] min-[360px]:text-[15px] sm:text-base">
+            <h2 className="text-sm font-semibold leading-snug text-[#1A2433] min-[360px]:text-[15px] sm:text-base">
               {banner.title}
             </h2>
             <Link
@@ -39,7 +39,7 @@ export const PromoBannersRow = memo(function PromoBannersRow({ banners }: PromoB
             height={160}
             loading="lazy"
             decoding="async"
-            className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-md transition-transform duration-300 group-hover:scale-105 min-[380px]:h-24 min-[380px]:w-24 sm:h-28 sm:w-28 md:mt-1 md:h-32 md:w-full 2xl:mt-0 2xl:h-28 2xl:w-28"
+            className="h-20 w-20 shrink-0 rounded-md object-cover transition-transform duration-300 group-hover:scale-105 min-[380px]:h-24 min-[380px]:w-24 sm:h-28 sm:w-28 md:mt-2 md:h-32 md:w-full 2xl:mt-0 2xl:h-28 2xl:w-28"
           />
         </div>
       ))}

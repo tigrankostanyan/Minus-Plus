@@ -15,6 +15,7 @@ import { useShopSearch } from '~/hooks/useShopSearch'
 import { shopStore } from '~/store/shopStore'
 import type { Product } from '~/types/shop'
 import type { ShopSearchParams } from '~/routes/shop'
+import { findSubcategoryMatch } from '~/utils/categoryTree'
 
 interface ShopPageViewProps {
   search: ShopSearchParams
@@ -47,7 +48,10 @@ export function ShopPageView({
   }, [products])
 
   const activeCategoryObj = categories.find((c) => c.slug === search.category)
-  const activeSubObj = activeCategoryObj?.subcategories.find((s) => s.slug === search.subcategory)
+  const activeSubObj = findSubcategoryMatch(
+    activeCategoryObj?.subcategories,
+    search.subcategory,
+  )?.sub
   const activeTags = useMemo(
     () => (search.tags ? search.tags.split(',').filter(Boolean) : []),
     [search.tags],

@@ -175,6 +175,7 @@ function serializeProductCard(row) {
 async function resolveCategoryLookup() {
   const categoryIdBySlug = new Map();
   const subcategoryIdBySlug = new Map();
+  const subcategoryIdsBySlug = new Map();
   const categories = [];
   try {
     const list =
@@ -189,14 +190,25 @@ async function resolveCategoryLookup() {
       }
       for (const sub of cat.subcategories || []) {
         if (sub?.slug && sub?.dbId) {
-          subcategoryIdBySlug.set(sub.slug, Number(sub.dbId));
+          const subId = Number(sub.dbId);
+          subcategoryIdBySlug.set(sub.slug, subId);
+          const allIds = [subId];
+          for (const child of sub.subcategories || []) {
+            if (child?.slug && child?.dbId) {
+              const childId = Number(child.dbId);
+              subcategoryIdBySlug.set(child.slug, childId);
+              subcategoryIdsBySlug.set(child.slug, [childId]);
+              allIds.push(childId);
+            }
+          }
+          subcategoryIdsBySlug.set(sub.slug, allIds);
         }
       }
     }
   } catch {
     // Non-fatal fallback
   }
-  return { categoryIdBySlug, subcategoryIdBySlug, categories };
+  return { categoryIdBySlug, subcategoryIdBySlug, subcategoryIdsBySlug, categories };
 }
 
 function buildFulltextBooleanQuery(rawQuery) {
@@ -312,8 +324,11 @@ function buildDbQuery(
   if (subcategorySlug === "none") {
     where.subcategoryId = null;
   } else if (subcategorySlug) {
+    const mappedSubIds = lookup?.subcategoryIdsBySlug?.get(subcategorySlug);
     const mappedSubId = lookup?.subcategoryIdBySlug?.get(subcategorySlug);
-    if (mappedSubId) {
+    if (mappedSubIds && mappedSubIds.length > 1) {
+      where.subcategoryId = { [Op.in]: mappedSubIds };
+    } else if (mappedSubId) {
       where.subcategoryId = mappedSubId;
     } else if (lookup && lookup.subcategoryIdBySlug.size > 0) {
       return { empty: true };
@@ -339,6 +354,11 @@ function buildDbQuery(
       for (const sub of cat.subcategories || []) {
         if (String(sub.name || "").toLowerCase().includes(lowerQ)) {
           matchedSubIds.push(Number(sub.dbId));
+        }
+        for (const child of sub.subcategories || []) {
+          if (String(child.name || "").toLowerCase().includes(lowerQ)) {
+            matchedSubIds.push(Number(child.dbId));
+          }
         }
       }
     }

@@ -154,12 +154,12 @@ export function CategoryNavBar({ categories }: { categories: Category[] }) {
   }, [activeNavKey])
 
   const getNavLinkClass = (active: boolean) =>
-    `relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 transition-colors duration-200 ${
+    `relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-md border px-3 py-1.5 transition-colors duration-200 ${
       active
         ? indicator.measured
           ? 'border-transparent text-[#0E9F5A]'
-          : 'border-[#BCE3C9] bg-[#DEF9EC] text-[#0E9F5A]'
-        : 'border-transparent text-[#253D4E] hover:bg-[#F3FBF7] hover:text-[#0E9F5A]'
+          : 'border-transparent bg-[#E6FCF1] text-[#0E9F5A]'
+        : 'border-transparent text-[#1A2433] hover:bg-[#F3FDF8] hover:text-[#0E9F5A]'
     }`
 
   const isHome = activeNavKey === 'home'
@@ -172,9 +172,9 @@ export function CategoryNavBar({ categories }: { categories: Category[] }) {
   return (
     <nav
       aria-label="Հիմնական նավիգացիա"
-      className="sticky top-0 z-30 hidden border-b border-[#ECECEC] bg-white/[0.97] shadow-[0_1px_6px_rgba(37,61,78,0.03)] min-[576px]:block"
+      className="sticky top-0 z-30 hidden border-b border-[#EBEBEB] bg-white/[0.98] shadow-[0_4px_10px_rgba(26,36,51,0.06)] min-[576px]:block"
     >
-      <div className="container-pm flex h-13 sm:h-14 items-center justify-between gap-2 sm:gap-4">
+      <div className="container-pm flex h-12 items-center justify-between gap-2 sm:h-[52px] sm:gap-4">
         <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-5">
           <CategoryMegaMenu categories={categories} />
 
@@ -191,7 +191,7 @@ export function CategoryNavBar({ categories }: { categories: Category[] }) {
                   height: `${indicator.height}px`,
                   opacity: indicator.visible ? 1 : 0,
                 }}
-                className={`pointer-events-none absolute left-0 top-0 rounded-xl border border-[#BCE3C9] bg-[#DEF9EC] will-change-transform motion-reduce:transition-none ${
+                className={`pointer-events-none absolute left-0 top-0 rounded-md bg-[#E6FCF1] will-change-transform motion-reduce:transition-none ${
                   indicator.animate
                     ? 'transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
                     : 'transition-opacity duration-200'

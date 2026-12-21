@@ -12,6 +12,26 @@ export interface CategoryTreeNode {
   children: CategoryTreeNode[]
 }
 
+function mapSubcategoryNode(
+  sub: Subcategory,
+  fallbackParentId: number,
+  idx: number,
+): CategoryTreeNode {
+  const nodeId = sub.dbId ?? -(idx + 1)
+  return {
+    dbId: nodeId,
+    parentId: sub.parentId ?? fallbackParentId,
+    slug: sub.slug,
+    name: sub.name,
+    shortName: sub.name,
+    itemCount: sub.itemCount,
+    isActive: true,
+    children: (sub.subcategories ?? []).map((child, cIdx) =>
+      mapSubcategoryNode(child, nodeId, cIdx),
+    ),
+  }
+}
+
 export function buildCategoryTree(categories: AdminCategory[]): CategoryTreeNode[] {
   return categories.map((cat) => ({
     dbId: cat.dbId,
@@ -22,16 +42,37 @@ export function buildCategoryTree(categories: AdminCategory[]): CategoryTreeNode
     itemCount: cat.itemCount,
     isActive: cat.isActive,
     children: (cat.subcategories ?? []).map((sub, idx) => ({
-      dbId: sub.dbId ?? -(idx + 1),
-      parentId: sub.parentId ?? cat.dbId,
-      slug: sub.slug,
-      name: sub.name,
-      shortName: sub.name,
-      itemCount: sub.itemCount,
+      ...mapSubcategoryNode(sub, cat.dbId, idx),
       isActive: cat.isActive,
-      children: [],
     })),
   }))
+}
+
+export function flattenSubcategories(
+  subcategories: Subcategory[] = [],
+): Array<Subcategory & { parentSubcategory?: Subcategory }> {
+  const out: Array<Subcategory & { parentSubcategory?: Subcategory }> = []
+  for (const sub of subcategories) {
+    out.push(sub)
+    for (const child of sub.subcategories ?? []) {
+      out.push({ ...child, parentSubcategory: sub })
+    }
+  }
+  return out
+}
+
+export function findSubcategoryMatch(
+  subcategories: Subcategory[] = [],
+  subSlug?: string,
+): { sub: Subcategory; parentSub?: Subcategory } | null {
+  if (!subSlug) return null
+  for (const sub of subcategories) {
+    if (sub.slug === subSlug) return { sub }
+    for (const child of sub.subcategories ?? []) {
+      if (child.slug === subSlug) return { sub: child, parentSub: sub }
+    }
+  }
+  return null
 }
 
 export function getSubcategoriesForCategory(
@@ -58,14 +99,16 @@ export function getCategoryPathParts(
     return { mainLabel, subLabel: null }
   }
 
-  const matchedSub = matchedCat?.subcategories.find(
-    (s) => s.slug === product.subcategory,
-  )
-  const subLabel =
+  const match = findSubcategoryMatch(matchedCat?.subcategories, product.subcategory)
+  const leafLabel =
     product.subcategoryLabel?.trim() ||
-    matchedSub?.name ||
+    match?.sub.name ||
     product.subcategory?.trim() ||
     null
+  const subLabel =
+    match?.parentSub && leafLabel
+      ? `${match.parentSub.name} › ${leafLabel}`
+      : leafLabel
 
   return { mainLabel, subLabel }
 }
@@ -157,6 +200,9 @@ export function computeCategoryProductCounts(
     directByCategorySlug.set(cat.slug, 0)
     for (const sub of cat.subcategories ?? []) {
       bySubcategoryKey.set(`${cat.slug}::${sub.slug}`, 0)
+      for (const child of sub.subcategories ?? []) {
+        bySubcategoryKey.set(`${cat.slug}::${child.slug}`, 0)
+      }
     }
   }
 
@@ -171,6 +217,19 @@ export function computeCategoryProductCounts(
         p.category,
         (directByCategorySlug.get(p.category) ?? 0) + 1,
       )
+    }
+  }
+
+  for (const cat of categories) {
+    for (const sub of cat.subcategories ?? []) {
+      if (sub.subcategories && sub.subcategories.length > 0) {
+        const parentKey = `${cat.slug}::${sub.slug}`
+        let total = bySubcategoryKey.get(parentKey) ?? 0
+        for (const child of sub.subcategories) {
+          total += bySubcategoryKey.get(`${cat.slug}::${child.slug}`) ?? 0
+        }
+        bySubcategoryKey.set(parentKey, total)
+      }
     }
   }
 

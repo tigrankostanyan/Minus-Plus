@@ -7,7 +7,6 @@ import {
   createRootRoute,
   useRouterState,
 } from '@tanstack/react-router'
-import { CategoryNavBar } from '~/components/layout/CategoryNavBar'
 import { Footer } from '~/components/layout/Footer'
 import { MainHeader } from '~/components/layout/MainHeader'
 import { MobileBottomNav } from '~/components/layout/MobileBottomNav'
@@ -204,7 +203,6 @@ function AppShell() {
         }`}
       >
         <MainHeader categories={categories} />
-        <CategoryNavBar categories={categories} />
         <main className="flex-1">
           <PageOutlet />
         </main>

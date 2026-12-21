@@ -12,6 +12,11 @@ module.exports = (con, DataTypes) => {
         type: DataTypes.INTEGER,
         allowNull: false,
       },
+      parentId: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        defaultValue: null,
+      },
       slug: {
         type: DataTypes.STRING(120),
         allowNull: false,
@@ -29,7 +34,11 @@ module.exports = (con, DataTypes) => {
     },
     {
       timestamps: true,
-      indexes: [{ fields: ["categoryId"] }, { fields: ["sortControl"] }],
+      indexes: [
+        { fields: ["categoryId"] },
+        { fields: ["parentId"] },
+        { fields: ["sortControl"] },
+      ],
     },
   );
 };

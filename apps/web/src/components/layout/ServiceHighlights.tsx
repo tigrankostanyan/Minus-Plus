@@ -41,23 +41,21 @@ export const ServiceHighlights = memo(function ServiceHighlights() {
   return (
     <section
       aria-label="Մեր առավելությունները"
-      className="cv-auto-sm mt-10 border-t border-[#ECECEC] bg-[#F8FAF9] py-6 sm:mt-12 sm:py-8"
+      className="cv-auto-sm mt-10 border-t border-[#EBEBEB] bg-white py-8 sm:mt-14 sm:py-10"
     >
-      <div className="container-pm grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="container-pm grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {highlights.map((item) => {
           const Icon = item.icon
           return (
             <div
               key={item.title}
-              className="flex items-center gap-3 rounded-2xl border border-[#ECECEC] bg-white p-3.5 shadow-xs transition-colors hover:border-[#BCE3C9] sm:gap-4 sm:p-5"
+              className="flex flex-col items-center px-3 text-center"
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DEF9EC] text-[#0E9F5A] sm:h-12 sm:w-12">
-                <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[#10B468]/40 text-[#10B468] sm:h-14 sm:w-14">
+                <Icon className="h-5 w-5 stroke-[1.5] sm:h-6 sm:w-6" />
               </div>
-              <div>
-                <h2 className="text-sm font-bold text-[#253D4E]">{item.title}</h2>
-                <p className="mt-0.5 text-xs leading-relaxed text-[#47525A]">{item.desc}</p>
-              </div>
+              <h2 className="text-[13.5px] font-semibold text-[#1A2433]">{item.title}</h2>
+              <p className="mt-1 max-w-[240px] text-xs leading-relaxed text-[#8D9299]">{item.desc}</p>
             </div>
           )
         })}

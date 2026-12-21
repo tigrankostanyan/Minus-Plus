@@ -33,6 +33,53 @@ async function invalidateCategoryAndProductCaches() {
   ]);
 }
 
+function buildSubcategoryTree(rawSubs, categoryId, getDirectCount) {
+  const subs = Array.isArray(rawSubs) ? rawSubs : [];
+  const childrenByParentId = new Map();
+  const topLevel = [];
+
+  for (const sub of subs) {
+    if (sub.parentId != null) {
+      const list = childrenByParentId.get(sub.parentId) || [];
+      list.push(sub);
+      childrenByParentId.set(sub.parentId, list);
+    } else {
+      topLevel.push(sub);
+    }
+  }
+
+  return topLevel.map((sub) => {
+    const directCount = getDirectCount(sub.id);
+    const rawChildren = childrenByParentId.get(sub.id) || [];
+    if (rawChildren.length === 0) {
+      return {
+        dbId: sub.id,
+        parentId: categoryId,
+        slug: sub.slug,
+        name: sub.name,
+        itemCount: directCount,
+      };
+    }
+    const children = rawChildren.map((child) => ({
+      dbId: child.id,
+      parentId: sub.id,
+      slug: child.slug,
+      name: child.name,
+      itemCount: getDirectCount(child.id),
+    }));
+    const totalCount =
+      directCount + children.reduce((sum, child) => sum + child.itemCount, 0);
+    return {
+      dbId: sub.id,
+      parentId: categoryId,
+      slug: sub.slug,
+      name: sub.name,
+      itemCount: totalCount,
+      subcategories: children,
+    };
+  });
+}
+
 async function getLookup() {
   const cached = await cache.get(CATEGORIES_LOOKUP_KEY);
   if (Array.isArray(cached)) return cached;
@@ -45,14 +92,18 @@ async function getLookup() {
       const subsByCatId = new Map();
       for (const sub of subcategories) {
         const list = subsByCatId.get(sub.categoryId) || [];
-        list.push({ dbId: sub.id, slug: sub.slug, name: sub.name });
+        list.push(sub);
         subsByCatId.set(sub.categoryId, list);
       }
       const lookup = categories.map((cat) => ({
         dbId: cat.id,
         slug: cat.slug,
         name: cat.name,
-        subcategories: subsByCatId.get(cat.id) || [],
+        subcategories: buildSubcategoryTree(
+          subsByCatId.get(cat.id) || [],
+          cat.id,
+          () => 0,
+        ),
       }));
       await cache.set(CATEGORIES_LOOKUP_KEY, lookup, CATEGORIES_LOOKUP_TTL);
       return lookup;
@@ -67,13 +118,11 @@ async function getLookup() {
 function serializeCategory(cat, counts = null) {
   const plain = cat.get ? cat.get({ plain: true }) : cat;
   if (counts && counts.categoryCounts && counts.subcategoryCounts) {
-    const subcategories = (plain.subcategories || []).map((sub) => ({
-      dbId: sub.id,
-      parentId: plain.id,
-      slug: sub.slug,
-      name: sub.name,
-      itemCount: counts.subcategoryCounts.get(sub.id) || 0,
-    }));
+    const subcategories = buildSubcategoryTree(
+      plain.subcategories,
+      plain.id,
+      (subId) => counts.subcategoryCounts.get(subId) || 0,
+    );
 
     return {
       dbId: plain.id,
@@ -99,13 +148,11 @@ function serializeCategory(cat, counts = null) {
       subCounts.set(p.subcategoryId, (subCounts.get(p.subcategoryId) || 0) + 1);
     }
   }
-  const subcategories = (plain.subcategories || []).map((sub) => ({
-    dbId: sub.id,
-    parentId: plain.id,
-    slug: sub.slug,
-    name: sub.name,
-    itemCount: subCounts.get(sub.id) || 0,
-  }));
+  const subcategories = buildSubcategoryTree(
+    plain.subcategories,
+    plain.id,
+    (subId) => subCounts.get(subId) || 0,
+  );
 
   return {
     dbId: plain.id,
@@ -207,15 +254,34 @@ async function create(body) {
     );
 
     if (Array.isArray(body.subcategories) && body.subcategories.length > 0) {
-      await Subcategory.bulkCreate(
-        body.subcategories.map((sub, idx) => ({
-          categoryId: cat.id,
-          slug: String(sub.slug).trim(),
-          name: String(sub.name).trim(),
-          sortControl: idx + 1,
-        })),
-        { transaction: t },
-      );
+      for (let idx = 0; idx < body.subcategories.length; idx++) {
+        const sub = body.subcategories[idx];
+        if (!sub?.slug || !sub?.name) continue;
+        const createdSub = await Subcategory.create(
+          {
+            categoryId: cat.id,
+            parentId: null,
+            slug: String(sub.slug).trim(),
+            name: String(sub.name).trim(),
+            sortControl: idx + 1,
+          },
+          { transaction: t },
+        );
+        if (Array.isArray(sub.subcategories) && sub.subcategories.length > 0) {
+          await Subcategory.bulkCreate(
+            sub.subcategories
+              .filter((child) => child?.slug && child?.name)
+              .map((child, cIdx) => ({
+                categoryId: cat.id,
+                parentId: createdSub.id,
+                slug: String(child.slug).trim(),
+                name: String(child.name).trim(),
+                sortControl: cIdx + 1,
+              })),
+            { transaction: t },
+          );
+        }
+      }
     }
 
     await t.commit();
@@ -246,53 +312,71 @@ async function update(id, body) {
 
     if (Array.isArray(body?.subcategories)) {
       const keptSlugs = new Set();
-      for (let i = 0; i < body.subcategories.length; i++) {
-        const sub = body.subcategories[i];
-        if (!sub?.slug || !sub?.name) continue;
+      const upsertSub = async (sub, parentId, sortOrder) => {
+        if (!sub?.slug || !sub?.name) return null;
         const slugStr = String(sub.slug).trim();
         keptSlugs.add(slugStr);
-        const existingRecord = await Subcategory.findOne({
+        let record = await Subcategory.findOne({
           where: { slug: slugStr },
           transaction: t,
         });
-        if (!existingRecord) {
-          await Subcategory.create(
+        if (!record) {
+          record = await Subcategory.create(
             {
               categoryId: cat.id,
+              parentId,
               slug: slugStr,
               name: String(sub.name).trim(),
-              sortControl: i + 1,
+              sortControl: sortOrder,
             },
             { transaction: t },
           );
-        } else if (existingRecord.categoryId !== cat.id) {
+        } else if (record.categoryId !== cat.id) {
           throw new AppError(
             `«${slugStr}» slug-ով ենթակատեգորիան արդեն պատկանում է այլ բաժնի`,
             409,
           );
         } else {
-          await existingRecord.update(
+          await record.update(
             {
+              parentId,
               name: String(sub.name).trim(),
-              sortControl: i + 1,
+              sortControl: sortOrder,
             },
             { transaction: t },
           );
         }
+        return record;
+      };
+
+      for (let i = 0; i < body.subcategories.length; i++) {
+        const sub = body.subcategories[i];
+        const parentRecord = await upsertSub(sub, null, i + 1);
+        if (parentRecord && Array.isArray(sub.subcategories)) {
+          for (let j = 0; j < sub.subcategories.length; j++) {
+            await upsertSub(sub.subcategories[j], parentRecord.id, j + 1);
+          }
+        }
       }
+
       const existingSubs = await Subcategory.findAll({
         where: { categoryId: cat.id },
         transaction: t,
       });
-      for (const existingSub of existingSubs) {
-        if (!keptSlugs.has(existingSub.slug)) {
-          const attachedProducts = await DB.models.Product.count({
-            where: { subcategoryId: existingSub.id },
-            transaction: t,
-          });
-          if (attachedProducts === 0) {
-            await existingSub.destroy({ transaction: t });
-          }
+      // Delete removed leaf subcategories first, then removed parent subcategories
+      const toRemove = existingSubs.filter((s) => !keptSlugs.has(s.slug));
+      toRemove.sort((a, b) => (b.parentId != null ? 1 : 0) - (a.parentId != null ? 1 : 0));
+      for (const existingSub of toRemove) {
+        const attachedProducts = await DB.models.Product.count({
+          where: { subcategoryId: existingSub.id },
+          transaction: t,
+        });
+        const hasRemainingChildren = await Subcategory.count({
+          where: { parentId: existingSub.id },
+          transaction: t,
+        });
+        if (attachedProducts === 0 && hasRemainingChildren === 0) {
+          await existingSub.destroy({ transaction: t });
         }
       }
     }

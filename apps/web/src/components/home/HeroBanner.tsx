@@ -11,7 +11,7 @@ import {
 } from 'react'
 import { flushSync } from 'react-dom'
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { HeroSlide } from '~/types/shop'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
 
@@ -26,34 +26,10 @@ interface ExtendedHeroSlide {
   isClone: boolean
 }
 
-function resolveSlideBaseColor(bgColor: string) {
-  const normalized = bgColor.trim().toUpperCase()
-  if (normalized === '#EAE4DC') {
-    return '#FBEBD1'
-  }
-  return bgColor || '#FBEBD1'
-}
-
-function getSlideSurfaceStyle(bgColor: string) {
-  const base = resolveSlideBaseColor(bgColor)
-  return {
-    backgroundColor: base,
-    backgroundImage: `linear-gradient(118deg, color-mix(in srgb, ${base} 92%, #FFE9C2) 0%, color-mix(in srgb, ${base} 48%, #FFFDF8) 46%, color-mix(in srgb, ${base} 88%, #FFF8EC) 100%)`,
-  }
-}
-
-function getSlideBadgeStyle(bgColor: string) {
-  const base = resolveSlideBaseColor(bgColor)
-  return {
-    backgroundColor: `color-mix(in srgb, ${base} 72%, #C99D4A)`,
-    color: '#3B361E',
-  }
-}
-
-function getSlideArcColor(bgColor: string) {
-  const base = resolveSlideBaseColor(bgColor)
-  return `color-mix(in srgb, ${base} 84%, #E8BC72)`
-}
+const DESIGNED_SLIDE_IMAGES = [
+  '/hero-banners/slide-1.png',
+  '/hero-banners/slide-2.png',
+] as const
 
 const AUTOPLAY_INTERVAL_MS = 4500
 
@@ -267,7 +243,7 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
       if (!canLoop) return
       if (e.pointerType === 'mouse' && e.button !== 0) return
       const target = e.target as HTMLElement | null
-      if (target?.closest('input, textarea, select, button, a, label, [data-no-drag]')) {
+      if (target?.closest('input, textarea, select, button, label, [data-no-drag]')) {
         return
       }
 
@@ -492,63 +468,26 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
           className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-1"
         >
           {slides.map((item, idx) => (
-            <div
+            <Link
               key={item.id}
-              style={getSlideSurfaceStyle(item.bgColor)}
-              className={`relative flex min-h-[204px] shrink-0 snap-start snap-always items-stretch justify-between gap-3 overflow-hidden rounded-[26px] border border-black/[0.04] p-4 shadow-[0_14px_32px_-18px_rgba(20,58,39,0.28)] ${
+              to="/shop"
+              className={`group relative block h-[200px] shrink-0 snap-start snap-always overflow-hidden ${
                 slides.length > 1 ? 'w-[88%]' : 'w-full'
               }`}
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 420 220"
-                preserveAspectRatio="none"
-                className="pointer-events-none absolute inset-0 h-full w-full"
-              >
-                <circle cx="340" cy="145" r="145" fill={getSlideArcColor(item.bgColor)} fillOpacity="0.65" />
-                <ellipse cx="140" cy="70" rx="140" ry="110" fill="#FFFFFF" fillOpacity="0.34" />
-              </svg>
-              <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-between">
-                <div>
-                  <span
-                    style={getSlideBadgeStyle(item.bgColor)}
-                    className="inline-block rounded-full px-2.5 py-0.5 text-[10.5px] font-bold tracking-wide"
-                  >
-                    {item.badge}
-                  </span>
-                  <h2 className="mt-2 line-clamp-2 text-[18px] font-extrabold leading-[1.15] tracking-[-0.015em] text-[#0B7A45] min-[380px]:text-[20px]">
-                    {item.title}
-                  </h2>
-                  <p className="mt-1.5 line-clamp-2 text-[11.5px] leading-snug text-[#42524A]">
-                    {item.subtitle}
-                  </p>
-                </div>
-
-                <Link
-                  to="/shop"
-                  className="btn-primary mt-3 w-fit gap-1.5 px-4 py-2 text-[11.5px] font-bold"
-                >
-                  <span>Գնել հիմա</span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-                </Link>
-              </div>
-
-              <div className="relative z-10 w-[39%] max-w-[144px] shrink-0 self-center">
-                <div className="aspect-square w-full overflow-hidden rounded-[18px] border-[3px] border-white/95 bg-white shadow-[0_14px_26px_-12px_rgba(20,42,30,0.3)] ring-1 ring-black/[0.04]">
-                  <img
-                    src={optimizeImageUrl(item.image, IMAGE_WIDTHS.banner)}
-                    alt={item.title}
-                    width={320}
-                    height={320}
-                    loading={idx === 0 ? 'eager' : 'lazy'}
-                    fetchPriority={idx === 0 ? 'high' : undefined}
-                    decoding="async"
-                    draggable={false}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              </div>
-            </div>
+              <img
+                src={DESIGNED_SLIDE_IMAGES[idx] ?? optimizeImageUrl(item.image, IMAGE_WIDTHS.banner)}
+                alt={item.title}
+                width={600}
+                height={360}
+                loading={idx === 0 ? 'eager' : 'lazy'}
+                fetchPriority={idx === 0 ? 'high' : undefined}
+                decoding="async"
+                draggable={false}
+                className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.02]"
+              />
+              <span className="sr-only">{item.title}</span>
+            </Link>
           ))}
         </div>
 
@@ -563,8 +502,8 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
                 className="flex h-6 min-w-5 items-center justify-center"
               >
                 <span
-                  className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ${
-                    idx === mobileIndex ? 'w-6 bg-[#1FD37F]' : 'w-1.5 bg-[#0E7C48]/20'
+                  className={`h-2 w-2 rounded-full transition-colors duration-300 ${
+                    idx === mobileIndex ? 'bg-[#10B468]' : 'bg-black/20'
                   }`}
                 />
               </button>
@@ -585,7 +524,7 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
         onPointerUp={finishPointerDrag}
         onPointerCancel={finishPointerDrag}
         onLostPointerCapture={finishPointerDrag}
-        className={`group/hero relative hidden overflow-hidden rounded-[28px] border border-black/[0.04] shadow-[0_18px_42px_-26px_rgba(20,58,39,0.22)] select-none touch-pan-y md:block ${
+        className={`group/hero relative hidden overflow-hidden select-none touch-pan-y md:block ${
           canLoop ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''
         }`}
       >
@@ -605,71 +544,35 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
             const isActive = item.realIndex === activeIndex
 
             return (
-              <div
+              <Link
                 key={item.key}
+                to="/shop"
+                tabIndex={item.isClone || !isActive ? -1 : undefined}
                 aria-hidden={item.isClone || !isActive || undefined}
-                style={getSlideSurfaceStyle(item.slide.bgColor)}
-                className="relative w-full shrink-0 overflow-hidden px-14 py-10 pb-14 lg:px-16 lg:py-12 lg:pb-16 xl:px-20 xl:py-14 xl:pb-16"
+                draggable={false}
+                onClick={(e) => {
+                  if (Math.abs(dragOffset) > 8) {
+                    e.preventDefault()
+                  }
+                }}
+                className="group/slide relative block h-[340px] w-full shrink-0 overflow-hidden lg:h-[390px]"
               >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 1200 440"
-                  preserveAspectRatio="none"
-                  className="pointer-events-none absolute inset-0 h-full w-full"
-                >
-                  <ellipse cx="420" cy="175" rx="340" ry="260" fill="#FFFFFF" fillOpacity="0.38" />
-                  <circle cx="885" cy="310" r="355" fill={getSlideArcColor(item.slide.bgColor)} fillOpacity="0.62" />
-                  <circle cx="1090" cy="85" r="220" fill="#FFFFFF" fillOpacity="0.24" />
-                </svg>
-
-                <div className="relative z-10 grid items-center gap-8 md:grid-cols-12 lg:gap-10">
-                  <div className="md:col-span-7">
-                    <span
-                      style={getSlideBadgeStyle(item.slide.bgColor)}
-                      className="inline-block rounded-full px-4 py-1.5 text-xs font-bold tracking-[0.01em]"
-                    >
-                      {item.slide.badge}
-                    </span>
-                    <h2 className="mt-4 text-[32px] font-extrabold leading-[1.12] tracking-[-0.02em] text-[#0B7A45] lg:text-[40px] xl:text-[46px]">
-                      {item.slide.title}
-                    </h2>
-                    <p className="mt-3.5 max-w-[440px] text-sm leading-[1.6] text-[#46534C] lg:text-[15px]">
-                      {item.slide.subtitle}
-                    </p>
-
-                    <div className="mt-7 flex flex-wrap items-center gap-3 xl:mt-8" data-no-drag>
-                      <Link
-                        to="/shop"
-                        tabIndex={item.isClone || !isActive ? -1 : undefined}
-                        className="btn-primary group/cta gap-2.5 px-7 py-3 text-sm font-bold xl:px-8 xl:py-3.5 xl:text-[15px]"
-                      >
-                        <span>Գնել հիմա</span>
-                        <ArrowRight className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover/cta:translate-x-0.5" />
-                      </Link>
-                    </div>
-                  </div>
-
-                  <div className="md:col-span-5 md:flex md:justify-end">
-                    <div
-                      className={`w-full max-w-[420px] overflow-hidden rounded-[22px] border-[6px] border-white/95 bg-white shadow-[0_24px_48px_-20px_rgba(20,42,30,0.28)] ring-1 ring-black/[0.04] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        isActive ? 'scale-100' : 'scale-[0.96]'
-                      }`}
-                    >
-                      <img
-                        src={optimizeImageUrl(item.slide.image, IMAGE_WIDTHS.banner)}
-                        alt={item.slide.title}
-                        width={600}
-                        height={360}
-                        loading={!item.isClone && item.realIndex === 0 ? 'eager' : 'lazy'}
-                        fetchPriority={!item.isClone && item.realIndex === 0 ? 'high' : undefined}
-                        decoding="async"
-                        draggable={false}
-                        className="h-[250px] w-full object-cover lg:h-[276px] xl:h-[296px]"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
+                <img
+                  src={
+                    DESIGNED_SLIDE_IMAGES[item.realIndex] ??
+                    optimizeImageUrl(item.slide.image, IMAGE_WIDTHS.banner)
+                  }
+                  alt={item.slide.title}
+                  width={1200}
+                  height={480}
+                  loading={!item.isClone && item.realIndex === 0 ? 'eager' : 'lazy'}
+                  fetchPriority={!item.isClone && item.realIndex === 0 ? 'high' : undefined}
+                  decoding="async"
+                  draggable={false}
+                  className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover/slide:scale-[1.02]"
+                />
+                <span className="sr-only">{item.slide.title}</span>
+              </Link>
             )
           })}
         </div>
@@ -681,24 +584,24 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
               data-no-drag
               aria-label="Նախորդ սլայդը"
               onClick={() => stepSlide(-1)}
-              className="absolute left-3.5 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[#253D4E] opacity-85 shadow-[0_6px_18px_-4px_rgba(16,42,30,0.16)] ring-1 ring-black/[0.05] transition-[transform,opacity,background-color,color] duration-200 hover:scale-105 hover:bg-[#1FD37F] hover:text-white active:scale-95 focus-visible:opacity-100 group-hover/hero:opacity-100"
+              className="absolute left-3.5 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/60 text-[#1A2433] backdrop-blur-[2px] transition-[transform,background-color,color] duration-200 hover:scale-105 hover:bg-white active:scale-95"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-5 w-5" />
             </button>
             <button
               type="button"
               data-no-drag
               aria-label="Հաջորդ սլայդը"
               onClick={() => stepSlide(1)}
-              className="absolute right-3.5 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[#253D4E] opacity-85 shadow-[0_6px_18px_-4px_rgba(16,42,30,0.16)] ring-1 ring-black/[0.05] transition-[transform,opacity,background-color,color] duration-200 hover:scale-105 hover:bg-[#1FD37F] hover:text-white active:scale-95 focus-visible:opacity-100 group-hover/hero:opacity-100"
+              className="absolute right-3.5 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/60 text-[#1A2433] backdrop-blur-[2px] transition-[transform,background-color,color] duration-200 hover:scale-105 hover:bg-white active:scale-95"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-5 w-5" />
             </button>
 
-            <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center">
+            <div className="pointer-events-none absolute inset-x-0 bottom-3.5 z-20 flex justify-center">
               <div
                 data-no-drag
-                className="pointer-events-auto flex items-center gap-1"
+                className="pointer-events-auto flex items-center gap-1.5"
               >
                 {slides.map((item, idx) => (
                   <button
@@ -707,13 +610,13 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
                     aria-label={`Սլայդ ${idx + 1}`}
                     aria-current={idx === activeIndex ? 'true' : undefined}
                     onClick={() => goToSlide(idx)}
-                    className="flex h-6 min-w-6 items-center justify-center rounded-full"
+                    className="flex h-5 w-5 items-center justify-center rounded-full"
                   >
                     <span
-                      className={`h-2 rounded-full transition-[width,background-color] duration-300 ease-out ${
+                      className={`h-2.5 w-2.5 rounded-full transition-colors duration-200 ${
                         idx === activeIndex
-                          ? 'w-7 bg-[#1FD37F]'
-                          : 'w-2 bg-[#0E7C48]/20 hover:bg-[#1FD37F]/55'
+                          ? 'bg-[#1FD37F] ring-2 ring-white/40'
+                          : 'bg-white/75 hover:bg-white'
                       }`}
                     />
                   </button>

@@ -17,6 +17,7 @@ export interface Subcategory {
   slug: string
   name: string
   itemCount: number
+  subcategories?: Subcategory[]
 }
 
 export interface ProductBadge {

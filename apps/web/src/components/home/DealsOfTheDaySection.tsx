@@ -81,7 +81,7 @@ export const DealsOfTheDaySection = memo(function DealsOfTheDaySection({
               key={deal.id}
               className="group flex w-[78%] min-w-[248px] max-w-[300px] shrink-0 snap-start flex-col sm:w-auto sm:min-w-0 sm:max-w-none"
             >
-              <div className="relative overflow-hidden rounded-2xl">
+              <div className="relative overflow-hidden rounded-[4px] border border-[#EBEBEB]">
                 <img
                   src={optimizeImageUrl(deal.image, IMAGE_WIDTHS.card)}
                   alt={deal.name}
@@ -93,27 +93,27 @@ export const DealsOfTheDaySection = memo(function DealsOfTheDaySection({
                 />
               </div>
 
-              <div className="relative z-10 mx-1.5 -mt-10 flex flex-1 flex-col justify-between rounded-2xl border border-[#ECECEC] bg-white p-3 shadow-md transition-colors group-hover:border-[#BCE3C9] sm:mx-2 sm:p-3.5">
+              <div className="relative z-10 flex flex-1 flex-col justify-between border border-t-0 border-[#EBEBEB] bg-white p-3 transition-colors group-hover:border-[#A8EDCC] sm:p-3.5">
                 <div>
                   <Link
                     to="/product/$productId"
                     params={{ productId: deal.productId }}
-                    className="line-clamp-2 text-sm font-bold leading-snug text-[#253D4E] transition-colors hover:text-[#0E9F5A]"
+                    className="line-clamp-2 text-[13px] font-medium leading-snug text-[#1A2433] transition-colors hover:text-[#0E9F5A]"
                   >
                     {deal.name}
                   </Link>
-                  <p className="mt-1 text-xs text-[#47525A]">
-                    Արտադրող՝ <span className="font-semibold text-[#0E9F5A]">{deal.producer}</span>
+                  <p className="mt-1 text-xs text-[#8D9299]">
+                    Արտադրող՝ <span className="font-medium text-[#0E9F5A]">{deal.producer}</span>
                   </p>
                 </div>
 
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <div className="flex flex-col leading-tight">
-                    <span className="whitespace-nowrap text-base font-extrabold text-[#0E9F5A]">
+                    <span className="whitespace-nowrap text-base font-bold text-[#0E9F5A]">
                       {formatDram(displayPrice)}
                     </span>
                     {displayOldPrice && (
-                      <span className="whitespace-nowrap text-xs text-[#47525A] line-through">
+                      <span className="whitespace-nowrap text-xs text-[#8D9299] line-through">
                         {formatDram(displayOldPrice)}
                       </span>
                     )}

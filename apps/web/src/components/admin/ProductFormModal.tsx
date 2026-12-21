@@ -16,6 +16,7 @@ import {
 } from '~/services/adminApi'
 import type { ProductBadgeType } from '~/types/shop'
 import { useToastActions } from '~/context/ToastContext'
+import { flattenSubcategories } from '~/utils/categoryTree'
 
 const HY_TO_LAT: Record<string, string> = {
   ա: 'a', բ: 'b', գ: 'g', դ: 'd', ե: 'e', զ: 'z', է: 'e', ը: 'y', թ: 't',
@@ -203,7 +204,7 @@ export function ProductFormModal({
   }, [imageFile])
 
   const selectedCategory = categories.find((c) => c.slug === categorySlug)
-  const subcategories = selectedCategory?.subcategories ?? []
+  const subcategories = flattenSubcategories(selectedCategory?.subcategories ?? [])
 
   const existingMediaUrl = product
     ? getProductImageUrl(product.files, 'large') || product.image || ''
@@ -457,7 +458,9 @@ export function ProductFormModal({
               disabled={subcategories.length === 0}
               options={subcategories.map((sub) => ({
                 value: sub.slug,
-                label: sub.name,
+                label: sub.parentSubcategory
+                  ? `${sub.parentSubcategory.name} › ${sub.name}`
+                  : sub.name,
               }))}
             />
           </div>

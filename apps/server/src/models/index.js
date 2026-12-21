@@ -38,6 +38,15 @@ DB.models.Subcategory.belongsTo(DB.models.Category, {
   foreignKey: "categoryId",
   as: "category",
 });
+DB.models.Subcategory.hasMany(DB.models.Subcategory, {
+  foreignKey: "parentId",
+  as: "children",
+  onDelete: "CASCADE",
+});
+DB.models.Subcategory.belongsTo(DB.models.Subcategory, {
+  foreignKey: "parentId",
+  as: "parent",
+});
 
 // Products
 DB.models.Category.hasMany(DB.models.Product, {
