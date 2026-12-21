@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Heart, Minus, Plus } from 'lucide-react'
+import { Heart, Minus, Plus, ShoppingCart } from 'lucide-react'
 import {
   useCartPackQuantity,
   useIsWishlisted,
@@ -10,14 +10,14 @@ import {
 } from '~/hooks/useShopStore'
 import type { Product, ProductBadgeType } from '~/types/shop'
 import { getDefaultPack } from '~/utils/cartHelpers'
-import { formatDram } from '~/utils/format'
+import { calcDiscountPercent, formatDram } from '~/utils/format'
 import { ProductCardSlider } from './ProductCardSlider'
 
 const BADGE_STYLES: Record<ProductBadgeType, string> = {
   hot: 'bg-[#1A2433] text-white',
   best: 'bg-[#1A2433] text-white',
-  new: 'bg-[#1FD37F] text-white',
-  sale: 'bg-[#0E9F5A] text-white',
+  new: 'bg-gradient-to-br from-[#1FD37F] via-[#10B468] to-[#0B874B] text-white',
+  sale: 'bg-[#E53935] text-white',
 }
 
 interface ProductCardProps {
@@ -36,18 +36,22 @@ function ProductWishlistButton({ product }: { product: Product }) {
       onClick={() => toggleWishlist(product)}
       aria-label={liked ? 'Հեռացնել նախընտրածներից' : 'Ավելացնել նախընտրածներում'}
       aria-pressed={liked}
-      className={`absolute right-3.5 top-3.5 z-20 flex h-7 w-7 items-center justify-center rounded-full border shadow-2xs transition-colors sm:right-4.5 sm:top-4.5 sm:h-8 sm:w-8 ${
+      className={`absolute right-2 top-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-transparent transition-transform hover:scale-110 active:scale-95 ${
         liked
-          ? 'border-rose-200 bg-rose-50/95 text-rose-600'
-          : 'border-black/[0.05] bg-white/95 text-[#47525A] hover:text-rose-600'
+          ? 'text-rose-500'
+          : 'text-white hover:text-rose-500'
       }`}
     >
-      <Heart className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${liked ? 'fill-rose-500' : ''}`} />
+      <Heart
+        className={`h-[22px] w-[22px] stroke-[2] drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)] ${
+          liked ? 'fill-rose-500 text-rose-500' : 'fill-black/20 text-white'
+        }`}
+      />
     </button>
   )
 }
 
-function ProductCardFooter({
+function ProductCardAction({
   product,
   liveStock,
 }: {
@@ -61,73 +65,57 @@ function ProductCardFooter({
   const outOfStock = liveStock <= 0
   const inCart = packQuantity > 0 && !outOfStock
   const atStockCap = totalQuantity >= liveStock && !outOfStock
-  const hasDiscount = Boolean(product.oldPrice && product.oldPrice > product.price)
+
+  if (outOfStock) {
+    return (
+      <div className="mt-2.5 flex h-9 w-full items-center justify-center rounded-[8px] bg-[#F3F4F6] text-xs font-semibold text-[#9CA3AF]">
+        Սպառված է
+      </div>
+    )
+  }
+
+  if (inCart) {
+    return (
+      <div className="mt-2.5 flex h-9 w-full items-center justify-between overflow-hidden rounded-[8px] bg-[#ECF9F2] px-1.5 text-[#0E9F5A]">
+        <button
+          type="button"
+          onClick={() => updateQuantity(product.id, packQuantity - 1, defaultPack)}
+          aria-label="Պակասեցնել քանակը"
+          className="flex h-7 w-8 items-center justify-center rounded-[6px] transition-colors hover:bg-[#D8F3E5]"
+        >
+          <Minus className="h-3.5 w-3.5 stroke-[2.2]" />
+        </button>
+        <span className="text-xs font-extrabold tabular-nums text-[#1A2433]">
+          {packQuantity}
+        </span>
+        <button
+          type="button"
+          disabled={totalQuantity >= liveStock}
+          onClick={() => updateQuantity(product.id, packQuantity + 1, defaultPack)}
+          aria-label="Ավելացնել քանակը"
+          className="flex h-7 w-8 items-center justify-center rounded-[6px] transition-colors hover:bg-[#D8F3E5] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Plus className="h-3.5 w-3.5 stroke-[2.2]" />
+        </button>
+      </div>
+    )
+  }
 
   return (
-    <div className="mt-auto pt-3">
-      <div className="flex items-end justify-between gap-2">
-        <div className="flex min-w-0 flex-col leading-tight">
-          {hasDiscount && (
-            <span className="mb-0.5 whitespace-nowrap text-[11px] text-[#8D9299] line-through">
-              {formatDram(product.oldPrice!)}
-            </span>
-          )}
-          <span
-            className={`whitespace-nowrap text-[15px] font-bold sm:text-base ${
-              hasDiscount ? 'text-[#0E9F5A]' : 'text-[#1A2433]'
-            }`}
-          >
-            {formatDram(product.price)}
-          </span>
-          <span className="mt-0.5 truncate text-[11px] text-[#8D9299]">
-            {product.unit}
-          </span>
-        </div>
-
-        {outOfStock ? (
-          <span className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-[5px] bg-rose-50 px-2.5 text-[10px] font-semibold text-rose-700">
-            Սպառված է
-          </span>
-        ) : inCart ? (
-          <div className="inline-flex h-8 shrink-0 items-center overflow-hidden rounded-[5px] border border-[#10B468] bg-white">
-            <button
-              type="button"
-              onClick={() => updateQuantity(product.id, packQuantity - 1, defaultPack)}
-              aria-label="Պակասեցնել քանակը"
-              className="flex h-8 w-7 items-center justify-center bg-[#10B468] text-white transition-colors hover:bg-[#0E9F5A]"
-            >
-              <Minus className="h-3.5 w-3.5" />
-            </button>
-            <span className="min-w-6 text-center text-xs font-bold text-[#1A2433]">
-              {packQuantity}
-            </span>
-            <button
-              type="button"
-              disabled={totalQuantity >= liveStock}
-              onClick={() => updateQuantity(product.id, packQuantity + 1, defaultPack)}
-              aria-label="Ավելացնել քանակը"
-              className="flex h-8 w-7 items-center justify-center bg-[#10B468] text-white transition-colors hover:bg-[#0E9F5A] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            disabled={atStockCap}
-            aria-label={
-              atStockCap
-                ? `${product.name} — պահեստի առավելագույն քանակը զամբյուղում է`
-                : `Ավելացնել ${product.name} զամբյուղ`
-            }
-            onClick={() => addToCart(product, 1, defaultPack)}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] bg-[#10B468] text-white shadow-[0_2px_4px_rgba(16,180,104,0.22)] transition-colors hover:bg-[#0E9F5A] active:scale-95 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none disabled:active:scale-100"
-          >
-            <Plus className="h-4 w-4 stroke-[2.2]" />
-          </button>
-        )}
-      </div>
-    </div>
+    <button
+      type="button"
+      disabled={atStockCap}
+      aria-label={
+        atStockCap
+          ? `${product.name} — պահեստի առավելագույն քանակը զամբյուղում է`
+          : `Ավելացնել ${product.name} զամբյուղ`
+      }
+      onClick={() => addToCart(product, 1, defaultPack)}
+      className="pm-btn-gradient mt-2.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-[8px] px-3 text-xs font-bold text-white active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[#F3F4F6] disabled:text-[#9CA3AF] disabled:shadow-none disabled:active:scale-100"
+    >
+      <ShoppingCart className="h-3.5 w-3.5 shrink-0" />
+      <span>Զամբյուղ</span>
+    </button>
   )
 }
 
@@ -142,25 +130,20 @@ export const ProductCard = memo(function ProductCard({
     () => (product.gallery.length > 0 ? product.gallery : [product.image]),
     [product.gallery, product.image],
   )
+  const hasDiscount = Boolean(product.oldPrice && product.oldPrice > product.price)
+  const discountPercent = hasDiscount ? calcDiscountPercent(product.price, product.oldPrice) : 0
   const badgeClass = product.badge ? BADGE_STYLES[product.badge.type] : null
 
   return (
     <article
-      className={`relative flex h-full w-full flex-col overflow-hidden rounded-[3px] border border-[#EBEBEB] bg-white p-2.5 transition-colors duration-200 [contain:layout_style] hover:border-[#A8EDCC] sm:p-3 ${
-        deferred ? '[content-visibility:auto] [contain-intrinsic-size:auto_360px] ' : ''
+      className={`group flex h-full w-full flex-col [contain:layout_style] ${
+        deferred ? '[content-visibility:auto] [contain-intrinsic-size:auto_420px] ' : ''
       }${outOfStock ? 'opacity-80' : ''}`}
     >
-      {product.badge && badgeClass && (
-        <span
-          className={`absolute left-2.5 top-2.5 z-20 inline-flex items-center rounded-[5px] px-2 py-0.5 text-[10px] font-semibold leading-tight tracking-wide sm:left-3 sm:top-3 ${badgeClass}`}
-        >
-          {product.badge.label}
-        </span>
-      )}
+      {/* Portrait Image Container with Wishlist & Bottom-left Badge */}
+      <div className="relative">
+        <ProductWishlistButton product={product} />
 
-      <ProductWishlistButton product={product} />
-
-      <div className="flex flex-1 flex-col">
         <ProductCardSlider
           productId={product.id}
           name={product.name}
@@ -168,27 +151,56 @@ export const ProductCard = memo(function ProductCard({
           priority={priority}
         />
 
-        <p className="h-4 truncate text-[10px] font-medium leading-4 text-[#47525A] sm:hidden">
-          {product.producer}
-        </p>
-
-        <div className="hidden h-6 min-w-0 items-center gap-1.5 text-[11px] font-medium text-[#47525A] sm:flex">
-          <Link
-            to="/shop"
-            search={{ category: product.category }}
-            className="inline-flex min-h-6 min-w-0 items-center truncate py-0.5 transition-colors hover:text-[#0E9F5A]"
+        {discountPercent > 0 ? (
+          <span className="pointer-events-none absolute left-2.5 top-2.5 z-20 inline-flex items-center rounded-[6px] bg-[#E53935] px-2.5 py-1 text-xs font-extrabold leading-none text-white shadow-xs">
+            -{discountPercent}%
+          </span>
+        ) : product.badge && badgeClass ? (
+          <span
+            className={`pointer-events-none absolute left-2.5 top-2.5 z-20 inline-flex items-center rounded-[6px] px-2.5 py-1 text-xs font-bold leading-none shadow-xs ${badgeClass}`}
           >
-            {product.categoryLabel}
-          </Link>
+            {product.badge.label}
+          </span>
+        ) : null}
+
+        <Link
+          to="/product/$productId"
+          params={{ productId: product.id }}
+          className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-30 hidden h-9 translate-y-1 items-center justify-center rounded-[8px] border border-white/60 bg-white/85 text-xs font-bold text-[#1A2433] opacity-0 shadow-sm backdrop-blur-md transition-all duration-200 hover:bg-white hover:text-[#0E9F5A] group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 sm:flex"
+        >
+          Դիտել ապրանքը
+        </Link>
+      </div>
+
+      {/* Info Section */}
+      <div className="flex flex-1 flex-col pt-2.5">
+        <div className="flex flex-wrap items-baseline gap-1.5 leading-none">
+          <span
+            className={`whitespace-nowrap text-[15px] font-extrabold sm:text-base ${
+              hasDiscount ? 'text-[#E53935]' : 'text-[#1A2433]'
+            }`}
+          >
+            {formatDram(product.price)}
+          </span>
+          {hasDiscount && (
+            <span className="whitespace-nowrap text-xs font-medium text-[#9CA3AF] line-through">
+              {formatDram(product.oldPrice!)}
+            </span>
+          )}
+          <span className="truncate text-[11px] text-[#6B7280]">
+            / {product.unit}
+          </span>
+        </div>
+
+        <div className="mt-1.5 flex min-w-0 items-center gap-1 text-[11px] text-[#6B7280]">
+          <span className="truncate font-semibold text-[#1A2433]">{product.producer}</span>
           {product.subcategoryLabel && (
             <>
-              <span className="shrink-0 text-gray-400" aria-hidden="true">
-                ›
-              </span>
+              <span className="shrink-0 text-[#9CA3AF]">/</span>
               <Link
                 to="/shop"
                 search={{ category: product.category, subcategory: product.subcategory }}
-                className="inline-flex min-h-6 min-w-0 items-center truncate py-0.5 text-[#0E9F5A] transition-colors hover:underline"
+                className="truncate transition-colors hover:text-[#0E9F5A]"
               >
                 {product.subcategoryLabel}
               </Link>
@@ -199,17 +211,15 @@ export const ProductCard = memo(function ProductCard({
         <Link
           to="/product/$productId"
           params={{ productId: product.id }}
-          className="mt-0.5 line-clamp-2 h-[2.25rem] overflow-hidden text-[13px] font-normal leading-[1.125rem] text-[#1A2433] transition-colors hover:text-[#0E9F5A] sm:mt-1 sm:h-10 sm:text-[13.5px] sm:leading-5"
+          className="mt-1 line-clamp-2 min-h-[2.25rem] text-[13px] font-normal leading-[1.125rem] text-[#374151] transition-colors hover:text-[#0E9F5A]"
         >
           {product.name}
         </Link>
 
-        <p className="mt-1 hidden h-4 truncate text-[11px] leading-4 text-[#8D9299] sm:block">
-          {product.producer}
-        </p>
+        <div className="mt-auto">
+          <ProductCardAction product={product} liveStock={liveStock} />
+        </div>
       </div>
-
-      <ProductCardFooter product={product} liveStock={liveStock} />
     </article>
   )
 })

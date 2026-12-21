@@ -129,7 +129,6 @@ function DeliveryPage() {
 
       <InfoPageHeaderBar active="delivery" />
 
-      {/* 1. Hero Section */}
       <section className="soft-reveal relative overflow-hidden rounded-3xl border border-[#DCEEE4] bg-gradient-to-br from-[#F3FBF7] via-white to-[#E9F9F0] p-5 shadow-[0_14px_40px_-22px_rgba(24,117,75,0.2)] sm:p-8 lg:p-12">
         <div
           aria-hidden="true"
@@ -191,7 +190,6 @@ function DeliveryPage() {
         </div>
       </section>
 
-      {/* 2. 3-Step Process */}
       <RevealOnScroll as="section" aria-labelledby="delivery-steps-heading" className="space-y-6">
         <div className="max-w-2xl">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCEEE4] bg-[#F8FAF9] px-3 py-1 text-xs font-bold text-[#0E9F5A]">
@@ -239,7 +237,6 @@ function DeliveryPage() {
         </div>
       </RevealOnScroll>
 
-      {/* 3. Delivery Zones & Rates */}
       <RevealOnScroll>
         <DeliveryZonesSection
           deliveryFee={deliveryFee}
@@ -250,7 +247,6 @@ function DeliveryPage() {
         />
       </RevealOnScroll>
 
-      {/* 4. Payment Methods & FAQ */}
       <RevealOnScroll as="section" className="space-y-10">
         <div className="space-y-5">
           <div>

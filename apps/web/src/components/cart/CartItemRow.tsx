@@ -52,7 +52,7 @@ export const CartItemRow = memo(function CartItemRow({
       onOpenChange={onSwipeOpenChange ? (open) => onSwipeOpenChange(rowKey, open) : undefined}
     >
       <div
-        className={`relative flex items-center gap-3 rounded-2xl border p-3 transition-colors sm:gap-4 sm:p-4 ${
+        className={`relative flex items-center gap-2.5 rounded-[10px] border p-2.5 transition-colors min-[360px]:gap-3 min-[360px]:p-3 sm:gap-4 sm:p-4 ${
           isDeactivated
             ? 'border-rose-200 bg-gray-50/90 opacity-80'
             : 'border-[#F0F2F1] bg-white'
@@ -61,7 +61,7 @@ export const CartItemRow = memo(function CartItemRow({
         <Link
           to="/product/$productId"
           params={{ productId: product.id }}
-          className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-2xl border border-[#F0F2F1] bg-[#F7F9F8] sm:h-20 sm:w-24"
+          className="h-16 w-16 shrink-0 overflow-hidden rounded-[8px] border border-[#F0F2F1] bg-[#F7F9F8] min-[360px]:h-[72px] min-[360px]:w-[72px] sm:h-20 sm:w-24"
         >
           <img
             src={optimizeImageUrl(product.image, IMAGE_WIDTHS.thumb)}
@@ -133,7 +133,7 @@ export const CartItemRow = memo(function CartItemRow({
               </button>
             </div>
           ) : (
-            <div className="mt-2.5 flex items-center justify-between gap-2">
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                 <span className="whitespace-nowrap text-sm font-extrabold text-[#1E2F3B] sm:text-base">
                   {formatDram(lineTotal)}

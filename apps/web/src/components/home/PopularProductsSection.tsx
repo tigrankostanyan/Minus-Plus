@@ -40,7 +40,7 @@ export const PopularProductsSection = memo(function PopularProductsSection({
 
   return (
     <section className="mt-8 sm:mt-10">
-      <div className="mb-3.5 flex items-center justify-between gap-4 sm:mb-4">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 sm:mb-4">
         <h2 className="section-heading">Պահանջված ապրանքներ</h2>
         <Link
           to="/shop"
@@ -59,10 +59,10 @@ export const PopularProductsSection = memo(function PopularProductsSection({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`shrink-0 whitespace-nowrap rounded-[10px] border px-4 py-1.5 text-xs font-medium transition-colors sm:text-[13px] ${
+              className={`shrink-0 whitespace-nowrap rounded-[8px] border px-4 py-1.5 text-xs font-medium transition-colors sm:text-[13px] ${
                 activeTab === tab.id
-                  ? 'border-[#10B468] bg-[#10B468] text-white'
-                  : 'border-[#EBEBEB] bg-white text-[#1A2433] hover:border-[#10B468] hover:text-[#0E9F5A]'
+                  ? 'pm-btn-gradient border-transparent text-white'
+                  : 'border-[#EBEBEB] bg-white text-[#1A2433] hover:border-[#10B468] hover:text-[#10B468]'
               }`}
             >
               {tab.label}

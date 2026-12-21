@@ -28,6 +28,7 @@ import { createOrderApi } from '~/services/orderService'
 import { shopStore } from '~/store/shopStore'
 import type { CheckoutPaymentMethod, OrderLocation, OrderRecord } from '~/types/shop'
 import { formatDram } from '~/utils/format'
+import { useDeviceLocation } from '~/store/deviceLocationStore'
 import { buildOsmEmbedUrl, requestCurrentLocation } from '~/utils/geolocation'
 import { generateIdempotencyKey } from '~/utils/idempotency'
 import { getSafeMapsUrl } from '~/utils/safeHtml'
@@ -127,6 +128,7 @@ function CheckoutModalContent({
   const cart = useCartItems()
   const { cartSubtotal, deliveryFee, cartTotal } = useCartTotals()
   const deliveryDistrict = useDeliveryDistrict()
+  const deviceLoc = useDeviceLocation()
   const { contact } = useStoreConfig()
   const stockOverrides = useShopSelector((s) => s.stockOverrides)
   const { placeOrder } = useShopActions()
@@ -134,9 +136,9 @@ function CheckoutModalContent({
   const [step, setStep] = useState<'form' | 'confirm' | 'done'>('form')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
-  const [address, setAddress] = useState('')
+  const [address, setAddress] = useState(() => deviceLoc.location?.resolvedAddress || '')
   const [notes, setNotes] = useState('')
-  const [location, setLocation] = useState<OrderLocation | null>(null)
+  const [location, setLocation] = useState<OrderLocation | null>(() => deviceLoc.location)
   const [locating, setLocating] = useState(false)
   const [locationError, setLocationError] = useState<string | null>(null)
   const [payment, setPayment] = useState<CheckoutPaymentMethod>('cash')

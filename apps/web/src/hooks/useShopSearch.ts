@@ -46,6 +46,15 @@ export function useShopSearch() {
       removeTab: () =>
         navigate({ search: (prev) => ({ ...prev, tab: undefined, page: undefined }) }),
 
+      toggleDeals: () =>
+        navigate({
+          search: (prev) => ({
+            ...prev,
+            tab: prev.tab === 'deals' ? undefined : 'deals',
+            page: undefined,
+          }),
+        }),
+
       removeMaxPrice: () =>
         navigate({
           search: (prev) => ({ ...prev, maxPrice: undefined, page: undefined }),

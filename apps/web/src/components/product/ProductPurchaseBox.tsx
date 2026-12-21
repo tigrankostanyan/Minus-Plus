@@ -47,7 +47,7 @@ function MobileWishlistButton({ product }: { product: Product }) {
       onClick={() => toggleWishlist(product)}
       aria-label={liked ? 'Հեռացնել նախընտրածներից' : 'Ավելացնել նախընտրածներում'}
       aria-pressed={liked}
-      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border transition-colors md:hidden ${
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border transition-colors md:hidden ${
         liked
           ? 'border-rose-200 bg-rose-50 text-rose-500'
           : 'border-[#E6EAE8] bg-white text-[#47525A] hover:border-rose-200 hover:text-rose-500'
@@ -149,7 +149,7 @@ export function ProductPurchaseBox({ product }: ProductPurchaseBoxProps) {
         )}
       </div>
 
-      <div className="sticky bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 -mx-3 mt-4 flex items-center gap-2.5 border-t border-[#F0F2F1] bg-white/95 px-3 py-3 backdrop-blur-md min-[380px]:-mx-4 min-[380px]:px-4 min-[576px]:bottom-0 md:static md:mx-0 md:mt-5 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+      <div className="sticky bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 -mx-3 mt-4 flex items-center gap-1.5 border-t border-[#F0F2F1] bg-white/95 px-3 py-3 backdrop-blur-md min-[360px]:gap-2.5 min-[380px]:-mx-4 min-[380px]:px-4 min-[576px]:bottom-0 md:static md:mx-0 md:mt-5 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
         <MobileWishlistButton product={product} />
 
         <QuantityStepper
@@ -167,7 +167,7 @@ export function ProductPurchaseBox({ product }: ProductPurchaseBoxProps) {
           type="button"
           disabled={liveStock <= 0 || maxAddable <= 0}
           onClick={() => addToCart(product, effectiveQuantity, selectedPack)}
-          className={`inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-6 text-sm font-bold transition-colors md:h-11 md:flex-none ${
+          className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-bold leading-tight transition-colors min-[360px]:gap-2 min-[360px]:px-5 min-[360px]:text-sm md:h-11 md:flex-none md:px-6 ${
             liveStock <= 0 || maxAddable <= 0
               ? 'cursor-not-allowed border border-gray-200 bg-gray-100 text-gray-400'
               : 'btn-primary shadow-[0_8px_20px_-8px_rgba(31,211,127,0.55)]'

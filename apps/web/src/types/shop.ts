@@ -189,6 +189,7 @@ export interface StoreContact {
   address: string
   phone: string
   companyName: string
+  map_iframe?: string | null
   facebook?: string | null
   instagram?: string | null
   whatsapp?: string | null
@@ -203,6 +204,7 @@ export interface StoreContact {
 export interface AboutInfo {
   title: string
   description: string
+  image_url?: string | null
   files?: FileItem[]
 }
 

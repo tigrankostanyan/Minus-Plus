@@ -471,7 +471,7 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
             <Link
               key={item.id}
               to="/shop"
-              className={`group relative block h-[200px] shrink-0 snap-start snap-always overflow-hidden ${
+              className={`group relative block h-[168px] shrink-0 snap-start snap-always overflow-hidden rounded-[10px] min-[380px]:h-[195px] sm:h-[220px] ${
                 slides.length > 1 ? 'w-[88%]' : 'w-full'
               }`}
             >
@@ -524,7 +524,7 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
         onPointerUp={finishPointerDrag}
         onPointerCancel={finishPointerDrag}
         onLostPointerCapture={finishPointerDrag}
-        className={`group/hero relative hidden overflow-hidden select-none touch-pan-y md:block ${
+        className={`group/hero relative hidden overflow-hidden rounded-[10px] select-none touch-pan-y md:block ${
           canLoop ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''
         }`}
       >

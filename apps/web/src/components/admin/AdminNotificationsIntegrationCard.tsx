@@ -125,7 +125,6 @@ export function AdminNotificationsIntegrationCard() {
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      {/* Site / Admin Base URL */}
       <div className="rounded-2xl border border-[#EFEFF2] bg-[#FAFAFB] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -158,7 +157,6 @@ export function AdminNotificationsIntegrationCard() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        {/* Telegram Card */}
         <div className="flex flex-col justify-between space-y-4 rounded-2xl border border-[#EFEFF2] bg-[#FAFAFB] p-5">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
@@ -255,7 +253,6 @@ export function AdminNotificationsIntegrationCard() {
           </div>
         </div>
 
-        {/* WhatsApp Card */}
         <div className="flex flex-col justify-between space-y-4 rounded-2xl border border-[#EFEFF2] bg-[#FAFAFB] p-5">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">

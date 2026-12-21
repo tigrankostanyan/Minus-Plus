@@ -1021,13 +1021,28 @@ export async function getAboutSettings(): Promise<AboutInfo | null> {
 }
 
 export async function updateAboutSettings(
-  payload: { title: string; description: string },
+  payload: { title: string; description: string; image?: File | null },
 ): Promise<AboutInfo> {
+  if (payload.image) {
+    const formData = new FormData()
+    formData.append('title', payload.title)
+    formData.append('description', payload.description)
+    formData.append('about_img', payload.image)
+    const res = await request<{ data: AboutInfo }>('/about-settings', {
+      method: 'PUT',
+      body: formData,
+    })
+    return res.data
+  }
   const res = await request<{ data: AboutInfo }>('/about-settings', {
     method: 'PUT',
-    body: payload,
+    body: { title: payload.title, description: payload.description },
   })
   return res.data
+}
+
+export async function deleteAboutImage(): Promise<void> {
+  await request('/about-settings/image', { method: 'DELETE' })
 }
 
 export async function getSiteSettings(): Promise<SiteSettingsData | null> {

@@ -15,7 +15,7 @@ function FilterChip({ label, onRemove, className }: FilterChipProps) {
     <button
       type="button"
       onClick={onRemove}
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${className}`}
+      className={`inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1 text-xs font-semibold transition-colors ${className}`}
     >
       <span>{label}</span>
       <X className="h-3 w-3 shrink-0" />
@@ -35,6 +35,7 @@ interface ShopControlsProps {
   filtersOpen?: boolean
   activeFilterCount?: number
   onToggleFilters?: () => void
+  onToggleDeals?: () => void
   onSortChange: (sort: SortOption) => void
   onRemoveCategory?: () => void
   onRemoveSubcategory?: () => void
@@ -58,6 +59,7 @@ export function ShopControls({
   filtersOpen = false,
   activeFilterCount = 0,
   onToggleFilters,
+  onToggleDeals,
   onSortChange,
   onRemoveCategory,
   onRemoveSubcategory,
@@ -68,94 +70,61 @@ export function ShopControls({
   onResetFilters,
   hasActiveFilters,
 }: ShopControlsProps) {
+  const hasExtraFilters = Boolean(
+    activeQuery || (activeTab && activeTab !== 'all') || activeMaxPrice !== undefined || activeTags.length > 0,
+  )
+
+  const dealsActive = activeTab === 'deals'
+
   return (
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ECECEC] bg-[#F8FAF9] px-2.5 py-3 sm:px-5 sm:py-3.5">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-[#253D4E] sm:text-sm">
-        <span>
-          Գտնվել է <strong className="text-[#0E9F5A]">{totalCount}</strong> ապրանք
-        </span>
-
-        {activeCategoryLabel && (
-          <FilterChip
-            label={activeCategoryLabel}
-            onRemove={onRemoveCategory}
-            className="bg-[#DEF9EC] text-[#0E9F5A] hover:bg-[#c8f3de]"
-          />
-        )}
-
-        {activeSubcategoryLabel && (
-          <FilterChip
-            label={activeSubcategoryLabel}
-            onRemove={onRemoveSubcategory}
-            className="border border-[#C4E8D5] bg-white text-[#0E9F5A] hover:bg-[#F3FBF7]"
-          />
-        )}
-
-        {activeTab && activeTab !== 'all' && (
-          <FilterChip
-            label={TAB_LABELS[activeTab] ?? activeTab}
-            onRemove={onRemoveTab}
-            className="border border-[#C4E8D5] bg-[#E8F8F0] text-[#0E9F5A] hover:bg-[#DEF9EC]"
-          />
-        )}
-
-        {activeQuery && (
-          <FilterChip
-            label={`«${activeQuery}»`}
-            onRemove={onRemoveQuery}
-            className="border border-[#ECECEC] bg-white text-[#253D4E] hover:border-gray-300"
-          />
-        )}
-
-        {activeMaxPrice !== undefined && (
-          <FilterChip
-            label={`Մինչև ${formatDram(activeMaxPrice)}`}
-            onRemove={onRemoveMaxPrice}
-            className="border border-[#C4E8D5] bg-white text-[#0E9F5A] hover:bg-[#F3FBF7]"
-          />
-        )}
-
-        {activeTags.map((tag) => (
-          <FilterChip
-            key={tag}
-            label={TAG_LABELS[tag] ?? tag}
-            onRemove={() => onRemoveTag?.(tag)}
-            className="border border-[#ECECEC] bg-white text-[#4B5862] hover:border-[#BCE3C9] hover:text-[#0E9F5A]"
-          />
-        ))}
-
-        {hasActiveFilters && (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        {onToggleDeals && (
           <button
             type="button"
-            onClick={onResetFilters}
-            className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-100"
+            aria-pressed={dealsActive}
+            onClick={onToggleDeals}
+            className={`inline-flex h-9 items-center gap-2 rounded-[8px] border px-3.5 text-xs font-bold transition-all ${
+              dealsActive
+                ? 'pm-btn-gradient border-transparent text-white'
+                : 'border-[#E5E7EB] bg-white text-[#1A2433] hover:border-[#D1D5DB]'
+            }`}
           >
-            <X className="h-3.5 w-3.5 shrink-0" />
-            Մաքրել ֆիլտրերը
+            <span>Զեղչեր</span>
+            <span
+              className={`h-2 w-2 rounded-full ${
+                dealsActive ? 'bg-white' : 'bg-[#E53935]'
+              }`}
+            />
           </button>
         )}
-      </div>
 
-      <div className="flex w-full items-center justify-between gap-2 lg:w-auto lg:justify-end">
+        <div className="flex items-center gap-1.5">
+          <CustomSelect
+            value={sort}
+            options={SORT_OPTIONS}
+            onChange={(val) => onSortChange(val as SortOption)}
+            ariaLabel={`Տեսակավորել՝ ${SORT_OPTIONS.find((o) => o.value === sort)?.label ?? ''}`}
+            variant="pill"
+            align="left"
+          />
+        </div>
+
         {onToggleFilters && (
           <button
             type="button"
             onClick={onToggleFilters}
             aria-expanded={filtersOpen}
-            className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition-all min-[360px]:gap-1.5 min-[360px]:px-2.5 min-[360px]:text-xs sm:px-3.5 lg:hidden ${
-              filtersOpen
-                ? 'border-[#1FD37F] bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] text-white shadow-xs'
-                : 'border-[#BCE3C9] bg-white text-[#253D4E] hover:border-[#1FD37F] hover:text-[#0E9F5A]'
+            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[8px] border px-3.5 text-xs font-semibold transition-all ${
+              filtersOpen || activeFilterCount > 0
+                ? 'border-[#10B468] bg-[#ECF9F2] text-[#10B468]'
+                : 'border-[#E5E7EB] bg-white text-[#1A2433] hover:border-[#D1D5DB]'
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-            <span>Ֆիլտրել</span>
+            <span>Բոլոր ֆիլտրերը</span>
             {activeFilterCount > 0 && (
-              <span
-                className={`flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-extrabold ${
-                  filtersOpen ? 'bg-white text-[#0E9F5A]' : 'bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] text-white'
-                }`}
-              >
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-gradient-to-br from-[#1FD37F] to-[#10B468] px-1 text-[10px] font-bold text-white">
                 {activeFilterCount}
               </span>
             )}
@@ -167,18 +136,53 @@ export function ShopControls({
           </button>
         )}
 
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-initial">
-          <ArrowUpDown className="hidden h-4 w-4 shrink-0 text-[#47525A] sm:block" />
-          <CustomSelect
-            value={sort}
-            options={SORT_OPTIONS}
-            onChange={(val) => onSortChange(val as SortOption)}
-            ariaLabel={`Տեսակավորել՝ ${SORT_OPTIONS.find((o) => o.value === sort)?.label ?? ''}`}
-            variant="pill"
-            align="right"
+        {activeTab && activeTab !== 'all' && activeTab !== 'deals' && (
+          <FilterChip
+            label={TAB_LABELS[activeTab] ?? activeTab}
+            onRemove={onRemoveTab}
+            className="border border-[#E5E7EB] bg-white text-[#1E2F3B] hover:border-[#D1D5DB]"
           />
-        </div>
+        )}
+
+        {activeQuery && (
+          <FilterChip
+            label={`«${activeQuery}»`}
+            onRemove={onRemoveQuery}
+            className="border border-[#E5E7EB] bg-white text-[#1E2F3B] hover:border-[#D1D5DB]"
+          />
+        )}
+
+        {activeMaxPrice !== undefined && (
+          <FilterChip
+            label={`Մինչև ${formatDram(activeMaxPrice)}`}
+            onRemove={onRemoveMaxPrice}
+            className="border border-[#E5E7EB] bg-white text-[#1E2F3B] hover:border-[#D1D5DB]"
+          />
+        )}
+
+        {activeTags.map((tag) => (
+          <FilterChip
+            key={tag}
+            label={TAG_LABELS[tag] ?? tag}
+            onRemove={() => onRemoveTag?.(tag)}
+            className="border border-[#E5E7EB] bg-white text-[#374151] hover:border-[#D1D5DB]"
+          />
+        ))}
+
+        {(hasExtraFilters || (hasActiveFilters && !activeCategoryLabel && !activeSubcategoryLabel)) && (
+          <button
+            type="button"
+            onClick={onResetFilters}
+            className="ml-1 inline-flex items-center gap-1 text-xs font-medium text-[#6B7280] underline-offset-2 transition-colors hover:text-[#1E2F3B] hover:underline"
+          >
+            Մաքրել
+          </button>
+        )}
       </div>
+
+      <span className="text-xs text-[#6B7280] sm:text-sm">
+        <strong className="font-bold text-[#1E2F3B] tabular-nums">{totalCount}</strong> ապրանք
+      </span>
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { RevealOnScroll } from '~/components/common/RevealOnScroll'
 import { InfoPageHeaderBar } from '~/components/info/InfoPageHeaderBar'
 import { extractPreloaderBrandName } from '~/components/layout/SitePreloader'
 import { useStoreConfig } from '~/context/StoreConfigContext'
+import { getAboutImageUrl } from '~/lib/media'
 import { fetchAboutSettings } from '~/services/productService'
 import { buildCanonicalUrl } from '~/utils/canonical'
 
@@ -57,6 +58,8 @@ function AboutPage() {
   ]
 
   const storyParagraphs = dbParagraphs.length > 0 ? dbParagraphs : defaultParagraphs
+  const heroTitle = about?.title?.trim() || ''
+  const heroImage = getAboutImageUrl(about) || HERO_PRODUCE_IMAGE
 
   const metrics = [
     {
@@ -105,7 +108,6 @@ function AboutPage() {
     <div className="container-pm py-5 sm:py-8 lg:py-10">
       <InfoPageHeaderBar active="about" />
 
-      {/* 1. Editorial Hero */}
       <section className="soft-reveal mt-8 sm:mt-10 lg:mt-12">
         <div className="max-w-4xl">
           <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-[#0E9F5A] uppercase">
@@ -113,14 +115,19 @@ function AboutPage() {
             <span>Մեր պատմությունը</span>
           </div>
 
-          <h1 className="mt-4 text-[30px] font-extrabold leading-[1.12] tracking-[-0.025em] text-[#17252D] sm:text-5xl lg:text-[54px]">
-            Թարմություն, որը հասնում է ձեր դռանը՝{' '}
-            <span className="text-[#1FD37F]">առանց ավելորդ</span> ժամանակ կորցնելու
+          <h1 className="mt-4 text-[26px] font-extrabold leading-[1.12] tracking-[-0.025em] text-[#17252D] min-[360px]:text-[30px] sm:text-5xl lg:text-[54px]">
+            {heroTitle ? (
+              heroTitle
+            ) : (
+              <>
+                Թարմություն, որը հասնում է ձեր դռանը՝{' '}
+                <span className="text-[#1FD37F]">առանց ավելորդ</span> ժամանակ կորցնելու
+              </>
+            )}
           </h1>
         </div>
 
         <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:mt-12 lg:grid-cols-12 lg:gap-12">
-          {/* Left story + CTA */}
           <div className="flex flex-col justify-between space-y-6 lg:col-span-5 lg:pt-2">
             <div className="space-y-4 text-[14.5px] leading-[1.75] text-[#4A5962] sm:text-[15.5px]">
               {storyParagraphs.map((paragraph, idx) => (
@@ -142,12 +149,11 @@ function AboutPage() {
             </div>
           </div>
 
-          {/* Right produce showcase image with floating status strip */}
           <div className="lg:col-span-7">
             <div className="relative overflow-hidden rounded-[26px] border border-[#E6ECE9] bg-[#F4F8F6] shadow-[0_24px_56px_-24px_rgba(20,45,35,0.22)]">
               <img
-                src={HERO_PRODUCE_IMAGE}
-                alt="Թարմ միրգ և բանջարեղեն"
+                src={heroImage}
+                alt={heroTitle || 'Թարմ միրգ և բանջարեղեն'}
                 width={1200}
                 height={760}
                 decoding="async"
@@ -185,7 +191,6 @@ function AboutPage() {
         </div>
       </section>
 
-      {/* 2. 3-Column Editorial Metrics Strip */}
       <RevealOnScroll
         as="section"
         aria-label="Մեր ցուցանիշները"
@@ -209,14 +214,12 @@ function AboutPage() {
         </div>
       </RevealOnScroll>
 
-      {/* 3. Sticky Philosophy / Why Choose Us Split */}
       <div id="how-we-work" className="mt-14 scroll-mt-24 sm:mt-20">
         <RevealOnScroll
           as="section"
           aria-labelledby="about-philosophy-heading"
         >
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
-          {/* Sticky left column */}
           <div className="lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
             <p className="text-[11px] font-bold tracking-[0.14em] text-[#0E9F5A] uppercase">
               Մեր փիլիսոփայությունը
@@ -255,7 +258,6 @@ function AboutPage() {
             </Link>
           </div>
 
-          {/* Numbered editorial list */}
           <div className="divide-y divide-[#E9EEEC] lg:col-span-7">
             {principles.map((item) => (
               <div
@@ -280,7 +282,6 @@ function AboutPage() {
         </RevealOnScroll>
       </div>
 
-      {/* 4. Warm Cream Editorial CTA Banner */}
       <RevealOnScroll
         as="section"
         aria-labelledby="about-cta-heading"

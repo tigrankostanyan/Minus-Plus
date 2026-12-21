@@ -12,11 +12,12 @@ const { Op } = DB.Sequelize;
 
 const getLoginAttempts = () => DB.models.LoginAttempt;
 
-// General limiter: 100 req/min per IP, from the shared 429 factory.
+// General limiter: 600 req/min per IP so 15-20 concurrent users on a shared NAT/Wi-Fi IP can browse smoothly.
 const generalLimiter = buildLimiter({
   windowMs: 60 * 1000,
-  max:      100,
+  max:      600,
   skip:     isInternalSsrRequest,
+  escalateAbuse: false,
   message:  'Too many requests. Please try again in a minute.',
 });
 

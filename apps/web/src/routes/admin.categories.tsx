@@ -334,7 +334,6 @@ function AdminCategoriesPage() {
     <AdminPageReveal loading={loading} label="Բեռնվում են կատեգորիաները...">
       <div className="space-y-5">
       <div className="rounded-[22px] border border-[#EEF2F6] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
-        {/* Top Breadcrumb bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] bg-[#F8FAFC]/60 px-6 py-3">
           <div className="flex flex-wrap items-center gap-2.5">
             {activeCategory && (
@@ -355,7 +354,6 @@ function AdminCategoriesPage() {
           </div>
         </div>
 
-        {/* Dynamic Header per drill-down level */}
         {!activeCategory ? (
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] px-6 py-4">
             <div className="flex items-center gap-2.5">
@@ -468,7 +466,6 @@ function AdminCategoriesPage() {
           </div>
         )}
 
-        {/* Toolbar for leaf product table views */}
         {showProductsToolbar && (
           <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#EFEFF2] bg-[#FAFAFB] px-6 py-3">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -533,7 +530,6 @@ function AdminCategoriesPage() {
           </div>
         )}
 
-        {/* Main Content Body */}
         {loading ? (
           <div className="flex min-h-[280px] items-center justify-center">
             <Loader2 className="h-7 w-7 animate-spin text-[#10B981]" />
@@ -597,7 +593,6 @@ function AdminCategoriesPage() {
                         </p>
                       </div>
 
-                      {/* Counts badge */}
                       <div className="mt-3 inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-[#F8FAFC] px-2.5 py-1.5 text-[11px] font-semibold text-[#334155]">
                         <Layers className="h-3.5 w-3.5 text-[#10B981]" />
                         <span>
@@ -605,7 +600,6 @@ function AdminCategoriesPage() {
                         </span>
                       </div>
 
-                      {/* Subcategory preview pills */}
                       <div className="mt-3 flex flex-wrap gap-1.5">
                         {subCount === 0 ? (
                           <span className="text-[11px] text-[#94A3B8]">

@@ -84,7 +84,6 @@ export function CategoryIcon({
             </linearGradient>
           </defs>
           <ellipse cx="18" cy="32.5" rx="11" ry="2.2" fill="#9C4221" fillOpacity="0.14" />
-          {/* Carrot behind right */}
           <path d="M25.5 7.5C27.5 6.8 29.8 7.5 30.2 9.4C28.2 10.2 26.2 9.6 25.5 7.5Z" fill="#35A853" />
           <path d="M26.5 9.8C28.4 9.7 30.5 10.8 30.5 12.6C28.4 12.9 26.8 11.7 26.5 9.8Z" fill="#52C46B" />
           <path
@@ -92,7 +91,6 @@ export function CategoryIcon({
             fill={`url(#${id('carrot')})`}
           />
           <path d="M22.2 16.5H26M22.6 20.5H25.7M23.1 24.5H25.1" stroke="#C74D0B" strokeWidth="1.1" strokeLinecap="round" strokeOpacity="0.45" />
-          {/* Apple front left */}
           <path d="M13.8 10.4C13.6 8.3 14.4 6.6 15.6 5.8" stroke="#6E4427" strokeWidth="1.8" strokeLinecap="round" />
           <path d="M14.7 9.4C16.2 6.4 19.8 5.6 21.5 7.6C19.6 9.8 16.8 10.5 14.7 9.4Z" fill={`url(#${id('leaf-g')})`} />
           <path
@@ -118,22 +116,18 @@ export function CategoryIcon({
             </linearGradient>
           </defs>
           <ellipse cx="18" cy="31.5" rx="11.5" ry="2.2" fill="#8C1D22" fillOpacity="0.16" />
-          {/* Thickness side */}
           <path
             d="M5.5 19.5C5.5 25.5 11.5 29.8 19.5 29.6C26.2 29.4 30.8 26.2 30.8 21.5V17.8H5.5V19.5Z"
             fill={`url(#${id('meat-side')})`}
           />
-          {/* Cream fat rim */}
           <path
             d="M6.2 16.4C6.8 10.6 12.6 7.5 18.8 8C24.8 8.5 30.8 12.2 30.6 17.8C30.4 22.8 25.2 26.2 18.6 26.2C11.4 26.2 5.6 22.2 6.2 16.4Z"
             fill="#FDECE8"
           />
-          {/* Inner steak */}
           <path
             d="M8.3 16.6C8.8 12.2 13.4 9.7 18.6 10.1C23.5 10.5 28.4 13.4 28.2 17.6C28 21.4 23.9 24.1 18.5 24.1C12.7 24.1 7.8 21 8.3 16.6Z"
             fill={`url(#${id('meat-top')})`}
           />
-          {/* Bone + marbling */}
           <ellipse cx="13.5" cy="15.8" rx="2.7" ry="2.1" transform="rotate(-14 13.5 15.8)" fill="#FFF5F2" />
           <ellipse cx="13.5" cy="15.8" rx="1.2" ry="0.9" transform="rotate(-14 13.5 15.8)" fill="#E3B8B2" />
           <path
@@ -161,17 +155,14 @@ export function CategoryIcon({
             </linearGradient>
           </defs>
           <ellipse cx="18" cy="30.5" rx="11.5" ry="2.2" fill="#A65E14" fillOpacity="0.16" />
-          {/* Outer tips */}
           <path
             d="M6.2 22.5C5.2 17.5 8.2 11.4 14.5 9.8C20.8 8.2 27.6 11.4 29.8 18.2C31.2 22.5 29.6 26.8 26.4 27.4C24.2 27.8 22.6 25.8 22 23.6C20.4 22.4 16 22.2 14.2 23.8C13.2 26 11.4 27.8 9.2 27.4C7 27 6.6 24.5 6.2 22.5Z"
             fill={`url(#${id('crois-main')})`}
           />
-          {/* Center plump fold */}
           <path
             d="M12.2 12.2C14.8 9.6 21.2 9.6 23.8 12.4C25.2 15.8 24.6 20.6 22.4 23.2C19.6 22.2 16.4 22.2 13.6 23.2C11.4 20.6 10.8 15.8 12.2 12.2Z"
             fill={`url(#${id('crois-mid')})`}
           />
-          {/* Ridge creases */}
           <path d="M12.4 12.4C11.2 15.8 11.4 19.8 13.4 23.2" stroke="#B46212" strokeWidth="1.2" strokeLinecap="round" strokeOpacity="0.55" />
           <path d="M23.6 12.4C24.8 15.8 24.6 19.8 22.6 23.2" stroke="#B46212" strokeWidth="1.2" strokeLinecap="round" strokeOpacity="0.55" />
           <path d="M15.2 13.2C16.8 12.2 19.4 12.2 21 13.2" stroke="#FFF4D1" strokeWidth="1.6" strokeLinecap="round" strokeOpacity="0.75" />
@@ -196,12 +187,10 @@ export function CategoryIcon({
             </linearGradient>
           </defs>
           <ellipse cx="18" cy="32" rx="11.5" ry="2" fill="#1D5C5C" fillOpacity="0.16" />
-          {/* Juice carton left */}
           <path d="M11.5 5.2L13.6 8.6" stroke="#F59E0B" strokeWidth="1.6" strokeLinecap="round" />
           <rect x="7.5" y="9" width="10.5" height="20.5" rx="2.2" fill={`url(#${id('juice')})`} />
           <rect x="9.3" y="13.8" width="6.9" height="6.8" rx="1.4" fill="#FFF7D6" />
           <circle cx="12.75" cy="17.2" r="2.1" fill="#F59E0B" />
-          {/* Coffee cup right */}
           <path d="M17.8 14.5H29.4L27.9 29.8C27.8 30.8 27 31.5 26 31.5H21.2C20.2 31.5 19.4 30.8 19.3 29.8L17.8 14.5Z" fill={`url(#${id('cup')})`} />
           <path d="M18.4 18.8H28.8L28.2 25.2H19L18.4 18.8Z" fill={`url(#${id('sleeve')})`} />
           <circle cx="23.6" cy="22" r="1.6" fill="#E9C79B" />
@@ -225,16 +214,12 @@ export function CategoryIcon({
           </defs>
           <ellipse cx="18" cy="32" rx="10" ry="2" fill="#9E213E" fillOpacity="0.16" />
           <g transform="rotate(-14 18 18)">
-            {/* Chocolate bar */}
             <rect x="10.5" y="4.8" width="15" height="25.5" rx="2.4" fill={`url(#${id('choc')})`} />
-            {/* Chocolate squares */}
             <rect x="12.2" y="6.6" width="5.1" height="4.4" rx="0.9" fill="#A66544" />
             <rect x="18.7" y="6.6" width="5.1" height="4.4" rx="0.9" fill="#A66544" />
             <rect x="12.2" y="12.2" width="5.1" height="4.4" rx="0.9" fill="#96583A" />
             <rect x="18.7" y="12.2" width="5.1" height="4.4" rx="0.9" fill="#96583A" />
-            {/* Gold foil edge */}
             <path d="M10.2 16.5L13.5 18.2L17.5 16.4L21.8 18.3L25.8 16.6V19.6H10.2V16.5Z" fill="#F9D56E" />
-            {/* Wrapper */}
             <path d="M10.2 18.4H25.8V28.6C25.8 29.8 24.8 30.8 23.6 30.8H12.4C11.2 30.8 10.2 29.8 10.2 28.6V18.4Z" fill={`url(#${id('wrap')})`} />
             <rect x="12.4" y="21.8" width="11.2" height="2" rx="1" fill="#FFFFFF" fillOpacity="0.45" />
           </g>
@@ -256,7 +241,6 @@ export function CategoryIcon({
             </linearGradient>
           </defs>
           <ellipse cx="18" cy="32.5" rx="10.5" ry="2" fill="#4A192C" fillOpacity="0.16" />
-          {/* Wine bottle */}
           <rect x="12.4" y="4.2" width="3.4" height="3.2" rx="0.8" fill="#C99449" />
           <path
             d="M12.4 7H15.8V11.2C15.8 12.2 18.6 13.6 18.6 16.5V29.5C18.6 30.9 17.5 32 16.1 32H12.1C10.7 32 9.6 30.9 9.6 29.5V16.5C9.6 13.6 12.4 12.2 12.4 11.2V7Z"
@@ -266,7 +250,6 @@ export function CategoryIcon({
           <rect x="11.6" y="20.2" width="5" height="1.2" rx="0.6" fill="#9E2A45" />
           <rect x="12.2" y="22.4" width="3.8" height="1" rx="0.5" fill="#C9A87C" />
           <path d="M11.4 16.8V28.5" stroke="#FFFFFF" strokeWidth="1" strokeLinecap="round" strokeOpacity="0.28" />
-          {/* Wine glass */}
           <path d="M21.2 13.5H28.8L28.2 18.8C28 21.2 26.7 22.8 25 22.8C23.3 22.8 22 21.2 21.8 18.8L21.2 13.5Z" fill="#F3E8F0" stroke="#D5BDD0" strokeWidth="0.9" />
           <path d="M21.9 17.5H28.1L27.9 19C27.7 20.9 26.5 22.2 25 22.2C23.5 22.2 22.3 20.9 22.1 19L21.9 17.5Z" fill={`url(#${id('wine-liq')})`} />
           <path d="M25 22.8V30.5M22.2 31H27.8" stroke="#B69CB0" strokeWidth="1.5" strokeLinecap="round" />
@@ -288,16 +271,12 @@ export function CategoryIcon({
             </linearGradient>
           </defs>
           <ellipse cx="18" cy="32.2" rx="10.5" ry="2.1" fill="#A86E18" fillOpacity="0.16" />
-          {/* Sack top ruffle */}
           <path d="M13 5.5C15 4.4 21 4.4 23 5.5L21.5 10.5H14.5L13 5.5Z" fill={`url(#${id('sack-top')})`} />
-          {/* Sack body */}
           <path
             d="M13.5 10.4H22.5C26 13.8 27.6 19 27.2 25.4C26.9 29.2 24.4 31.6 20.8 31.6H15.2C11.6 31.6 9.1 29.2 8.8 25.4C8.4 19 10 13.8 13.5 10.4Z"
             fill={`url(#${id('sack')})`}
           />
-          {/* Tie ribbon */}
           <rect x="13" y="9.5" width="10" height="2.4" rx="1.2" fill="#B56D1B" />
-          {/* Wheat emblem */}
           <path d="M18 15.8V26.4" stroke="#8C5312" strokeWidth="1.4" strokeLinecap="round" />
           <ellipse cx="15.8" cy="18.2" rx="1.4" ry="2.2" transform="rotate(-32 15.8 18.2)" fill="#FFF3C7" />
           <ellipse cx="20.2" cy="18.2" rx="1.4" ry="2.2" transform="rotate(32 20.2 18.2)" fill="#FFF3C7" />
@@ -321,17 +300,14 @@ export function CategoryIcon({
             </linearGradient>
           </defs>
           <ellipse cx="18" cy="31.8" rx="10.5" ry="2.2" fill="#1F6B2B" fillOpacity="0.16" />
-          {/* Outer ruffled leaves */}
           <path
             d="M18 6.5C23.5 6.5 29.2 10.6 29.6 17.2C30 23.8 25.4 29.8 18 30C10.6 29.8 6 23.8 6.4 17.2C6.8 10.6 12.5 6.5 18 6.5Z"
             fill={`url(#${id('cabbage-outer')})`}
           />
-          {/* Inner overlapping leaves */}
           <path
             d="M11 16.5C11.6 11.4 16.5 9.2 21.4 10.8C24.8 12 26.2 16 25.4 20.4C24.5 24.8 20.4 27 15.8 26.2C11.8 25.4 10.4 21 11 16.5Z"
             fill={`url(#${id('cabbage-inner')})`}
           />
-          {/* Crisp light leaf veins */}
           <path d="M18 28.5V14.5M18 22.5L13.6 18.8M18 19.2L22.2 15.8" stroke="#ECFFD9" strokeWidth="1.5" strokeLinecap="round" strokeOpacity="0.88" />
         </svg>
       )

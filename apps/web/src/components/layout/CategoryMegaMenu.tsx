@@ -35,10 +35,10 @@ export function CategoryMegaMenu({ categories }: { categories: Category[] }) {
         aria-expanded={menuOpen}
         aria-label="Բացել բաժինների մենյուն"
         onClick={() => setMenuOpen((prev) => !prev)}
-        className="group inline-flex flex-col items-center justify-center gap-1 rounded-md px-2 py-1 text-[#1A2433] transition-colors hover:text-[#0E9F5A]"
+        className="group inline-flex h-[42px] items-center justify-center gap-2 rounded-[10px] border border-white/35 bg-white/15 px-3.5 text-xs font-bold text-white backdrop-blur-xs transition-colors hover:border-white/60 hover:bg-white/25"
       >
-        <Menu className="h-6 w-6 stroke-[1.7] text-[#10B468] transition-transform duration-200 group-hover:scale-105" />
-        <span className="text-[11px] font-medium leading-none">Մենյու</span>
+        <Menu className="h-4.5 w-4.5 stroke-[2] text-white transition-transform duration-200 group-hover:scale-105" />
+        <span>Կատալոգ</span>
       </button>
 
       <div
@@ -51,7 +51,6 @@ export function CategoryMegaMenu({ categories }: { categories: Category[] }) {
           menuOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
         }`}
       >
-        {/* Smoothly fading backdrop */}
         <div
           onClick={closeMenu}
           className={`absolute inset-0 bg-black/35 transition-opacity duration-300 ease-out ${
@@ -59,7 +58,6 @@ export function CategoryMegaMenu({ categories }: { categories: Category[] }) {
           }`}
         />
 
-        {/* Smoothly sliding white left drawer */}
         <div
           data-lenis-prevent
           className={`pm-thin-scroll relative z-[101] flex h-full w-[300px] max-w-[88vw] flex-col overflow-y-auto bg-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
@@ -185,7 +183,6 @@ export function CategoryMegaMenu({ categories }: { categories: Category[] }) {
           </div>
         </div>
 
-        {/* Subcategories flyout panel with smooth fade/slide */}
         {activeCat && activeCat.subcategories.length > 0 && (
           <div
             data-lenis-prevent
@@ -234,7 +231,6 @@ export function CategoryMegaMenu({ categories }: { categories: Category[] }) {
           </div>
         )}
 
-        {/* Close X automatically positioned right beside the rightmost open panel */}
         <button
           type="button"
           aria-label="Փակել մենյուն"

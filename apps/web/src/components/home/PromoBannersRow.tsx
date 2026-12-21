@@ -13,35 +13,36 @@ export const PromoBannersRow = memo(function PromoBannersRow({ banners }: PromoB
   return (
     <section className="cv-auto-sm mt-8 grid grid-cols-1 gap-4 sm:mt-10 sm:gap-5 md:grid-cols-3">
       {banners.map((banner) => (
-        <div
+        <Link
           key={banner.id}
-          className="group relative flex flex-row items-center justify-between gap-3 overflow-hidden border border-[#EBEBEB] p-4 transition-colors hover:border-[#A8EDCC] sm:p-5 md:flex-col md:items-stretch md:justify-between 2xl:min-h-48 2xl:flex-row 2xl:items-center 2xl:p-6"
-          style={{ backgroundColor: banner.bgColor }}
+          to="/shop"
+          search={{ category: banner.category }}
+          className="group relative flex min-h-[168px] flex-col justify-between overflow-hidden rounded-[10px] border border-black/[0.06] bg-[#14201A] p-4 shadow-[0_8px_24px_-14px_rgba(16,24,20,0.4)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-[#1FD37F]/60 hover:shadow-[0_14px_30px_-14px_rgba(16,180,104,0.35)] min-[360px]:min-h-[175px] min-[360px]:p-5 sm:min-h-[196px] sm:p-6"
         >
-          <div className="relative z-10 flex min-w-0 flex-1 flex-col items-start">
-            <h2 className="text-sm font-semibold leading-snug text-[#1A2433] min-[360px]:text-[15px] sm:text-base">
-              {banner.title}
-            </h2>
-            <Link
-              to="/shop"
-              search={{ category: banner.category }}
-              className="btn-primary mt-3 w-fit whitespace-nowrap px-3.5 py-2 text-xs sm:mt-3.5"
-            >
-              <span>{banner.ctaLabel}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
           <img
             src={optimizeImageUrl(banner.image, IMAGE_WIDTHS.banner)}
             alt={banner.title}
-            width={320}
-            height={160}
+            width={640}
+            height={360}
             loading="lazy"
             decoding="async"
-            className="h-20 w-20 shrink-0 rounded-md object-cover transition-transform duration-300 group-hover:scale-105 min-[380px]:h-24 min-[380px]:w-24 sm:h-28 sm:w-28 md:mt-2 md:h-32 md:w-full 2xl:mt-0 2xl:h-28 2xl:w-28"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
           />
-        </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0C1712]/88 via-[#0C1712]/50 to-transparent"
+          />
+
+          <div className="relative z-10 flex max-w-[82%] flex-1 flex-col justify-between min-[360px]:max-w-[74%] sm:max-w-[68%]">
+            <h2 className="text-[15px] font-bold leading-snug text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)] sm:text-[17px]">
+              {banner.title}
+            </h2>
+            <span className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-[8px] bg-white/15 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-xs transition-colors duration-200 group-hover:bg-[#16C270]">
+              <span>{banner.ctaLabel}</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+            </span>
+          </div>
+        </Link>
       ))}
     </section>
   )

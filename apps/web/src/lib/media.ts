@@ -17,6 +17,7 @@ export type MediaTable =
   | 'deals'
   | 'promo_banners'
   | 'hero_slides'
+  | 'about'
 
 export function buildMediaUrl(
   table: MediaTable,
@@ -102,5 +103,15 @@ export function getSiteLogoUrl(
     return MEDIA_BASE ? `${MEDIA_BASE}${path}` : path
   }
   const externalUrl = siteSettings?.logo_url?.trim()
+  return externalUrl || null
+}
+
+export function getAboutImageUrl(
+  about?: { image_url?: string | null; files?: FileItem[] | null } | null,
+  size: 'large' = 'large',
+): string | null {
+  const fileUrl = buildMediaUrl('about', pickFile(about?.files, 'about_img'), size)
+  if (fileUrl) return fileUrl
+  const externalUrl = about?.image_url?.trim()
   return externalUrl || null
 }

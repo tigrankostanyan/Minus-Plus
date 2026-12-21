@@ -28,7 +28,7 @@ export function ProductSpecsTabs({ product }: ProductSpecsTabsProps) {
 
   return (
     <div className="mt-5">
-      <div className="flex items-center gap-6 overflow-x-auto border-b border-[#ECECEC]">
+      <div className="flex items-center gap-4 overflow-x-auto border-b border-[#ECECEC] sm:gap-6">
         {[
           { id: 'specs', label: 'Մանրամասներ' },
           { id: 'description', label: 'Նկարագրություն' },
@@ -58,14 +58,14 @@ export function ProductSpecsTabs({ product }: ProductSpecsTabsProps) {
             {specRows.map((row) => (
               <div
                 key={row.label}
-                className="flex items-baseline justify-between gap-2 py-2 text-xs sm:text-[13px]"
+                className="flex items-baseline justify-between gap-3 py-2 text-xs sm:text-[13px]"
               >
-                <span className="shrink-0 text-[#8A949E]">{row.label}</span>
+                <span className="min-w-0 text-[#8A949E] sm:shrink-0">{row.label}</span>
                 <span
                   aria-hidden="true"
                   className="hidden flex-1 border-b border-dotted border-[#E2E8F0] sm:block"
                 />
-                <span className="text-right font-medium text-[#1E2F3B]">{row.value}</span>
+                <span className="min-w-0 break-words text-right font-medium text-[#1E2F3B]">{row.value}</span>
               </div>
             ))}
           </div>

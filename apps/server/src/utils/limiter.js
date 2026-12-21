@@ -131,13 +131,14 @@ const contactLimiter = buildLimiter({
 });
 const orderLimiter = buildLimiter({
   windowMs: 60 * 60 * 1000,
-  max: 30,
+  max: 60,
   passOnStoreError: true,
+  escalateAbuse: false,
   message: "Too many order requests from this IP, please try again in an hour",
 });
 const csrfTokenLimiter = buildLimiter({
   windowMs: 60 * 1000,
-  max: isDev ? 200 : 120,
+  max: isDev ? 400 : 250,
   passOnStoreError: true,
   escalateAbuse: false,
   message: "Too many CSRF token requests. Please wait a moment.",

@@ -171,7 +171,6 @@ export function OrderItemsDrawer({
           visible ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-        {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-[#F1F5F9] px-5 py-4">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -198,7 +197,6 @@ export function OrderItemsDrawer({
           </button>
         </div>
 
-        {/* Customer quick strip */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-[#F1F5F9] bg-[#F8FAFC] px-5 py-2.5 text-xs text-[#475569]">
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
             <User className="h-3.5 w-3.5 text-[#10B981]" />
@@ -219,7 +217,6 @@ export function OrderItemsDrawer({
           </span>
         </div>
 
-        {/* Section title */}
         <div className="flex items-center justify-between border-b border-[#F1F5F9] px-5 py-2.5">
           <div className="inline-flex items-center gap-2 text-xs font-bold text-[#0F172A]">
             <ShoppingBag className="h-4 w-4 text-[#10B981]" />
@@ -230,7 +227,6 @@ export function OrderItemsDrawer({
           </span>
         </div>
 
-        {/* Scrollable items list */}
         <div className="flex-1 space-y-2.5 overflow-y-auto px-5 py-4">
           {items.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#E2E8F0] py-12 text-center">
@@ -293,7 +289,6 @@ export function OrderItemsDrawer({
           )}
         </div>
 
-        {/* Footer */}
         <div className="border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-4">
           <div className="mb-3 space-y-1 text-xs">
             <div className="flex justify-between text-[#64748B]">
@@ -340,7 +335,6 @@ export function OrderItemsDrawer({
         </div>
       </aside>
 
-      {/* Lightbox for zoomed product photo */}
       {zoomedItem && zoomedUrl && (
         <div
           className="fixed inset-0 z-[110] flex items-center justify-center bg-[#0F172A]/75 p-4 backdrop-blur-xs"

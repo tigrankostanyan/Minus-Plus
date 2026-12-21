@@ -81,7 +81,7 @@ export const DealsOfTheDaySection = memo(function DealsOfTheDaySection({
               key={deal.id}
               className="group flex w-[78%] min-w-[248px] max-w-[300px] shrink-0 snap-start flex-col sm:w-auto sm:min-w-0 sm:max-w-none"
             >
-              <div className="relative overflow-hidden rounded-[4px] border border-[#EBEBEB]">
+              <div className="relative overflow-hidden rounded-t-[10px] border border-[#EBEBEB]">
                 <img
                   src={optimizeImageUrl(deal.image, IMAGE_WIDTHS.card)}
                   alt={deal.name}
@@ -93,7 +93,7 @@ export const DealsOfTheDaySection = memo(function DealsOfTheDaySection({
                 />
               </div>
 
-              <div className="relative z-10 flex flex-1 flex-col justify-between border border-t-0 border-[#EBEBEB] bg-white p-3 transition-colors group-hover:border-[#A8EDCC] sm:p-3.5">
+              <div className="relative z-10 flex flex-1 flex-col justify-between rounded-b-[10px] border border-t-0 border-[#EBEBEB] bg-white p-3 transition-colors group-hover:border-[#A8EDCC] sm:p-3.5">
                 <div>
                   <Link
                     to="/product/$productId"

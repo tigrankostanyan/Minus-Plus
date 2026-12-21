@@ -538,13 +538,26 @@ export async function filterProductsPage(
   }
 
   const fetchFromServer = async (): Promise<PaginatedProductsResult> => {
-    const apiRes = await apiGetResult<{
+    let apiRes = await apiGetResult<{
       products?: Product[]
       total?: number
       page?: number
       limit?: number
       totalPages?: number
-    }>(`/products?${qs}`)
+    }>(`/products?${qs}`, signal)
+
+    if (!apiRes.ok && !apiRes.aborted && (apiRes.status === null || apiRes.status >= 500)) {
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      if (!signal?.aborted) {
+        apiRes = await apiGetResult<{
+          products?: Product[]
+          total?: number
+          page?: number
+          limit?: number
+          totalPages?: number
+        }>(`/products?${qs}`, signal)
+      }
+    }
 
     if (!apiRes.ok) {
       return {
@@ -642,6 +655,10 @@ export async function fetchContact(): Promise<StoreContact | null> {
         address: typeof raw.address === 'string' ? raw.address : '',
         phone: typeof raw.phone === 'string' ? raw.phone : '',
         companyName: typeof raw.companyName === 'string' ? raw.companyName : '',
+        map_iframe:
+          typeof raw.map_iframe === 'string' && raw.map_iframe.trim()
+            ? raw.map_iframe.trim()
+            : null,
         facebook: typeof raw.facebook === 'string' && raw.facebook.trim() ? raw.facebook.trim() : null,
         instagram: typeof raw.instagram === 'string' && raw.instagram.trim() ? raw.instagram.trim() : null,
         whatsapp: typeof raw.whatsapp === 'string' && raw.whatsapp.trim() ? raw.whatsapp.trim() : null,

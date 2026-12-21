@@ -223,3 +223,33 @@ export async function subscribeNewsletterApi(
     message: data?.message || 'Չհաջողվեց բաժանորդագրվել։ Խնդրում ենք կրկին փորձել։',
   }
 }
+
+export interface SendContactMessagePayload {
+  name: string
+  lastname?: string
+  email: string
+  phone: string
+  subject?: string
+  message: string
+}
+
+export async function sendContactMessageApi(
+  payload: SendContactMessagePayload,
+): Promise<SubscribeNewsletterApiResult | null> {
+  const result = await postWithCsrf<{ status?: string; message?: string }>(
+    '/contact/message',
+    payload,
+  )
+  if (!result) return null
+  const { status, data } = result
+  if (status >= 200 && status < 300) {
+    return {
+      ok: true,
+      message: 'Ձեր հաղորդագրությունը հաջողությամբ ուղարկվեց։ Մենք կապ կհաստատենք ձեզ հետ։',
+    }
+  }
+  return {
+    ok: false,
+    message: data?.message || 'Չհաջողվեց ուղարկել հաղորդագրությունը։ Խնդրում ենք ստուգել տվյալները։',
+  }
+}

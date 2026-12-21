@@ -28,7 +28,7 @@ export const CartSummaryCard = memo(function CartSummaryCard({
       : 100
 
   return (
-    <aside className="space-y-5 rounded-2xl border border-[#ECECEC] bg-white p-4 shadow-xs sm:p-6">
+    <aside className="space-y-5 rounded-[10px] border border-[#ECECEC] bg-white p-4 shadow-xs sm:p-6">
       <h2 className="widget-title">Պատվերի ամփոփում</h2>
 
       {freeThreshold > 0 && (
@@ -76,7 +76,7 @@ export const CartSummaryCard = memo(function CartSummaryCard({
         type="button"
         disabled={cartSubtotal <= 0}
         onClick={onCheckout}
-        className={`w-full rounded-2xl py-3.5 text-sm ${
+        className={`w-full rounded-[8px] py-3.5 text-sm ${
           cartSubtotal <= 0
             ? 'cursor-not-allowed border border-gray-200 bg-gray-100 font-semibold text-gray-400'
             : 'btn-primary'

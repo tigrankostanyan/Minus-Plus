@@ -7,7 +7,7 @@ import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
 import { normalizeSearchQuery } from '~/utils/searchValidation'
 import type { CategorySlug, SortOption } from '~/types/shop'
 
-const SHOP_PAGE_SIZE = 24
+const SHOP_PAGE_SIZE = 36
 
 export interface ShopSearchParams {
   category?: CategorySlug

@@ -138,8 +138,8 @@ export async function requestCurrentLocation(
     return { ok: false, error: 'Գործողությունը չեղարկվեց։' }
   }
 
-  try {
-    const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+  const getPos = (highAccuracy: boolean, timeoutMs: number) =>
+    new Promise<GeolocationPosition>((resolve, reject) => {
       if (signal?.aborted) {
         reject({ code: 0, aborted: true })
         return
@@ -157,12 +157,27 @@ export async function requestCurrentLocation(
           reject(err)
         },
         {
-          enableHighAccuracy: true,
-          timeout: 12000,
-          maximumAge: 60000,
+          enableHighAccuracy: highAccuracy,
+          timeout: timeoutMs,
+          maximumAge: highAccuracy ? 60000 : 300000,
         },
       )
     })
+
+  try {
+    let position: GeolocationPosition
+    try {
+      position = await getPos(true, 7000)
+    } catch (firstErr) {
+      const code = (firstErr as { code?: number; aborted?: boolean } | null)?.code
+      const aborted = (firstErr as { aborted?: boolean } | null)?.aborted
+      if (aborted || signal?.aborted || code === 1) {
+        throw firstErr
+      }
+      // Desktop/Mac devices without hardware GPS often fail or time out on highAccuracy=true;
+      // fall back to Wi-Fi/network positioning.
+      position = await getPos(false, 10000)
+    }
 
     const lat = Number(position.coords.latitude.toFixed(6))
     const lng = Number(position.coords.longitude.toFixed(6))

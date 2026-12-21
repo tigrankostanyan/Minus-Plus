@@ -31,14 +31,14 @@ export const WishlistItemRow = memo(function WishlistItemRow({
       onOpenChange={onSwipeOpenChange}
     >
       <div
-        className={`relative flex items-center gap-3 rounded-2xl border border-[#F0F2F1] bg-white p-3 ${
+        className={`relative flex items-center gap-2.5 rounded-[10px] border border-[#F0F2F1] bg-white p-2.5 min-[360px]:gap-3 min-[360px]:p-3 ${
           outOfStock ? 'opacity-80' : ''
         }`}
       >
         <Link
           to="/product/$productId"
           params={{ productId: product.id }}
-          className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-2xl border border-[#F0F2F1] bg-[#F7F9F8]"
+          className="h-16 w-16 shrink-0 overflow-hidden rounded-[8px] border border-[#F0F2F1] bg-[#F7F9F8] min-[360px]:h-[72px] min-[360px]:w-[72px]"
         >
           <img
             src={optimizeImageUrl(product.image, IMAGE_WIDTHS.thumb)}
@@ -74,7 +74,7 @@ export const WishlistItemRow = memo(function WishlistItemRow({
             </button>
           </div>
 
-          <div className="mt-2.5 flex items-center justify-between gap-2">
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-baseline gap-1.5">
               <span className="whitespace-nowrap text-sm font-extrabold text-[#1E2F3B]">
                 {formatDram(product.price)}

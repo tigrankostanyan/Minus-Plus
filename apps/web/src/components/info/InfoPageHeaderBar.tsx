@@ -21,11 +21,11 @@ export function InfoPageHeaderBar({ active }: InfoPageHeaderBarProps) {
         <span className="font-bold text-[#253D4E]">{currentLabel}</span>
       </nav>
 
-      <div className="inline-flex items-center gap-1 rounded-2xl border border-[#DCEEE4] bg-[#F5FAF7] p-1">
+      <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-[#DCEEE4] bg-[#F5FAF7] p-1">
         <Link
           to="/delivery"
           aria-current={active === 'delivery' ? 'page' : undefined}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+          className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition-all min-[360px]:px-3 min-[360px]:text-xs ${
             active === 'delivery'
               ? 'bg-white text-[#0E9F5A] shadow-xs'
               : 'text-[#4B5862] hover:text-[#0E9F5A]'
@@ -37,7 +37,7 @@ export function InfoPageHeaderBar({ active }: InfoPageHeaderBarProps) {
         <Link
           to="/about"
           aria-current={active === 'about' ? 'page' : undefined}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+          className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition-all min-[360px]:px-3 min-[360px]:text-xs ${
             active === 'about'
               ? 'bg-white text-[#0E9F5A] shadow-xs'
               : 'text-[#4B5862] hover:text-[#0E9F5A]'

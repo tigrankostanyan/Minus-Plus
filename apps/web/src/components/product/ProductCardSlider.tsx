@@ -6,7 +6,6 @@ import {
   type PointerEvent,
 } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { getProductCardSrcSet, IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
 
 interface ProductCardSliderProps {
@@ -174,12 +173,6 @@ export function ProductCardSlider({
     }
   }
 
-  const handleArrow = (e: MouseEvent, step: number) => {
-    e.preventDefault()
-    e.stopPropagation()
-    goTo(index + step)
-  }
-
   const renderedSlides = galleryActivated ? slides : slides.slice(0, 1)
 
   return (
@@ -193,7 +186,7 @@ export function ProductCardSlider({
       onPointerUp={(e) => finishDrag(e, false)}
       onPointerCancel={(e) => finishDrag(e, true)}
       onClickCapture={handleClickCapture}
-      className={`group/slider relative mb-2 aspect-square overflow-hidden rounded-xl bg-[#F7F9F8] select-none sm:mb-3 sm:aspect-[4/3] sm:rounded-2xl ${
+      className={`group/slider relative aspect-[3/4] overflow-hidden rounded-[10px] bg-[#F5F6F8] select-none ${
         hasMultiple
           ? isDragging
             ? 'cursor-grabbing touch-pan-y'
@@ -237,46 +230,27 @@ export function ProductCardSlider({
       </div>
 
       {hasMultiple && (
-        <>
-          <button
-            type="button"
-            aria-label="Նախորդ նկարը"
-            onClick={(e) => handleArrow(e, -1)}
-            className="absolute left-2 top-1/2 z-10 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#253D4E] shadow-sm opacity-0 transition-[opacity,background-color,color,transform] duration-300 ease-[cubic-bezier(0.25,0.8,0.25,1)] hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white focus-visible:opacity-100 group-hover/slider:opacity-100 sm:flex"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="Հաջորդ նկարը"
-            onClick={(e) => handleArrow(e, 1)}
-            className="absolute right-2 top-1/2 z-10 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#253D4E] shadow-sm opacity-0 transition-[opacity,background-color,color,transform] duration-300 ease-[cubic-bezier(0.25,0.8,0.25,1)] hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white focus-visible:opacity-100 group-hover/slider:opacity-100 sm:flex"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-
-          <div className="pointer-events-auto absolute bottom-1.5 left-1/2 z-10 flex -translate-x-1/2 items-center rounded-full bg-black/50 px-1">
-            {slides.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                aria-label={`Նկար ${i + 1}`}
-                onClick={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  goTo(i)
-                }}
-                className="flex h-6 min-w-6 items-center justify-center"
-              >
-                <span
-                  className={`h-1 rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.25,0.8,0.25,1)] sm:h-1.5 ${
-                    i === index ? 'w-3.5 bg-white sm:w-4' : 'w-1 bg-white/60 sm:w-1.5'
-                  }`}
-                />
-              </button>
-            ))}
-          </div>
-        </>
+        <div className="pointer-events-auto absolute bottom-1.5 left-1/2 z-10 flex -translate-x-1/2 items-center rounded-full bg-black/50 px-1">
+          {slides.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={`Նկար ${i + 1}`}
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                goTo(i)
+              }}
+              className="flex h-6 min-w-6 items-center justify-center"
+            >
+              <span
+                className={`h-1 rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.25,0.8,0.25,1)] sm:h-1.5 ${
+                  i === index ? 'w-3.5 bg-white sm:w-4' : 'w-1 bg-white/60 sm:w-1.5'
+                }`}
+              />
+            </button>
+          ))}
+        </div>
       )}
     </div>
   )

@@ -226,10 +226,10 @@ export function HeaderSearchBar({ categories }: { categories: Category[] }) {
     <form
       ref={searchContainerRef}
       onSubmit={handleSearch}
-      className={`relative order-3 flex w-full items-center rounded-full border bg-[#F5F6F8] py-1 pl-4 pr-1.5 transition-colors focus-within:bg-white sm:h-[42px] sm:py-0 sm:pl-5 sm:pr-2 lg:order-2 lg:max-w-[580px] lg:flex-1 xl:max-w-[660px] ${
+      className={`relative order-3 flex w-full items-center rounded-[10px] border bg-white py-1 pl-3 pr-1.5 shadow-xs transition-colors min-[380px]:pl-4 min-[576px]:order-2 min-[576px]:h-[42px] min-[576px]:flex-1 min-[576px]:py-0 sm:pl-5 sm:pr-2 ${
         error
-          ? 'border-rose-400 focus-within:border-rose-500 ring-2 ring-rose-500/15'
-          : 'border-[#DCE1E7] focus-within:border-[#10B468]'
+          ? 'border-rose-400 focus-within:border-rose-500 ring-2 ring-rose-500/20'
+          : 'border-white/90 focus-within:border-white focus-within:ring-2 focus-within:ring-white/35'
       } ${shaking ? 'search-shake' : ''}`}
     >
       <input
@@ -256,7 +256,7 @@ export function HeaderSearchBar({ categories }: { categories: Category[] }) {
         }}
         onKeyDown={handleInputKeyDown}
         placeholder="Ցանկանում եմ գնել..."
-        className="min-w-0 w-full bg-transparent px-2 py-1.5 text-base text-[#1A2433] placeholder:text-xs placeholder:text-[#8D9299] outline-none sm:px-3 sm:text-sm sm:placeholder:text-sm"
+        className="min-w-0 w-full bg-transparent px-1.5 py-1.5 text-base text-[#1A2433] placeholder:text-xs placeholder:text-[#8D9299] outline-none min-[380px]:px-2 sm:px-3 sm:text-sm sm:placeholder:text-sm"
       />
 
       {query && (
@@ -280,7 +280,7 @@ export function HeaderSearchBar({ categories }: { categories: Category[] }) {
       <button
         type="submit"
         aria-label="Որոնել"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#10B468] transition-colors hover:bg-[#E6FCF1] sm:h-9 sm:w-9"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[#10B468] transition-colors hover:bg-[#E6FCF1] sm:h-9 sm:w-9"
       >
         <Search className="h-[18px] w-[18px] shrink-0 stroke-[2.2]" />
       </button>

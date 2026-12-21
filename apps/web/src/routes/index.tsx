@@ -85,7 +85,6 @@ function HomePage() {
         />
       )}
 
-      {/* SAS-style asymmetric hero banner + 2 stacked right-side promo banners */}
       <div className="container-pm pb-6 pt-4 sm:pb-10 sm:pt-6">
         <div
           className={`grid grid-cols-1 gap-4 ${
@@ -110,7 +109,7 @@ function HomePage() {
                     key={banner.id}
                     to="/shop"
                     search={{ category: banner.category }}
-                    className="group relative block flex-1 overflow-hidden"
+                    className="group relative block flex-1 overflow-hidden rounded-[10px]"
                   >
                     <img
                       src={designedSrc}
@@ -129,7 +128,6 @@ function HomePage() {
           )}
         </div>
 
-        {/* Mobile category strip */}
         {categories.length > 0 && (
           <section aria-label="Բաժիններ" className="mt-5 lg:hidden">
             <div className="flex items-center justify-between gap-2">
@@ -170,14 +168,12 @@ function HomePage() {
         )}
       </div>
 
-      {/* SAS-style full-bleed #F3F3F3 Categories band */}
       <div className="hidden bg-[#F3F3F3] py-8 lg:block lg:py-10">
         <div className="container-pm">
           <ShopByCategoriesSection categories={categories} products={products} />
         </div>
       </div>
 
-      {/* Main content sections */}
       <div className="container-pm pb-6 pt-2 sm:pb-10">
         <PopularProductsSection products={products} />
         <DealsOfTheDaySection deals={deals} products={products} />

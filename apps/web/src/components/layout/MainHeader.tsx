@@ -14,27 +14,27 @@ export function MainHeader({ categories }: { categories: Category[] }) {
     <>
       <section
         aria-label="Ապրանքանիշ և առաքման հասցե"
-        className="sticky top-0 z-[45] border-b border-[#EBEBEB] bg-white/[0.98] py-2 shadow-[0_2px_8px_rgba(26,36,51,0.06)] min-[576px]:hidden"
+        className="sticky top-0 z-[45] bg-gradient-to-r from-[#22DA84] via-[#16C270] to-[#0EA65D] py-2 text-white shadow-[0_4px_14px_-4px_rgba(14,159,90,0.35)] min-[576px]:hidden"
       >
         <div className="container-pm flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <BrandLogo />
+            <BrandLogo onGradient />
           </div>
           <HeaderLocationButton variant="mobile" />
         </div>
       </section>
 
-      <header className="relative z-[42] bg-white min-[576px]:sticky min-[576px]:top-0 min-[576px]:z-40 min-[576px]:shadow-[0_4px_10px_rgba(26,36,51,0.07)]">
+      <header className="relative z-[42] bg-gradient-to-r from-[#22DA84] via-[#16C270] to-[#0EA65D] text-white min-[576px]:sticky min-[576px]:top-0 min-[576px]:z-40 min-[576px]:shadow-[0_6px_20px_-6px_rgba(14,159,90,0.38)]">
         <TopUtilityBar />
-        <div className="container-pm flex flex-wrap items-center justify-between gap-3 py-2.5 min-[576px]:h-[76px] min-[576px]:flex-nowrap min-[576px]:gap-5 min-[576px]:py-0 lg:gap-7">
-          <div className="hidden shrink-0 items-center gap-5 min-[576px]:flex lg:gap-7">
-            <BrandLogo />
+        <div className="container-pm flex flex-wrap items-center justify-between gap-3 py-2.5 min-[576px]:h-[74px] min-[576px]:flex-nowrap min-[576px]:gap-4 min-[576px]:py-0 lg:gap-5">
+          <div className="hidden shrink-0 items-center gap-3.5 min-[576px]:flex lg:gap-4">
+            <BrandLogo onGradient />
             <CategoryMegaMenu categories={categories} />
           </div>
 
           <HeaderSearchBar categories={categories} />
 
-          <div className="order-2 hidden shrink-0 items-center gap-5 min-[576px]:flex lg:order-3 lg:gap-7">
+          <div className="order-2 hidden shrink-0 items-center gap-4 min-[576px]:flex lg:order-3 lg:gap-6">
             <HeaderLocationButton variant="desktop" />
             <HeaderWishlistLink />
             <HeaderCartLink />

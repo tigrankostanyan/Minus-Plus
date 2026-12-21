@@ -62,10 +62,10 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
                 setActiveTab(tab.id)
                 setExpanded(false)
               }}
-              className={`rounded-[10px] px-5 py-2.5 text-[14px] font-medium transition-colors ${
+              className={`rounded-[8px] px-5 py-2.5 text-[14px] font-medium transition-colors ${
                 isActive
-                  ? 'bg-[#10B468] text-white'
-                  : 'bg-white text-[#1A2433] hover:text-[#0E9F5A]'
+                  ? 'pm-btn-gradient text-white'
+                  : 'bg-white text-[#1A2433] hover:text-[#10B468]'
               }`}
             >
               {tab.label}
@@ -75,14 +75,14 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
         <Link
           to="/shop"
           search={{ tab: 'popular' }}
-          className="rounded-[10px] bg-white px-5 py-2.5 text-[14px] font-medium text-[#1A2433] transition-colors hover:text-[#0E9F5A]"
+          className="rounded-[8px] bg-white px-5 py-2.5 text-[14px] font-medium text-[#1A2433] transition-colors hover:text-[#0E9F5A]"
         >
           Նորույթ
         </Link>
         <Link
           to="/shop"
           search={{ tab: 'deals' }}
-          className="rounded-[10px] bg-white px-5 py-2.5 text-[14px] font-medium text-[#1A2433] transition-colors hover:text-[#0E9F5A]"
+          className="rounded-[8px] bg-white px-5 py-2.5 text-[14px] font-medium text-[#1A2433] transition-colors hover:text-[#0E9F5A]"
         >
           Զեղչեր
         </Link>
@@ -94,7 +94,7 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
           <Link
             to="/shop"
             search={{ category: activeCategory.slug }}
-            className="group relative flex h-[98px] items-center justify-between gap-2 overflow-hidden rounded-[8px] bg-gradient-to-br from-[#1FD37F] via-[#10B468] to-[#0E9F5A] px-4 py-3 text-white transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(16,180,104,0.3)]"
+            className="group relative flex h-[98px] items-center justify-between gap-2 overflow-hidden rounded-[10px] bg-gradient-to-br from-[#1FD37F] via-[#10B468] to-[#0E9F5A] px-4 py-3 text-white transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(16,180,104,0.3)]"
           >
             <div className="relative z-10 flex h-full min-w-0 flex-1 flex-col justify-between py-0.5">
               <h3 className="line-clamp-2 text-[14px] font-bold leading-snug">
@@ -116,7 +116,7 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
                 key={sub.slug}
                 to="/shop"
                 search={{ category: activeCategory.slug, subcategory: sub.slug }}
-                className="group flex h-[98px] items-center justify-between gap-2 overflow-hidden rounded-[8px] bg-white px-4 py-2.5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(26,36,51,0.08)]"
+                className="group flex h-[98px] items-center justify-between gap-2 overflow-hidden rounded-[10px] bg-white px-4 py-2.5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(26,36,51,0.08)]"
               >
                 <div className="flex h-full min-w-0 flex-1 flex-col justify-between py-1">
                   <h3 className="line-clamp-2 text-[14px] font-bold leading-snug text-[#1A2433] transition-colors group-hover:text-[#0E9F5A]">
@@ -168,7 +168,7 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
           <Link
             to="/shop"
             search={{ tab: 'deals' }}
-            className="group relative flex h-[98px] items-center justify-between gap-2 overflow-hidden rounded-[8px] bg-gradient-to-br from-[#1FD37F] via-[#10B468] to-[#0E9F5A] px-4 py-3 text-white transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(16,180,104,0.3)]"
+            className="group relative flex h-[98px] items-center justify-between gap-2 overflow-hidden rounded-[10px] bg-gradient-to-br from-[#1FD37F] via-[#10B468] to-[#0E9F5A] px-4 py-3 text-white transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(16,180,104,0.3)]"
           >
             <div className="relative z-10 flex h-full min-w-0 flex-1 flex-col justify-between py-0.5">
               <h3 className="line-clamp-2 text-[14px] font-bold leading-snug">
@@ -189,7 +189,7 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
                 key={cat.slug}
                 to="/shop"
                 search={{ category: cat.slug }}
-                className="group flex h-[98px] items-center justify-between gap-2 overflow-hidden rounded-[8px] bg-white px-4 py-2.5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(26,36,51,0.08)]"
+                className="group flex h-[98px] items-center justify-between gap-2 overflow-hidden rounded-[10px] bg-white px-4 py-2.5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(26,36,51,0.08)]"
               >
                 <div className="flex h-full min-w-0 flex-1 flex-col justify-between py-1">
                   <h3 className="line-clamp-2 text-[14px] font-bold leading-snug text-[#1A2433] transition-colors group-hover:text-[#0E9F5A]">
@@ -235,13 +235,12 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
         </div>
       )}
 
-      {/* Centered white "Ցուցադրել բոլորը ⌄" button matching SAS */}
       {hasMore && (
         <div className="mt-6 flex justify-center">
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="inline-flex items-center gap-2 rounded-[10px] bg-white px-7 py-2.5 text-[14px] font-medium text-[#1A2433] transition-colors hover:text-[#0E9F5A] hover:shadow-sm"
+            className="inline-flex items-center gap-2 rounded-[8px] bg-white px-7 py-2.5 text-[14px] font-medium text-[#1A2433] transition-colors hover:text-[#0E9F5A] hover:shadow-sm"
           >
             <span>{expanded ? 'Փակել' : 'Ցուցադրել բոլորը'}</span>
             {expanded ? (

@@ -495,7 +495,7 @@ export function ProductZoomModal({
               type="button"
               onClick={() => handleDesktopZoomStep(-1)}
               aria-label="Փոքրացնել"
-              className="rounded-xl bg-white/15 p-2 transition-colors hover:bg-white/25"
+              className="rounded-[8px] bg-white/15 p-2 transition-colors hover:bg-white/25"
             >
               <ZoomOut className="h-4 w-4" />
             </button>
@@ -506,7 +506,7 @@ export function ProductZoomModal({
               type="button"
               onClick={() => handleDesktopZoomStep(1)}
               aria-label="Մեծացնել"
-              className="rounded-xl bg-white/15 p-2 transition-colors hover:bg-white/25"
+              className="rounded-[8px] bg-white/15 p-2 transition-colors hover:bg-white/25"
             >
               <ZoomIn className="h-4 w-4" />
             </button>
@@ -516,7 +516,7 @@ export function ProductZoomModal({
             type="button"
             onClick={onClose}
             aria-label="Փակել"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-rose-500/80 sm:ml-2 sm:h-9 sm:w-9 sm:rounded-xl"
+            className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-white/15 text-white transition-colors hover:bg-rose-500/80 sm:ml-2"
           >
             <X className="h-5 w-5 sm:h-4 sm:w-4" />
           </button>
@@ -548,7 +548,7 @@ export function ProductZoomModal({
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
-        className="relative aspect-square w-[min(100%,64dvh)] select-none touch-none overflow-hidden rounded-2xl sm:aspect-[4/3] sm:w-[min(100%,93dvh,880px)] sm:rounded-3xl"
+        className="relative aspect-square w-[min(100%,64dvh)] select-none touch-none overflow-hidden rounded-[10px] sm:aspect-[4/3] sm:w-[min(100%,93dvh,880px)]"
       >
         <div
           className="flex h-full w-full will-change-transform"
@@ -566,7 +566,7 @@ export function ProductZoomModal({
             return (
               <div
                 key={`${src}-zoom-${i}`}
-                className="relative flex h-full w-full shrink-0 items-center justify-center overflow-hidden rounded-2xl sm:rounded-3xl"
+                className="relative flex h-full w-full shrink-0 items-center justify-center overflow-hidden rounded-[10px]"
               >
                 <img
                   ref={isActive ? imgRef : undefined}
@@ -587,7 +587,7 @@ export function ProductZoomModal({
                       cycleDesktopZoom()
                     }
                   }}
-                  className={`max-h-full max-w-full h-auto w-auto select-none rounded-2xl object-contain shadow-2xl will-change-transform sm:rounded-3xl ${
+                  className={`max-h-full max-w-full h-auto w-auto select-none rounded-[10px] object-contain shadow-2xl will-change-transform ${
                     isZoomInteracting ? '' : 'transition-transform duration-200 ease-out'
                   } ${scale > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
                   style={

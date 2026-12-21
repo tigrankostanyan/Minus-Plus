@@ -41,21 +41,21 @@ export const ServiceHighlights = memo(function ServiceHighlights() {
   return (
     <section
       aria-label="Մեր առավելությունները"
-      className="cv-auto-sm mt-10 border-t border-[#EBEBEB] bg-white py-8 sm:mt-14 sm:py-10"
+      className="cv-auto-sm mt-14 border-t border-[#E2F2E9] bg-gradient-to-b from-[#F4FBF7] via-[#EEF9F3] to-[#F6F8F9] py-10 sm:mt-20 sm:py-12"
     >
-      <div className="container-pm grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="container-pm grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
         {highlights.map((item) => {
           const Icon = item.icon
           return (
             <div
               key={item.title}
-              className="flex flex-col items-center px-3 text-center"
+              className="group flex flex-col items-center rounded-[10px] border border-[#E4EFE9] bg-white px-5 py-6 text-center shadow-[0_6px_18px_-12px_rgba(26,36,51,0.12)] transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[#1FD37F]/60 hover:shadow-[0_12px_24px_-12px_rgba(16,180,104,0.22)]"
             >
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[#10B468]/40 text-[#10B468] sm:h-14 sm:w-14">
-                <Icon className="h-5 w-5 stroke-[1.5] sm:h-6 sm:w-6" />
+              <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#22DA84] to-[#10B468] text-white shadow-[0_6px_14px_-4px_rgba(16,180,104,0.35)] sm:h-13 sm:w-13">
+                <Icon className="h-5 w-5 stroke-[1.9] sm:h-6 sm:w-6" />
               </div>
-              <h2 className="text-[13.5px] font-semibold text-[#1A2433]">{item.title}</h2>
-              <p className="mt-1 max-w-[240px] text-xs leading-relaxed text-[#8D9299]">{item.desc}</p>
+              <h2 className="text-[14px] font-bold text-[#1A2433]">{item.title}</h2>
+              <p className="mt-1.5 max-w-[240px] text-xs leading-relaxed text-[#6B7280]">{item.desc}</p>
             </div>
           )
         })}

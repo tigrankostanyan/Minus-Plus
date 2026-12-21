@@ -1,0 +1,50 @@
+import { memo, useEffect, useState } from 'react'
+import { ArrowUp } from 'lucide-react'
+import { scrollPageToTop } from '~/lib/smoothScroll'
+
+export const ScrollToTopButton = memo(function ScrollToTopButton() {
+  const [visible, setVisible] = useState(false)
+  const [nearBottom, setNearBottom] = useState(false)
+
+  useEffect(() => {
+    let rafId = 0
+    const update = () => {
+      rafId = 0
+      const y = window.scrollY
+      setVisible(y > 400)
+      const docHeight = document.documentElement.scrollHeight
+      setNearBottom(y + window.innerHeight >= docHeight - 76)
+    }
+    const onScroll = () => {
+      if (rafId) return
+      rafId = window.requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [])
+
+  return (
+    <button
+      type="button"
+      onClick={() => scrollPageToTop()}
+      aria-label="Վերադառնալ վերև"
+      aria-hidden={!visible}
+      tabIndex={visible ? 0 : -1}
+      className={`pm-btn-gradient fixed bottom-[calc(82px+env(safe-area-inset-bottom))] left-3 z-40 flex h-11 w-11 items-center justify-center rounded-full text-white shadow-[0_8px_20px_-4px_rgba(16,180,104,0.45)] active:scale-95 min-[576px]:left-4 ${
+        nearBottom ? 'min-[576px]:bottom-[76px]' : 'min-[576px]:bottom-5'
+      } ${
+        visible
+          ? 'pointer-events-auto translate-y-0 opacity-100'
+          : 'pointer-events-none translate-y-3 opacity-0'
+      }`}
+    >
+      <ArrowUp className="h-5 w-5 stroke-[2.2]" />
+    </button>
+  )
+})

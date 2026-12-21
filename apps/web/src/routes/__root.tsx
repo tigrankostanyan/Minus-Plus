@@ -11,6 +11,7 @@ import { Footer } from '~/components/layout/Footer'
 import { MainHeader } from '~/components/layout/MainHeader'
 import { MobileBottomNav } from '~/components/layout/MobileBottomNav'
 import { OfflineGuard, useNetworkStatus } from '~/components/layout/OfflineGuard'
+import { ScrollToTopButton } from '~/components/layout/ScrollToTopButton'
 import { ServiceHighlights } from '~/components/layout/ServiceHighlights'
 import { SitePreloader } from '~/components/layout/SitePreloader'
 import { ToastNotification } from '~/components/layout/ToastNotification'
@@ -56,6 +57,10 @@ export const Route = createRootRoute({
     links: [
       { rel: 'icon', type: 'image/png', href: '/favicon.png' },
       { rel: 'apple-touch-icon', href: '/favicon.png' },
+      {
+        rel: 'stylesheet',
+        href: 'https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&display=swap',
+      },
       { rel: 'stylesheet', href: appCss },
     ],
   }),
@@ -211,6 +216,7 @@ function AppShell() {
         <MobileBottomNav />
         <InfoModalHost />
       </div>
+      <ScrollToTopButton />
       <ToastNotification />
       <OfflineGuard isOnline={isOnline} onRetry={checkConnection} />
     </>

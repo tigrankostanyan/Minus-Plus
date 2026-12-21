@@ -166,9 +166,9 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
             aria-label={`Նկար ${i + 1}`}
             aria-current={i === activeIndex ? 'true' : undefined}
             onClick={() => goTo(i)}
-            className={`aspect-square w-[68px] shrink-0 overflow-hidden rounded-xl border bg-white p-1 transition-all ${
+            className={`aspect-square w-[68px] shrink-0 overflow-hidden rounded-[8px] border bg-white p-1 transition-all ${
               i === activeIndex
-                ? 'border-[#1FD37F] ring-2 ring-[#1FD37F]/20 shadow-xs'
+                ? 'border-[#0E9F5A] ring-2 ring-[#0E9F5A]/20 shadow-xs'
                 : 'border-[#ECECEC] opacity-75 hover:border-[#BCE3C9] hover:opacity-100'
             }`}
           >
@@ -195,7 +195,7 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
           imgRef.current.style.transformOrigin = `${x}% ${y}%`
         }}
         onMouseLeave={() => setHoverZoom(false)}
-        className="group relative aspect-[5/4] flex-1 overflow-hidden rounded-3xl border border-[#F0F2F1] bg-white select-none md:aspect-square"
+        className="group relative aspect-[5/4] flex-1 overflow-hidden rounded-[10px] border border-[#F0F2F1] bg-white select-none md:aspect-square"
       >
         <MobileGalleryTopBar />
 
@@ -210,10 +210,10 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
             type="button"
             onClick={() => setHoverZoom((prev) => !prev)}
             aria-label="Խոշորացնել տեղում"
-            className={`hidden h-9 w-9 items-center justify-center rounded-xl border shadow-xs transition-colors md:flex ${
+            className={`hidden h-9 w-9 items-center justify-center rounded-[8px] border shadow-xs transition-colors md:flex ${
               hoverZoom
-                ? 'border-[#1FD37F] bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] text-white'
-                : 'border-[#ECECEC] bg-white/90 text-[#253D4E] hover:border-[#1FD37F] hover:text-[#0E9F5A]'
+                ? 'pm-btn-gradient border-transparent text-white'
+                : 'border-[#ECECEC] bg-white/90 text-[#253D4E] hover:border-[#10B468] hover:text-[#10B468]'
             }`}
           >
             <ZoomIn className="h-4 w-4" />
@@ -222,7 +222,7 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
             type="button"
             onClick={openModal}
             aria-label="Մեծացնել նկարը"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/[0.05] bg-white/90 text-[#253D4E] shadow-xs backdrop-blur-sm transition-colors hover:border-[#1FD37F] hover:text-[#0E9F5A] md:h-auto md:w-auto md:gap-1.5 md:rounded-xl md:border-[#ECECEC] md:px-3 md:py-2 md:text-xs md:font-bold"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-black/[0.05] bg-white/90 text-[#253D4E] shadow-xs backdrop-blur-sm transition-colors hover:border-[#0E9F5A] hover:text-[#0E9F5A] md:h-auto md:w-auto md:gap-1.5 md:border-[#ECECEC] md:px-3 md:py-2 md:text-xs md:font-bold"
           >
             <Maximize2 className="h-4 w-4 md:h-3.5 md:w-3.5" />
             <span className="hidden md:inline">Մեծացնել</span>
