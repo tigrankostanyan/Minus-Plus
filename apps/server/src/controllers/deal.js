@@ -6,7 +6,9 @@ const Files = require("./File");
 const { runInTransaction } = require("../utils/transaction");
 const { throwIfUploadFailed } = require("../utils/upload");
 const { serializeFiles } = require("../utils/fileDto");
+const { filterCompatiblePackOptions } = require("../utils/packPrice");
 const { canUseAdminPrivilege } = require("./auth");
+const { resolveRegularPrice } = require("../utils/pricing");
 const {
   DEALS_ALL_KEY,
   DEALS_TTL,
@@ -30,14 +32,26 @@ async function invalidateDealCaches() {
 
 function serializeDeal(row) {
   const plain = row.get ? row.get({ plain: true }) : row;
+  // The linked product is the source of truth for price: a deal can only lower it,
+  // so stale deal snapshots (e.g. 592 vs live 590) never diverge from the product page/cart.
+  let dealPrice = Math.round(Number(plain.price));
+  let dealOldPrice = Math.round(Number(plain.oldPrice));
+  if (plain.product && plain.product.price !== undefined) {
+    const regular = resolveRegularPrice(plain.product);
+    if (Number.isFinite(regular.price) && (!Number.isFinite(dealPrice) || regular.price < dealPrice)) {
+      dealPrice = regular.price;
+    }
+    if (regular.oldPrice !== null && regular.oldPrice > dealPrice) dealOldPrice = regular.oldPrice;
+    else if (!(dealOldPrice > dealPrice)) dealOldPrice = dealPrice;
+  }
   return {
     id: plain.code,
     dbId: plain.id,
     productId: plain.product?.sku || String(plain.productId),
     name: plain.name,
     producer: plain.producer,
-    price: Number(plain.price),
-    oldPrice: Number(plain.oldPrice),
+    price: dealPrice,
+    oldPrice: dealOldPrice,
     image: plain.image || "",
     files: serializeFiles(plain.files),
     endsAtOffsetHours: Number(plain.endsAtOffsetHours || 24),
@@ -46,7 +60,7 @@ function serializeDeal(row) {
     stock: plain.product ? Number(plain.product.stock ?? 0) : undefined,
     unit: plain.product?.unit || undefined,
     packOptions: Array.isArray(plain.product?.packOptions)
-      ? plain.product.packOptions
+      ? filterCompatiblePackOptions(plain.product?.unit, plain.product?.packOptions)
       : undefined,
   };
 }
@@ -98,7 +112,7 @@ exports.getDeals = catchAsync(async (req, res) => {
             {
               model: Product,
               as: "product",
-              attributes: ["id", "sku", "slug", "stock", "unit", "packOptions"],
+              attributes: ["id", "sku", "slug", "stock", "unit", "packOptions", "price", "oldPrice", "discountEndsAt"],
             },
             { association: "files" },
           ],
@@ -128,7 +142,7 @@ exports.getDeals = catchAsync(async (req, res) => {
       {
         model: Product,
         as: "product",
-        attributes: ["id", "sku", "slug", "stock", "unit", "packOptions"],
+        attributes: ["id", "sku", "slug", "stock", "unit", "packOptions", "price", "oldPrice", "discountEndsAt"],
       },
       { association: "files" },
     ],
@@ -216,7 +230,7 @@ exports.createDeal = catchAsync(async (req, res) => {
       {
         model: Product,
         as: "product",
-        attributes: ["id", "sku", "slug", "stock", "unit", "packOptions"],
+        attributes: ["id", "sku", "slug", "stock", "unit", "packOptions", "price", "oldPrice", "discountEndsAt"],
       },
       { association: "files" },
     ],
@@ -312,7 +326,7 @@ exports.updateDeal = catchAsync(async (req, res) => {
       {
         model: Product,
         as: "product",
-        attributes: ["id", "sku", "slug", "stock", "unit", "packOptions"],
+        attributes: ["id", "sku", "slug", "stock", "unit", "packOptions", "price", "oldPrice", "discountEndsAt"],
       },
       { association: "files" },
     ],

@@ -1,23 +1,20 @@
 'use strict';
-// IP auto-block: tracks abusive behaviour per IP and blocks repeat offenders.
-// Abuse signals (rate-limit hits, bot UA hits, malicious payloads) increment a
-// counter; crossing the threshold writes a block key with a cooldown TTL.
+// IP auto-block
 const redis = require('../utils/redisClient');
 const { logSecurityEvent, EVENT } = require('../utils/securityLogger');
 const { isPrivateIP } = require('../security/trustProxy');
 
 // Thresholds: how much abuse is tolerated before an IP is blocked.
 const ABUSE_WINDOW_SECONDS = 10 * 60; // rolling window for counting strikes
-const ABUSE_THRESHOLD = 25; // strikes within the window that trigger a block
-const BLOCK_SECONDS = 30 * 60; // how long a blocked IP stays blocked
+const ABUSE_THRESHOLD = 25;
+const BLOCK_SECONDS = 30 * 60;
 const ABUSE_KEY_PREFIX = 'ipabuse:';
 const BLOCK_KEY_PREFIX = 'ipblock:';
 
 const abuseKey = (ip) => `${ABUSE_KEY_PREFIX}${ip}`;
 const blockKey = (ip) => `${BLOCK_KEY_PREFIX}${ip}`;
 
-// Private/loopback addresses are never blocked: they are the proxy itself or
-// local development traffic, and blocking them would take the server down.
+// Private
 function isBlockable(ip) {
   return Boolean(ip) && !isPrivateIP(ip);
 }
