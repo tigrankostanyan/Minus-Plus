@@ -1,6 +1,13 @@
 const trustProxy = () => {
   if (process.env.NODE_ENV === "production") {
-    return ["loopback", "linklocal", "uniquelocal"];
+    // nginx runs on the same host; do not trust private-network peers, or an
+    // attacker on that network could spoof X-Forwarded-For. Override with
+    // TRUST_PROXY_EXTRA (comma-separated CIDRs) only if the proxy is remote.
+    const extra = String(process.env.TRUST_PROXY_EXTRA || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return ["loopback", ...extra];
   }
   return ["loopback"];
 };

@@ -4,9 +4,11 @@ const dbCon = require("../utils/db");
 const { normalizeReorderIds } = require("../utils/reorder");
 const { runInTransaction } = require("../utils/transaction");
 const { serializeFiles } = require("../utils/fileDto");
+const { throwIfUploadFailed } = require("../utils/upload");
+const Files = require("../controllers/File");
 const repo = require("../repositories/categoryRepository");
 const DB = require("../models");
-const { Subcategory } = DB.models;
+const { Subcategory, File } = DB.models;
 const {
   CATEGORIES_ALL_KEY,
   CATEGORIES_LOOKUP_KEY,
@@ -129,11 +131,7 @@ function serializeCategory(cat, counts = null) {
       parentId: null,
       slug: plain.slug,
       name: plain.name,
-      shortName: plain.shortName,
       itemCount: counts.categoryCounts.get(plain.id) || 0,
-      bgClass: plain.bgClass,
-      iconName: plain.iconName,
-      accentColor: plain.accentColor,
       isActive: plain.isActive,
       sortControl: plain.sortControl,
       files: serializeFiles(plain.files),
@@ -159,11 +157,7 @@ function serializeCategory(cat, counts = null) {
     parentId: null,
     slug: plain.slug,
     name: plain.name,
-    shortName: plain.shortName,
     itemCount: activeProducts.length,
-    bgClass: plain.bgClass,
-    iconName: plain.iconName,
-    accentColor: plain.accentColor,
     isActive: plain.isActive,
     sortControl: plain.sortControl,
     files: serializeFiles(plain.files),
@@ -222,14 +216,42 @@ async function getByIdOrSlug(idOrSlug, { includeInactive = false } = {}) {
   return serializeCategory(row);
 }
 
-async function create(body) {
+function parseBoolField(val) {
+  if (typeof val === "boolean") return val;
+  if (val === "true" || val === "1") return true;
+  if (val === "false" || val === "0") return false;
+  return undefined;
+}
+
+function parseSubcategoriesField(raw) {
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return undefined;
+    try {
+      const parsed = JSON.parse(trimmed);
+      return Array.isArray(parsed) ? parsed : undefined;
+    } catch {
+      throw new AppError("Ենթակատեգորիաների տվյալների սխալ ձևաչափ", 400);
+    }
+  }
+  return undefined;
+}
+
+async function create(body, files = null) {
   const slug = typeof body?.slug === "string" ? body.slug.trim() : "";
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   if (!slug || !name) {
     throw new AppError("Կատեգորիայի slug-ը և անվանումը պարտադիր են", 400);
   }
+  if (!files?.category_img) {
+    throw new AppError("Կատեգորիայի նկարը պարտադիր է", 400);
+  }
   const existing = await repo.findBySlug(slug);
   if (existing) throw new AppError("Այս slug-ով կատեգորիա արդեն կա", 409);
+
+  const parsedSubcategories = parseSubcategoriesField(body?.subcategories);
+  const parsedIsActive = parseBoolField(body?.isActive);
 
   const created = await runInTransaction(async (t) => {
     const maxSort = await repo.findMaxSortControl();
@@ -237,11 +259,7 @@ async function create(body) {
       {
         slug,
         name,
-        shortName: String(body.shortName || name).trim(),
-        bgClass: String(body.bgClass || "bg-emerald-50").trim(),
-        iconName: String(body.iconName || "Package").trim(),
-        accentColor: String(body.accentColor || "#3BB77E").trim(),
-        isActive: body.isActive !== undefined ? Boolean(body.isActive) : true,
+        isActive: parsedIsActive !== undefined ? parsedIsActive : true,
         sortControl:
           body.sortControl !== undefined &&
           body.sortControl !== null &&
@@ -253,9 +271,9 @@ async function create(body) {
       t,
     );
 
-    if (Array.isArray(body.subcategories) && body.subcategories.length > 0) {
-      for (let idx = 0; idx < body.subcategories.length; idx++) {
-        const sub = body.subcategories[idx];
+    if (Array.isArray(parsedSubcategories) && parsedSubcategories.length > 0) {
+      for (let idx = 0; idx < parsedSubcategories.length; idx++) {
+        const sub = parsedSubcategories[idx];
         if (!sub?.slug || !sub?.name) continue;
         const createdSub = await Subcategory.create(
           {
@@ -284,33 +302,54 @@ async function create(body) {
       }
     }
 
+    if (files?.category_img) {
+      await cat.reload({ include: [{ association: "files" }], transaction: t });
+      const img = await new Files(cat, files.category_img, { transaction: t }).replace("category_img");
+      throwIfUploadFailed(img, "Նկար վերբեռնելու սխալ");
+      await cat.createFile({ ...img.table, row_id: cat.id }, { transaction: t });
+    }
+
     await t.commit();
     return cat;
   });
 
   await invalidateCategoryAndProductCaches();
-  return getByIdOrSlug(created.id);
+  return getByIdOrSlug(created.id, { includeInactive: true });
 }
 
-async function update(id, body) {
+async function update(id, body, files = null) {
   const cat = await repo.findById(id);
   if (!cat) throw new AppError("Կատեգորիան չի գտնվել", 404);
 
+  const parsedSubcategories = parseSubcategoriesField(body?.subcategories);
+  const parsedIsActive = parseBoolField(body?.isActive);
+  const shouldClearImage = !files?.category_img && parseBoolField(body?.clearImage) === true;
+
   await runInTransaction(async (t) => {
     const payload = {};
-    for (const field of ["slug", "name", "shortName", "bgClass", "iconName", "accentColor"]) {
+    for (const field of ["slug", "name"]) {
       if (typeof body?.[field] === "string" && body[field].trim()) {
         payload[field] = body[field].trim();
       }
     }
-    if (typeof body?.isActive === "boolean") payload.isActive = body.isActive;
-    if (body?.sortControl !== undefined && Number.isInteger(Number(body.sortControl))) {
+    if (parsedIsActive !== undefined) payload.isActive = parsedIsActive;
+    if (body?.sortControl !== undefined && body?.sortControl !== "" && Number.isInteger(Number(body.sortControl))) {
       payload.sortControl = Number(body.sortControl);
     }
 
     await repo.update(cat, payload, t);
 
-    if (Array.isArray(body?.subcategories)) {
+    if (shouldClearImage) {
+      throw new AppError("Կատեգորիայի նկարը պարտադիր է", 400);
+    }
+
+    if (files?.category_img) {
+      const img = await new Files(cat, files.category_img, { transaction: t }).replace("category_img");
+      throwIfUploadFailed(img, "Նկար վերբեռնելու սխալ");
+      await cat.createFile({ ...img.table, row_id: cat.id }, { transaction: t });
+    }
+
+    if (Array.isArray(parsedSubcategories)) {
       const keptSlugs = new Set();
       const upsertSub = async (sub, parentId, sortOrder) => {
         if (!sub?.slug || !sub?.name) return null;
@@ -349,8 +388,8 @@ async function update(id, body) {
         return record;
       };
 
-      for (let i = 0; i < body.subcategories.length; i++) {
-        const sub = body.subcategories[i];
+      for (let i = 0; i < parsedSubcategories.length; i++) {
+        const sub = parsedSubcategories[i];
         const parentRecord = await upsertSub(sub, null, i + 1);
         if (parentRecord && Array.isArray(sub.subcategories)) {
           for (let j = 0; j < sub.subcategories.length; j++) {
@@ -385,7 +424,7 @@ async function update(id, body) {
   });
 
   await invalidateCategoryAndProductCaches();
-  return getByIdOrSlug(cat.id);
+  return getByIdOrSlug(cat.id, { includeInactive: true });
 }
 
 async function remove(id) {

@@ -27,7 +27,7 @@ exports.getCategory = catchAsync(async (req, res) => {
 });
 
 exports.createCategory = catchAsync(async (req, res) => {
-  const category = await categoryService.create(req.body);
+  const category = await categoryService.create(req.body, req.files);
   res.status(201).json({
     status: "success",
     category,
@@ -35,7 +35,7 @@ exports.createCategory = catchAsync(async (req, res) => {
 });
 
 exports.updateCategory = catchAsync(async (req, res) => {
-  const category = await categoryService.update(req.params.id, req.body);
+  const category = await categoryService.update(req.params.id, req.body, req.files);
   res.status(200).json({
     status: "success",
     category,

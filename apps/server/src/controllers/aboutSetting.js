@@ -56,6 +56,19 @@ exports.updateAboutSettings = catchAsync(async (req, res) => {
     if (typeof req.body?.description === "string") {
       payload.description = req.body.description.trim();
     }
+    if (req.body?.content !== undefined) {
+      if (req.body.content === null) {
+        payload.content = null;
+      } else if (typeof req.body.content === "string") {
+        try {
+          payload.content = JSON.parse(req.body.content);
+        } catch {
+          throw new AppError("Մեր մասին բովանդակության սխալ ձևաչափ", 400);
+        }
+      } else if (typeof req.body.content === "object") {
+        payload.content = req.body.content;
+      }
+    }
 
     if (req.files?.about_img) {
       const image = await new Files(about, req.files.about_img, { transaction: t }).replace(

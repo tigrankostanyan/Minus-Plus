@@ -68,7 +68,7 @@ export function HeaderSearchBar({ categories }: { categories: Category[] }) {
   )
 
   const quickQueries = useMemo(
-    () => categories.slice(0, 6).map((c) => c.shortName || c.name),
+    () => categories.slice(0, 6).map((c) => c.name),
     [categories],
   )
 

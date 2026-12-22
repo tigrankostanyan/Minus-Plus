@@ -126,7 +126,7 @@ function AdminCustomersPage() {
   return (
     <AdminPageReveal loading={loading} label="Բեռնվում են հաճախորդները...">
       <div className="space-y-5">
-      <div className="rounded-[22px] border border-[#EEF2F6] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+      <div className="rounded-xl border border-[#E5E7EB] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] px-6 pt-4">
           <div className="flex items-center gap-5">
             <button
@@ -134,8 +134,8 @@ function AdminCustomersPage() {
               onClick={() => setTab('buyers')}
               className={`border-b-2 pb-3.5 text-xs font-semibold transition-colors ${
                 tab === 'buyers'
-                  ? 'border-[#10B981] font-bold text-[#0F172A]'
-                  : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+                  ? 'border-[#10B468] font-bold text-[#1A2433]'
+                  : 'border-transparent text-[#64748B] hover:text-[#1A2433]'
               }`}
             >
               Գնորդներ ({customersTotal})
@@ -145,8 +145,8 @@ function AdminCustomersPage() {
               onClick={() => setTab('subscribers')}
               className={`border-b-2 pb-3.5 text-xs font-semibold transition-colors ${
                 tab === 'subscribers'
-                  ? 'border-[#10B981] font-bold text-[#0F172A]'
-                  : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+                  ? 'border-[#10B468] font-bold text-[#1A2433]'
+                  : 'border-transparent text-[#64748B] hover:text-[#1A2433]'
               }`}
             >
               Բաժանորդներ ({subscribersTotal})
@@ -171,10 +171,10 @@ function AdminCustomersPage() {
                     })
                   }
                   placeholder="Անուն, հեռախոս, տարածք..."
-                  className={`w-52 rounded-xl border bg-[#F8FAFC] py-2 pr-3 pl-8 text-xs text-[#1E293B] outline-none focus:bg-white sm:w-64 ${
+                  className={`w-52 rounded-lg border bg-[#F8FAFC] py-2 pr-3 pl-8 text-xs text-[#1E293B] outline-none focus:bg-white sm:w-64 ${
                     searchError
                       ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/15'
-                      : 'border-[#E2E8F0] focus:border-[#10B981]'
+                      : 'border-[#E2E8F0] focus:border-[#10B468]'
                   }`}
                 />
                 <SearchValidationAlert
@@ -188,11 +188,11 @@ function AdminCustomersPage() {
 
         {tab === 'buyers' && loading ? (
           <div className="flex min-h-[260px] items-center justify-center">
-            <Loader2 className="h-7 w-7 animate-spin text-[#10B981]" />
+            <Loader2 className="h-7 w-7 animate-spin text-[#10B468]" />
           </div>
         ) : tab === 'subscribers' && subsLoading ? (
           <div className="flex min-h-[260px] items-center justify-center">
-            <Loader2 className="h-7 w-7 animate-spin text-[#10B981]" />
+            <Loader2 className="h-7 w-7 animate-spin text-[#10B468]" />
           </div>
         ) : tab === 'buyers' ? (
           customers.length === 0 ? (
@@ -216,28 +216,28 @@ function AdminCustomersPage() {
                 <tbody className="divide-y divide-[#F3F4F6]">
                   {pagedCustomers.map((c) => (
                     <tr key={c.phone} className="hover:bg-[#FAFAFB]">
-                      <td className="px-5 py-3.5 font-semibold text-[#1F2937]">
+                      <td className="px-5 py-3.5 font-semibold text-[#1A2433]">
                         {c.customerName}
                       </td>
                       <td className="px-3 py-3.5">
                         <a
                           href={`tel:${c.phone.replace(/[^\d+]/g, '')}`}
-                          className="inline-flex items-center gap-1 font-medium text-[#249360] hover:underline"
+                          className="inline-flex items-center gap-1 font-medium text-[#0E9F5A] hover:underline"
                         >
                           <Phone className="h-3 w-3" />
                           <span>{c.phone}</span>
                         </a>
                       </td>
                       <td className="px-3 py-3.5 text-[#4B5563]">
-                        <p className="font-medium text-[#1F2937]">{c.deliveryDistrict}</p>
+                        <p className="font-medium text-[#1A2433]">{c.deliveryDistrict}</p>
                         <p className="max-w-[220px] truncate text-[11px] text-[#6B7280]">
                           {c.address}
                         </p>
                       </td>
-                      <td className="px-3 py-3.5 font-bold text-[#1F2937]">
+                      <td className="px-3 py-3.5 font-bold text-[#1A2433]">
                         {c.ordersCount}
                       </td>
-                      <td className="px-3 py-3.5 font-extrabold text-[#1F2937] whitespace-nowrap">
+                      <td className="px-3 py-3.5 font-extrabold text-[#1A2433] whitespace-nowrap">
                         {formatDram(c.totalSpent)}
                       </td>
                       <td className="px-3 py-3.5 text-[#6B7280]">
@@ -299,8 +299,8 @@ function AdminCustomersPage() {
                 {pagedSubscribers.map((s) => (
                   <tr key={s.id} className="hover:bg-[#FAFAFB]">
                     <td className="px-5 py-3.5">
-                      <span className="inline-flex items-center gap-2 font-semibold text-[#1F2937]">
-                        <Mail className="h-3.5 w-3.5 text-[#3BB77E]" />
+                      <span className="inline-flex items-center gap-2 font-semibold text-[#1A2433]">
+                        <Mail className="h-3.5 w-3.5 text-[#10B468]" />
                         {s.email}
                       </span>
                     </td>

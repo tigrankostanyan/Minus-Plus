@@ -27,6 +27,13 @@ const sanitizeXss = (value) => {
     textFilter: (text) => text,
   });
 };
+const sanitizeRichTextXss = (value) => {
+  if (typeof value !== "string") return value;
+  return sanitizeHtml(value, {
+    allowedTags: ["p", "br", "b", "strong", "i", "em", "u", "ul", "ol", "li", "div"],
+    allowedAttributes: {},
+  });
+};
 const SKIP_XSS_KEYS = new Set([
   "password",
   "passwordCurrent",
@@ -71,10 +78,16 @@ const sanitizeMediaUrl = (value) => {
 };
 
 const xssMiddleware = (req, res, next) => {
+  const isProductRoute =
+    typeof req.path === "string" && req.path.startsWith("/api/v1/products");
   const sanitize = (obj, parentKey = "", depth = 0) => {
     if (!obj || typeof obj !== "object" || depth >= MAX_DEPTH) return obj;
     Object.keys(obj).forEach((key) => {
       if (SKIP_XSS_KEYS.has(key)) return;
+      if (isProductRoute && depth === 0 && key === "description" && typeof obj[key] === "string") {
+        obj[key] = sanitizeRichTextXss(obj[key]);
+        return;
+      }
       if (URL_XSS_KEYS.has(key) && typeof obj[key] === "string") {
         obj[key] = sanitizeMediaUrl(obj[key]);
         return;

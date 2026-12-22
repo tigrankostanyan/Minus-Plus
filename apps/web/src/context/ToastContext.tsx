@@ -51,7 +51,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const pushToast = useCallback(
     (payload: Omit<ToastItem, 'id'>) => {
-      playCartChime(payload.sound ?? payload.type)
+      playCartChime(
+        payload.sound ?? (payload.type === 'delete' ? 'remove' : payload.type),
+      )
       const id = nextIdRef.current
       nextIdRef.current += 1
 
@@ -73,10 +75,43 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 
   const showToast = useCallback(
-    (message: string, title = 'Պատրաստ է', type?: ToastItem['type']) => {
-      const resolvedType: ToastItem['type'] =
-        type ?? (title === 'Սխալ' ? 'error' : 'success')
-      pushToast({ title, subtitle: message, type: resolvedType })
+    (message: string, title?: string, type?: ToastItem['type']) => {
+      const isError = type === 'error' || title === 'Սխալ'
+      let resolvedType: ToastItem['type'] = type ?? (isError ? 'error' : 'success')
+      let resolvedSound: ToastItem['sound'] = resolvedType === 'delete' ? 'remove' : resolvedType
+      let resolvedTitle = title
+
+      if (!isError && (resolvedType === 'success' || resolvedType === 'update' || resolvedType === 'delete')) {
+        const lower = `${title ?? ''} ${message}`.toLowerCase()
+        if (resolvedType === 'delete' || /(ջնջվ|հեռացվ|դադարեցվ|մաքրվ)/.test(lower)) {
+          resolvedType = 'delete'
+          resolvedSound = 'remove'
+          resolvedTitle = title ?? 'Հաջողությամբ ջնջվեց'
+        } else if (
+          resolvedType === 'update' ||
+          /(թարմացվ|պահպանվ|փոխվ|անջատվ|ակտիվացվ|միացվ)/.test(lower)
+        ) {
+          resolvedType = 'update'
+          resolvedSound = 'update'
+          resolvedTitle = title ?? 'Հաջողությամբ թարմացվեց'
+        } else {
+          resolvedType = 'success'
+          resolvedSound = 'success'
+          resolvedTitle = title ?? 'Պատրաստ է'
+        }
+      } else {
+        resolvedTitle = title ?? (isError ? 'Սխալ' : 'Պատրաստ է')
+      }
+
+      const cleanSubtitle =
+        message.trim() === resolvedTitle.trim() ? '' : message
+
+      pushToast({
+        title: resolvedTitle,
+        subtitle: cleanSubtitle,
+        type: resolvedType,
+        sound: resolvedSound,
+      })
     },
     [pushToast],
   )

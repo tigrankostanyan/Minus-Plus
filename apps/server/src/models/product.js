@@ -38,6 +38,10 @@ module.exports = (con, DataTypes) => {
         type: DataTypes.INTEGER,
         allowNull: true,
       },
+      discountEndsAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
       unit: {
         type: DataTypes.STRING(100),
         allowNull: false,

@@ -27,6 +27,7 @@ function serializeSlide(row) {
     badge: plain.badge,
     bgColor: plain.bgColor,
     image: uploadedUrl || plain.image || "",
+    category: plain.category || "",
     files: serializeFiles(plain.files),
     isActive: Boolean(plain.isActive),
   };
@@ -74,20 +75,25 @@ exports.getHeroSlides = catchAsync(async (req, res) => {
 });
 
 exports.createHeroSlide = catchAsync(async (req, res) => {
-  const { code, title, subtitle, badge, bgColor, image } = req.body || {};
-  if (!code || !title || !subtitle) {
-    throw new AppError("Պարտադիր դաշտերը բացակայում են", 400);
+  const { code, title, subtitle, badge, bgColor, image, category } = req.body || {};
+  if (!image && !req.files?.hero_slide_img) {
+    throw new AppError("Սլայդի նկարը պարտադիր է", 400);
   }
+  const generatedCode =
+    code && String(code).trim()
+      ? String(code).trim()
+      : `slide-${Date.now().toString(36)}-${Math.floor(100 + Math.random() * 900)}`;
   const slide = await runInTransaction(async (t) => {
     const maxSort = await HeroSlide.max("sortControl");
     const created = await HeroSlide.create(
       {
-        code: String(code).trim(),
-        title: String(title).trim(),
-        subtitle: String(subtitle).trim(),
+        code: generatedCode,
+        title: title ? String(title).trim() : "",
+        subtitle: subtitle ? String(subtitle).trim() : "",
         badge: String(badge || "").trim(),
         bgColor: String(bgColor || "#EAE4DC").trim(),
         image: image ? String(image).trim() : null,
+        category: category ? String(category).trim() : "",
         isActive: parseBool(req.body?.isActive) ?? true,
         sortControl: Number.isFinite(maxSort) ? maxSort + 1 : 1,
       },
@@ -116,7 +122,7 @@ exports.updateHeroSlide = catchAsync(async (req, res) => {
     if (!slide) throw new AppError("Սլայդը չի գտնվել", 404);
 
     const payload = {};
-    for (const key of ["code", "title", "subtitle", "badge", "bgColor", "image"]) {
+    for (const key of ["code", "title", "subtitle", "badge", "bgColor", "image", "category"]) {
       if (typeof req.body?.[key] === "string") payload[key] = req.body[key].trim();
     }
     if (req.body?.image === null) payload.image = "";

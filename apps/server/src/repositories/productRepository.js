@@ -1,6 +1,6 @@
 const DB = require("../models");
 const { batchReorder } = require("../utils/batchReorder");
-const { Product, Category, Subcategory } = DB.models;
+const { Product, Category, Subcategory, Deal } = DB.models;
 
 const CARD_PRODUCT_ATTRIBUTES = [
   "id",
@@ -11,6 +11,7 @@ const CARD_PRODUCT_ATTRIBUTES = [
   "subcategoryId",
   "price",
   "oldPrice",
+  "discountEndsAt",
   "unit",
   "producer",
   "stock",
@@ -25,13 +26,14 @@ const CARD_PRODUCT_ATTRIBUTES = [
   "isTopSelling",
   "isTrending",
   "isActive",
+  "updatedAt",
 ];
 
 const slimProductIncludes = [
   {
     model: Category,
     as: "category",
-    attributes: ["id", "slug", "name", "shortName"],
+    attributes: ["id", "slug", "name"],
   },
   {
     model: Subcategory,
@@ -49,7 +51,7 @@ const productIncludes = [
   {
     model: Category,
     as: "category",
-    attributes: ["id", "slug", "name", "shortName"],
+    attributes: ["id", "slug", "name"],
   },
   {
     model: Subcategory,
@@ -58,6 +60,12 @@ const productIncludes = [
   },
   {
     association: "files",
+  },
+  {
+    model: Deal,
+    as: "deals",
+    separate: true,
+    attributes: ["id", "isActive", "endsAtOffsetHours", "endsAt"],
   },
 ];
 

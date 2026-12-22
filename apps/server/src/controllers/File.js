@@ -54,21 +54,22 @@ module.exports = class File {
     return this._result();
   }
   async replace(name_used) {
-    if (!this.data.model.files) {
+    if (!this.data?.model?.files) {
       this.message.files = `In "${this.table.table_name}" model "files" are not included.`;
       return this._result();
     }
-    const oldFile = this.data.model.files.find((f) => f.name_used == name_used);
+    const modelFiles = this.data.model.files;
+    const tx = this.data.options?.transaction;
+    const oldFile = modelFiles.find((f) => f.name_used == name_used);
     // Validate and save the new file first so an invalid upload never destroys the existing asset.
     const added = await this.add(name_used, { excludeFileId: oldFile?.id ?? null });
     if (added.status !== "success") {
       return added;
     }
     if (oldFile) {
-      const tx = this.data.options?.transaction;
       await oldFile.destroy(tx ? { transaction: tx } : undefined);
-      const index = this.data.model.files.indexOf(oldFile);
-      if (index !== -1) this.data.model.files.splice(index, 1);
+      const index = modelFiles.indexOf(oldFile);
+      if (index !== -1) modelFiles.splice(index, 1);
     }
     return added;
   }
@@ -283,6 +284,7 @@ module.exports = class File {
             types: ["jpeg", "png", "gif", "webp"],
             dimensions: {
               large: [800, 800],
+              small: [320, 320],
             },
           },
         ],
@@ -338,6 +340,7 @@ module.exports = class File {
             types: ["jpeg", "png", "gif", "webp"],
             dimensions: {
               large: [800, 800],
+              small: [320, 320],
             },
           },
         ],

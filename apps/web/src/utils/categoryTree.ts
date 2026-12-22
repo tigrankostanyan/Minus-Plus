@@ -6,7 +6,6 @@ export interface CategoryTreeNode {
   parentId: number | null
   slug: string
   name: string
-  shortName: string
   itemCount: number
   isActive: boolean
   children: CategoryTreeNode[]
@@ -23,7 +22,6 @@ function mapSubcategoryNode(
     parentId: sub.parentId ?? fallbackParentId,
     slug: sub.slug,
     name: sub.name,
-    shortName: sub.name,
     itemCount: sub.itemCount,
     isActive: true,
     children: (sub.subcategories ?? []).map((child, cIdx) =>
@@ -38,7 +36,6 @@ export function buildCategoryTree(categories: AdminCategory[]): CategoryTreeNode
     parentId: cat.parentId ?? null,
     slug: cat.slug,
     name: cat.name,
-    shortName: cat.shortName,
     itemCount: cat.itemCount,
     isActive: cat.isActive,
     children: (cat.subcategories ?? []).map((sub, idx) => ({

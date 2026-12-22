@@ -1,84 +1,18 @@
 import { normalizeOrderStatus } from '~/constants/orders'
+import {
+  API_BASE,
+  createTimeoutSignal,
+  ensureCsrfToken,
+  fetchCsrfToken,
+} from '~/lib/httpClient'
 import type {
   CheckoutPaymentMethod,
   OrderLocation,
   OrderStatus,
 } from '~/types/shop'
 
-const API_BASE = '/api/v1'
-const CSRF_COOKIE_NAME = '_csrf'
-// Server CSRF TTL is 60 min; proactively refresh if older than 50 min to avoid 403s
-const CSRF_FRESH_WINDOW_MS = 50 * 60 * 1000
-
-function isFreshCsrfToken(token: string | null): token is string {
-  if (!token) return false
-  const parts = token.split('.')
-  if (parts.length !== 3) return false
-  const issuedAt = Number.parseInt(parts[1], 36)
-  if (!Number.isFinite(issuedAt)) return false
-  const ageMs = Date.now() - issuedAt
-  return ageMs >= -60_000 && ageMs < CSRF_FRESH_WINDOW_MS
-}
-
-function createTimeoutSignal(timeoutMs: number): {
-  signal: AbortSignal
-  cleanup: () => void
-} {
-  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-    return {
-      signal: AbortSignal.timeout(timeoutMs),
-      cleanup: () => {},
-    }
-  }
-  const controller = new AbortController()
-  const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs)
-  return {
-    signal: controller.signal,
-    cleanup: () => globalThis.clearTimeout(timer),
-  }
-}
-
-function readCsrfCookie(): string | null {
-  if (typeof document === 'undefined') return null
-  const prefix = `${CSRF_COOKIE_NAME}=`
-  for (const part of document.cookie.split(';')) {
-    const trimmed = part.trim()
-    if (trimmed.startsWith(prefix)) {
-      return decodeURIComponent(trimmed.slice(prefix.length))
-    }
-  }
-  return null
-}
-
-let inFlightCsrfPromise: Promise<string | null> | null = null
-
-async function fetchCsrfToken(): Promise<string | null> {
-  if (inFlightCsrfPromise) return inFlightCsrfPromise
-  inFlightCsrfPromise = (async () => {
-    const { signal, cleanup } = createTimeoutSignal(6000)
-    try {
-      const res = await fetch(`${API_BASE}/user/csrf-token`, {
-        method: 'GET',
-        credentials: 'include',
-        signal,
-      })
-      if (!res.ok) return null
-      const data = (await res.json()) as { csrfToken?: string }
-      return data.csrfToken || readCsrfCookie()
-    } catch {
-      return null
-    } finally {
-      cleanup()
-      inFlightCsrfPromise = null
-    }
-  })()
-  return inFlightCsrfPromise
-}
-
 export async function getCsrfToken(): Promise<string | null> {
-  const existing = readCsrfCookie()
-  if (isFreshCsrfToken(existing)) return existing
-  return fetchCsrfToken()
+  return ensureCsrfToken(6000)
 }
 
 export async function postWithCsrf<T>(

@@ -396,10 +396,16 @@ async function createOrder(body) {
 
     for (const { reqItem, product, packOptions, selectedPack } of resolvedWithPacks) {
       const dealPrice = dealByProductId.get(product.id);
-      const basePrice =
-        dealPrice !== undefined && dealPrice < Number(product.price)
-          ? dealPrice
+      const isDiscountExpired =
+        product.discountEndsAt && new Date(product.discountEndsAt).getTime() <= Date.now();
+      const effectiveProductPrice =
+        isDiscountExpired && product.oldPrice && Number(product.oldPrice) > Number(product.price)
+          ? Number(product.oldPrice)
           : Number(product.price);
+      const basePrice =
+        dealPrice !== undefined && dealPrice < effectiveProductPrice
+          ? dealPrice
+          : effectiveProductPrice;
       const unitPrice = getPackPrice(basePrice, product.unit, packOptions, selectedPack);
       const lineTotal = unitPrice * reqItem.qty;
       subtotal += lineTotal;

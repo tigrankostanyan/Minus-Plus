@@ -466,13 +466,14 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
             <Link
               key={item.id}
               to="/shop"
+              search={item.category ? { category: item.category } : undefined}
               className={`group relative block aspect-[2/1] min-h-[125px] shrink-0 snap-start snap-always overflow-hidden rounded-[10px] ${
                 slides.length > 1 ? 'w-[88%]' : 'w-full'
               }`}
             >
               <img
                 src={optimizeImageUrl(item.image, IMAGE_WIDTHS.banner)}
-                alt={item.title}
+                alt={item.title || 'Գլխավոր սլայդ'}
                 width={600}
                 height={360}
                 loading={idx === 0 ? 'eager' : 'lazy'}
@@ -481,7 +482,7 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
                 draggable={false}
                 className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.02]"
               />
-              <span className="sr-only">{item.title}</span>
+              <span className="sr-only">{item.title || 'Գլխավոր սլայդ'}</span>
             </Link>
           ))}
         </div>
@@ -519,7 +520,7 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
         onPointerUp={finishPointerDrag}
         onPointerCancel={finishPointerDrag}
         onLostPointerCapture={finishPointerDrag}
-        className={`group/hero relative hidden overflow-hidden rounded-[10px] select-none touch-pan-y md:block ${
+        className={`group/hero relative hidden aspect-[2.2/1] w-full overflow-hidden rounded-[10px] select-none touch-pan-y md:block ${
           canLoop ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''
         }`}
       >
@@ -542,6 +543,7 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
               <Link
                 key={item.key}
                 to="/shop"
+                search={item.slide.category ? { category: item.slide.category } : undefined}
                 tabIndex={item.isClone || !isActive ? -1 : undefined}
                 aria-hidden={item.isClone || !isActive || undefined}
                 draggable={false}
@@ -550,20 +552,20 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
                     e.preventDefault()
                   }
                 }}
-                className="group/slide relative block h-[340px] w-full shrink-0 overflow-hidden lg:h-[390px]"
+                className="group/slide relative block aspect-[2.2/1] w-full shrink-0 overflow-hidden"
               >
                 <img
                   src={optimizeImageUrl(item.slide.image, IMAGE_WIDTHS.banner)}
-                  alt={item.slide.title}
+                  alt={item.slide.title || 'Գլխավոր սլայդ'}
                   width={1200}
                   height={480}
                   loading={!item.isClone && item.realIndex === 0 ? 'eager' : 'lazy'}
                   fetchPriority={!item.isClone && item.realIndex === 0 ? 'high' : undefined}
                   decoding="async"
                   draggable={false}
-                  className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover/slide:scale-[1.02]"
+                  className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover/slide:scale-[1.02]"
                 />
-                <span className="sr-only">{item.slide.title}</span>
+                <span className="sr-only">{item.slide.title || 'Գլխավոր սլայդ'}</span>
               </Link>
             )
           })}

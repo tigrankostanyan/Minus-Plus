@@ -69,8 +69,12 @@ test('optimizeImageUrl maps large product/hero images to responsive variants', (
     '/images/products/small/abc.webp',
   )
   assert.equal(
-    optimizeImageUrl('/images/hero_slides/large/hero.webp', IMAGE_WIDTHS.banner),
+    optimizeImageUrl('/images/hero_slides/large/hero.webp', 640),
     '/images/hero_slides/small/hero.webp',
+  )
+  assert.equal(
+    optimizeImageUrl('/images/hero_slides/large/hero.webp', IMAGE_WIDTHS.banner),
+    '/images/hero_slides/large/hero.webp',
   )
   assert.equal(
     optimizeImageUrl('/images/products/large/abc.webp', IMAGE_WIDTHS.gallery),

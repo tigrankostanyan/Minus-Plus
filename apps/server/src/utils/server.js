@@ -14,6 +14,15 @@ module.exports = function server(app) {
     );
     process.exit(1);
   }
+  if (
+    process.env.NODE_ENV === "production" &&
+    !String(process.env.INTERNAL_SSR_SECRET || "").trim()
+  ) {
+    console.error(
+      "[Startup] FATAL: INTERNAL_SSR_SECRET must be set in production (shared secret for SSR rate-limit bypass).",
+    );
+    process.exit(1);
+  }
   const DB = require("../models");
 
   // Bind the HTTP listener first: gating it on the DB sync means a

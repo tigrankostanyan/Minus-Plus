@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import type { Product } from '~/types/shop'
 import { formatDram } from '~/utils/format'
+import { sanitizeRichTextHtml } from '~/utils/html'
 
 interface ProductSpecsTabsProps {
   product: Product
@@ -12,6 +13,10 @@ export function ProductSpecsTabs({ product }: ProductSpecsTabsProps) {
   const { contact } = useStoreConfig()
   const freeThreshold = contact?.freeDeliveryThreshold ?? 0
   const deliveryFee = contact?.deliveryFee ?? 0
+  const deliveryDuration =
+    contact?.deliveryDuration?.trim() ||
+    contact?.workingHours?.deliveryDuration?.trim() ||
+    '35-50 րոպե'
   const hasDiscount = Boolean(product.oldPrice && product.oldPrice > product.price)
 
   const specRows = [
@@ -72,10 +77,18 @@ export function ProductSpecsTabs({ product }: ProductSpecsTabsProps) {
         )}
 
         {tab === 'description' && (
-          <p className="text-xs leading-relaxed text-[#4B5862] sm:text-sm">
-            {product.description} Ապրանքը անցնում է ամենօրյա որակի վերահսկողություն «Plus-Minus»
-            սուպերմարկետի պահեստներում՝ ապահովելով թարմ տեսք և համային լավագույն հատկանիշներ։
-          </p>
+          <div className="space-y-2 text-xs leading-relaxed text-[#4B5862] sm:text-sm">
+            {product.description && (
+              <div
+                className="[&_b]:font-bold [&_strong]:font-bold [&_i]:italic [&_em]:italic [&_u]:underline [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5 [&_p]:my-1"
+                dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(product.description) }}
+              />
+            )}
+            <p>
+              Ապրանքը անցնում է ամենօրյա որակի վերահսկողություն «Plus-Minus» սուպերմարկետի
+              պահեստներում՝ ապահովելով թարմ տեսք և համային լավագույն հատկանիշներ։
+            </p>
+          </div>
         )}
 
         {tab === 'delivery' && (
@@ -93,7 +106,7 @@ export function ProductSpecsTabs({ product }: ProductSpecsTabsProps) {
                 {formatDram(deliveryFee)}։
               </li>
             )}
-            <li>Արագ առաքում 35-50 րոպեում · Վճարումը՝ կանխիկ կամ քարտով։</li>
+            <li>Արագ առաքում {deliveryDuration}-ում · Վճարումը՝ կանխիկ կամ քարտով։</li>
           </ul>
         )}
       </div>

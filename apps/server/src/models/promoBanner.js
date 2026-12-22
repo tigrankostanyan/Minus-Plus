@@ -35,6 +35,11 @@ module.exports = (con, DataTypes) => {
         type: DataTypes.STRING(500),
         allowNull: false,
       },
+      placement: {
+        type: DataTypes.STRING(32),
+        allowNull: false,
+        defaultValue: "promo_row",
+      },
       isActive: {
         type: DataTypes.BOOLEAN,
         allowNull: false,

@@ -30,7 +30,12 @@ const helmetConfig = {
       frameSrc: [
         "'self'",
         "https://www.google.com",
+        "https://maps.google.com",
         "https://maps.googleapis.com",
+        "https://www.openstreetmap.org",
+        "https://yandex.ru",
+        "https://yandex.com",
+        "https://yandex.am",
         "https://challenges.cloudflare.com",
       ],
       objectSrc: ["'none'"],

@@ -47,21 +47,25 @@ function AboutPage() {
   const freeThreshold = contact?.freeDeliveryThreshold || 10000
   const formattedThreshold = formatNumber(freeThreshold)
 
+  const content = about?.content ?? null
+
   const dbParagraphs = (about?.description || '')
     .split(/\n+/)
     .map((p) => p.trim())
     .filter(Boolean)
 
   const defaultParagraphs = [
-    `${brandName}-ը ստեղծվել է պարզ գաղափարի շուրջ՝ ${defaultDistrict}-ի յուրաքանչյուր ընտանիքին հասանելի դարձնել ամենաթարմ կաթնամթերքը, ընտրված միրգն ու բանջարեղենը, տաք հացաբուլկեղենը և բնական սուրճը՝ ընդամենը մի քանի հպումով։`,
-    'Մենք համադրում ենք տեղական թարմ մատակարարումը ժամանակակից հարմարավետության հետ, որպեսզի դուք խնայեք ձեր ամենաթանկ ռեսուրսը՝ ժամանակը, և վստահ լինեք ձեր սեղանին դրված յուրաքանչյուր մթերքի որակի վրա։',
+    'PlusMinus.am-ը ժամանակակից առցանց առևտրային հարթակ է, որի գործունեության հիմքում մատչելի, հասանելի և հարմարավետ գնումների կազմակերպումն է։',
+    'Մեր նպատակն է սպառողներին առաջարկել ապրանքների ձեռքբերման պարզ և արդյունավետ հնարավորություն՝ համադրելով մատչելի գները, սպասարկման որակը և հաճախորդների կարիքներին համապատասխանող ծառայությունները։',
+    'PlusMinus ընկերությունը հանդիսանում է մի շարք ընկերությունների պաշտոնական ներկայացուցիչը Արթիկ համայնքում։ Պաշտոնական համագործակցության և անմիջական ներկայացուցչության շնորհիվ մենք հնարավորություն ունենք մեր հաճախորդներին առաջարկելու ապրանքների առավել մատչելի գներ՝ բացառելով ավելորդ միջնորդավորված օղակները և ապահովելով շահավետ գնումների պայմաններ։',
   ]
 
   const storyParagraphs = dbParagraphs.length > 0 ? dbParagraphs : defaultParagraphs
+  const heroEyebrow = content?.eyebrow?.trim() || 'Մեր մասին'
   const heroTitle = about?.title?.trim() || ''
   const heroImage = getAboutImageUrl(about) || HERO_PRODUCE_IMAGE
 
-  const metrics = [
+  const defaultMetrics = [
     {
       eyebrow: 'ՏԵՍԱԿԱՆԻ',
       value: '2,500',
@@ -84,25 +88,74 @@ function AboutPage() {
     },
   ]
 
-  const principles = [
+  const metrics =
+    content?.metrics && content.metrics.length > 0
+      ? content.metrics.map((m, i) => ({
+          eyebrow: m.eyebrow?.trim() || defaultMetrics[i]?.eyebrow || '',
+          value: m.value?.trim() || defaultMetrics[i]?.value || '',
+          suffix: m.suffix ?? defaultMetrics[i]?.suffix ?? '',
+          description: m.description?.trim() || defaultMetrics[i]?.description || '',
+        }))
+      : defaultMetrics
+
+  const defaultPrinciples = [
     {
       number: '01',
-      title: 'Ընտրված թարմություն',
+      title: 'Առցանց գնումներ',
       description:
-        'Ամեն առավոտ մեր մասնագետները ստուգում են կաթնամթերքի, մրգի, բանջարեղենի և հացաբուլկեղենի պահպանման ժամկետն ու տեսքը՝ ընտրելով միայն ամենաթարմ անունները։',
+        'Մեր կայքի միջոցով կարող եք ծանոթանալ առաջարկվող ապրանքատեսականուն և կատարել գնումներ՝ առանց խանութ այցելելու անհրաժեշտության։',
     },
     {
       number: '02',
-      title: 'Արագ և խնամքով առաքում',
-      description: `Պատվերի ճշգրիտ հավաքագրում և խնամքով փաթեթավորում՝ սառը մթերքները առանձին պարկերով։ Առաքում ենք ${defaultDistrict}-ի ցանկացած հասցե՝ հնարավորինս սեղմ ժամկետում։`,
+      title: 'Առաքման ծառայություն',
+      description:
+        'Կազմակերպում ենք պատվերների առաքում՝ ապահովելով ապրանքների հասանելիությունը հաճախորդի համար հարմար պայմաններով։',
     },
     {
       number: '03',
-      title: 'Արդար գներ և զեղչեր',
+      title: 'Անհատական պատվերներ',
       description:
-        'Թափանցիկ գնային քաղաքականություն առանց թաքնված վճարների, ինչպես նաև մինչև 50% հատուկ առաջարկներ առաջին պատվերի և մեր մշտական հաճախորդների համար։',
+        'Եթե փնտրում եք ապրանք, որը տվյալ պահին ներկայացված չէ մեր կայքում, կարող եք դիմել մեզ։ Մենք պատրաստ ենք կազմակերպել Ձեր նախընտրած ապրանքի ձեռքբերումը։',
+    },
+    {
+      number: '04',
+      title: 'Պատվերի ստացում խանութից',
+      description:
+        'Ձեր պատվիրած ապրանքը կարող եք ստանալ մեր խանութից՝ Ձեզ հարմար ցանկացած ժամի՝ նախապես համաձայնեցնելով պատվերի պատրաստ լինելը և ստացման պայմանները։',
     },
   ]
+
+  const principles =
+    content?.principles && content.principles.length > 0
+      ? content.principles.map((p, i) => ({
+          number: p.number?.trim() || defaultPrinciples[i]?.number || `0${i + 1}`,
+          title: p.title?.trim() || defaultPrinciples[i]?.title || '',
+          description: p.description?.trim() || defaultPrinciples[i]?.description || '',
+        }))
+      : defaultPrinciples
+
+  const philosophyEyebrow = content?.philosophyEyebrow?.trim() || 'Սպասարկման տարբերակներ'
+  const philosophyTitle =
+    content?.philosophyTitle?.trim() || `Ինչո՞ւ են ընտրում ${brandName}-ը`
+  const philosophyDescription =
+    content?.philosophyDescription?.trim() ||
+    'Մենք կարևորում ենք ոչ միայն ապրանքների առաջարկը, այլև դրանց ձեռքբերման գործընթացի հարմարավետությունը։ Այդ նպատակով մեր հաճախորդներին առաջարկում ենք սպասարկման մի քանի տարբերակ՝'
+  const dealCardEyebrow =
+    content?.dealCardEyebrow !== undefined
+      ? content.dealCardEyebrow.trim()
+      : 'Օրվա հատուկ առաջարկ'
+  const dealCardTitle =
+    content?.dealCardTitle !== undefined
+      ? content.dealCardTitle.trim()
+      : 'Մինչև 50% զեղչ առաջին պատվերի դեպքում'
+
+  const ctaBadge = content?.ctaBadge?.trim() || 'Մեր սկզբունքները և նպատակը'
+  const ctaTitle =
+    content?.ctaTitle?.trim() || 'PlusMinus.am – Գները՝ մինուս, խնայողությունը՝ պլյուս։'
+  const ctaDescription =
+    content?.ctaDescription !== undefined
+      ? content.ctaDescription.trim()
+      : 'Մենք հետևողական ենք մեր գործունեության հիմնական սկզբունքներին՝ մատչելի գներ, պատասխանատու սպասարկում, հաճախորդի պահանջների նկատմամբ անհատական մոտեցում և համագործակցության վստահելի պայմաններ։ PlusMinus-ի նպատակն է ձևավորել առևտրի ժամանակակից մշակույթ, որտեղ գնումների հասանելիությունը, ժամանակի խնայողությունն ու մատչելիությունը դառնում են առաջնահերթություն։'
 
   return (
     <div className="container-pm py-5 sm:py-8 lg:py-10">
@@ -112,7 +165,7 @@ function AboutPage() {
         <div className="max-w-4xl">
           <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-[#0E9F5A] uppercase">
             <span className="h-2 w-2 rounded-full bg-[#1FD37F]" aria-hidden="true" />
-            <span>Մեր պատմությունը</span>
+            <span>{heroEyebrow}</span>
           </div>
 
           <h1 className="mt-4 text-[26px] font-extrabold leading-[1.12] tracking-[-0.025em] text-[#17252D] min-[360px]:text-[30px] sm:text-5xl lg:text-[54px]">
@@ -120,8 +173,8 @@ function AboutPage() {
               heroTitle
             ) : (
               <>
-                Թարմություն, որը հասնում է ձեր դռանը՝{' '}
-                <span className="text-[#1FD37F]">առանց ավելորդ</span> ժամանակ կորցնելու
+                PlusMinus.am – Գները՝ <span className="text-[#1FD37F]">մինուս</span>, խնայողությունը՝{' '}
+                <span className="text-[#1FD37F]">պլյուս</span>։
               </>
             )}
           </h1>
@@ -197,8 +250,8 @@ function AboutPage() {
         className="mt-14 border-y border-[#E9EEEC] py-10 sm:mt-20 sm:py-12 lg:py-14"
       >
         <div className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-10">
-          {metrics.map((metric) => (
-            <div key={metric.eyebrow} className="space-y-2.5">
+          {metrics.map((metric, idx) => (
+            <div key={`${metric.eyebrow}-${idx}`} className="space-y-2.5">
               <p className="text-[11px] font-bold tracking-[0.14em] text-[#7D8C95] uppercase">
                 {metric.eyebrow}
               </p>
@@ -215,70 +268,70 @@ function AboutPage() {
       </RevealOnScroll>
 
       <div id="how-we-work" className="mt-14 scroll-mt-24 sm:mt-20">
-        <RevealOnScroll
-          as="section"
-          aria-labelledby="about-philosophy-heading"
-        >
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
-          <div className="lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
-            <p className="text-[11px] font-bold tracking-[0.14em] text-[#0E9F5A] uppercase">
-              Մեր փիլիսոփայությունը
-            </p>
-            <h2
-              id="about-philosophy-heading"
-              className="mt-3 text-2xl font-extrabold leading-[1.18] tracking-[-0.02em] text-[#17252D] sm:text-4xl"
-            >
-              Ինչո՞ւ են ընտրում {brandName}-ը
-            </h2>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-[#53626B] sm:text-[15px]">
-              Մենք հավատում ենք, որ առցանց գնումները պետք է լինեն նույնքան վստահելի, որքան անձամբ
-              շուկայից ամենալավ մթերքն ընտրելը։ Ահա երեք սկզբունք, որոնցով առաջնորդվում ենք ամեն օր։
-            </p>
-
-            <Link
-              to="/shop"
-              search={{ tab: 'deals' }}
-              className="group mt-7 flex items-center gap-3.5 rounded-2xl border border-[#F1E2C6] bg-[#FDF5E6] p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E5CF9F] hover:shadow-[0_12px_26px_-14px_rgba(145,105,35,0.28)]"
-            >
-              <img
-                src={DEAL_CARD_IMAGE}
-                alt="Օրվա հատուկ առաջարկ"
-                width={56}
-                height={56}
-                loading="lazy"
-                decoding="async"
-                className="h-12 w-12 shrink-0 rounded-full border-2 border-white object-cover shadow-xs"
-              />
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold text-[#0E9F5A]">Օրվա հատուկ առաջարկ</p>
-                <p className="mt-0.5 text-xs font-extrabold leading-snug text-[#17252D] group-hover:text-[#0E9F5A] transition-colors sm:text-[13px]">
-                  Մինչև 50% զեղչ առաջին պատվերի դեպքում
-                </p>
-              </div>
-            </Link>
-          </div>
-
-          <div className="divide-y divide-[#E9EEEC] lg:col-span-7">
-            {principles.map((item) => (
-              <div
-                key={item.number}
-                className="flex items-start gap-5 py-7 first:pt-0 last:pb-0 sm:gap-7 sm:py-9"
+        <RevealOnScroll as="section" aria-labelledby="about-philosophy-heading">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
+            <div className="lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
+              <p className="text-[11px] font-bold tracking-[0.14em] text-[#0E9F5A] uppercase">
+                {philosophyEyebrow}
+              </p>
+              <h2
+                id="about-philosophy-heading"
+                className="mt-3 text-2xl font-extrabold leading-[1.18] tracking-[-0.02em] text-[#17252D] sm:text-4xl"
               >
-                <span className="mt-1 shrink-0 font-mono text-sm font-extrabold tracking-wider text-[#1FD37F] sm:text-base">
-                  {item.number}
-                </span>
-                <div className="space-y-2.5">
-                  <h3 className="text-lg font-extrabold tracking-[-0.015em] text-[#17252D] sm:text-[22px]">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm leading-[1.75] text-[#53626B] sm:text-[15px]">
-                    {item.description}
-                  </p>
+                {philosophyTitle}
+              </h2>
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-[#53626B] sm:text-[15px]">
+                {philosophyDescription}
+              </p>
+
+              {dealCardTitle && (
+                <Link
+                  to="/shop"
+                  search={{ tab: 'deals' }}
+                  className="group mt-7 flex items-center gap-3.5 rounded-2xl border border-[#F1E2C6] bg-[#FDF5E6] p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E5CF9F] hover:shadow-[0_12px_26px_-14px_rgba(145,105,35,0.28)]"
+                >
+                  <img
+                    src={DEAL_CARD_IMAGE}
+                    alt={dealCardEyebrow || dealCardTitle}
+                    width={56}
+                    height={56}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-12 w-12 shrink-0 rounded-full border-2 border-white object-cover shadow-xs"
+                  />
+                  <div className="min-w-0">
+                    {dealCardEyebrow && (
+                      <p className="text-[11px] font-bold text-[#0E9F5A]">{dealCardEyebrow}</p>
+                    )}
+                    <p className="mt-0.5 text-xs font-extrabold leading-snug text-[#17252D] transition-colors group-hover:text-[#0E9F5A] sm:text-[13px]">
+                      {dealCardTitle}
+                    </p>
+                  </div>
+                </Link>
+              )}
+            </div>
+
+            <div className="divide-y divide-[#E9EEEC] lg:col-span-7">
+              {principles.map((item) => (
+                <div
+                  key={item.number}
+                  className="flex items-start gap-5 py-7 first:pt-0 last:pb-0 sm:gap-7 sm:py-9"
+                >
+                  <span className="mt-1 shrink-0 font-mono text-sm font-extrabold tracking-wider text-[#1FD37F] sm:text-base">
+                    {item.number}
+                  </span>
+                  <div className="space-y-2.5">
+                    <h3 className="text-lg font-extrabold tracking-[-0.015em] text-[#17252D] sm:text-[22px]">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm leading-[1.75] text-[#53626B] sm:text-[15px]">
+                      {item.description}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
         </RevealOnScroll>
       </div>
 
@@ -295,25 +348,31 @@ function AboutPage() {
         <div className="relative flex flex-col justify-between gap-7 lg:flex-row lg:items-center">
           <div className="max-w-xl space-y-3.5">
             <span className="inline-block rounded-full bg-[#F0DDB8] px-3.5 py-1 text-[11px] font-bold text-[#4A3E1E]">
-              Պատրաստ եք առաջին պատվերին
+              {ctaBadge}
             </span>
 
             <h2
               id="about-cta-heading"
               className="text-2xl font-extrabold leading-[1.2] tracking-[-0.02em] text-[#17252D] sm:text-3xl lg:text-[34px]"
             >
-              Պատվիրեք թարմ մթերքներ հենց հիմա կամ կապվեք մեզ հետ
+              {ctaTitle}
             </h2>
 
             <p className="text-sm leading-relaxed text-[#4F5D57] sm:text-[15px]">
-              Հարցերի դեպքում մեր օպերատորները սիրով կօգնեն ձեզ{' '}
-              <a
-                href={telHref}
-                className="font-extrabold text-[#17252D] underline decoration-[#1FD37F] decoration-2 underline-offset-4 transition-colors hover:text-[#0E9F5A]"
-              >
-                {phone}
-              </a>{' '}
-              հեռախոսահամարով։
+              {ctaDescription ? (
+                ctaDescription
+              ) : (
+                <>
+                  Հարցերի դեպքում մեր օպերատորները սիրով կօգնեն ձեզ{' '}
+                  <a
+                    href={telHref}
+                    className="font-extrabold text-[#17252D] underline decoration-[#1FD37F] decoration-2 underline-offset-4 transition-colors hover:text-[#0E9F5A]"
+                  >
+                    {phone}
+                  </a>{' '}
+                  հեռախոսահամարով։
+                </>
+              )}
             </p>
           </div>
 

@@ -24,6 +24,7 @@ function serializeBanner(row) {
     category: plain.category,
     bgColor: plain.bgColor,
     image: plain.image || "",
+    placement: plain.placement || "promo_row",
     files: serializeFiles(plain.files),
     isActive: Boolean(plain.isActive),
   };
@@ -71,20 +72,26 @@ exports.getPromoBanners = catchAsync(async (req, res) => {
 });
 
 exports.createPromoBanner = catchAsync(async (req, res) => {
-  const { code, title, ctaLabel, category, bgColor, image } = req.body || {};
-  if (!code || !title || !category || (!image && !req.files?.promo_banner_img)) {
-    throw new AppError("Պարտադիր դաշտերը բացակայում են", 400);
+  const { code, title, ctaLabel, category, bgColor, image, placement } = req.body || {};
+  if (!category || (!image && !req.files?.promo_banner_img)) {
+    throw new AppError("Կատեգորիան և նկարը պարտադիր են", 400);
   }
+  const generatedCode =
+    code && String(code).trim()
+      ? String(code).trim()
+      : `promo-${Date.now().toString(36)}-${Math.floor(100 + Math.random() * 900)}`;
+  const validPlacement = placement === "hero_side" ? "hero_side" : "promo_row";
   const banner = await runInTransaction(async (t) => {
     const maxSort = await PromoBanner.max("sortControl");
     const created = await PromoBanner.create(
       {
-        code: String(code).trim(),
-        title: String(title).trim(),
-        ctaLabel: String(ctaLabel || "Գնել հիմա").trim(),
+        code: generatedCode,
+        title: title ? String(title).trim() : "",
+        ctaLabel: String(ctaLabel || "").trim(),
         category: String(category).trim(),
         bgColor: String(bgColor || "#F0ECE3").trim(),
         image: image ? String(image).trim() : "",
+        placement: validPlacement,
         isActive: parseBool(req.body?.isActive) ?? true,
         sortControl: Number.isFinite(maxSort) ? maxSort + 1 : 1,
       },
@@ -112,7 +119,7 @@ exports.updatePromoBanner = catchAsync(async (req, res) => {
     });
     if (!banner) throw new AppError("Պրոմո բանները չի գտնվել", 404);
     const payload = {};
-    for (const key of ["code", "title", "ctaLabel", "category", "bgColor", "image"]) {
+    for (const key of ["code", "title", "ctaLabel", "category", "bgColor", "image", "placement"]) {
       if (typeof req.body?.[key] === "string") payload[key] = req.body[key].trim();
     }
     if (req.body?.image === null) payload.image = "";

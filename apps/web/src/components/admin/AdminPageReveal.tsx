@@ -24,11 +24,11 @@ export function AdminLoaderView({
       <div className="relative flex h-20 w-20 items-center justify-center">
         <span
           aria-hidden="true"
-          className="absolute inset-0 rounded-full border-2 border-[#10B981]/15"
+          className="absolute inset-0 rounded-full border-2 border-[#10B468]/15"
         />
         <span
           aria-hidden="true"
-          className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-[#10B981] border-r-[#10B981]/40"
+          className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-[#10B468] border-r-[#10B468]/40"
           style={{ animationDuration: '900ms' }}
         />
         <img
@@ -44,7 +44,7 @@ export function AdminLoaderView({
       </p>
 
       <div className="mt-3 h-1 w-36 overflow-hidden rounded-full bg-[#E2E8F0]/80">
-        <div className="admin-loader-bar h-full w-1/2 rounded-full bg-gradient-to-r from-[#34D399] via-[#10B981] to-[#059669]" />
+        <div className="admin-loader-bar h-full w-1/2 rounded-full bg-gradient-to-r from-[#34D399] via-[#10B468] to-[#0E9F5A]" />
       </div>
     </div>
   )

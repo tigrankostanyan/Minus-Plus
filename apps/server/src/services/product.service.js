@@ -1,4 +1,13 @@
 const AppError = require("../utils/appError");
+const sanitizeHtml = require("sanitize-html");
+
+function sanitizeDescriptionHtml(raw) {
+  if (!raw) return "";
+  return sanitizeHtml(String(raw).trim().slice(0, 20_000), {
+    allowedTags: ["p", "br", "b", "strong", "i", "em", "u", "ul", "ol", "li", "div"],
+    allowedAttributes: {},
+  }).trim();
+}
 const cache = require("../utils/cache");
 const { normalizeReorderIds } = require("../utils/reorder");
 const { runInTransaction } = require("../utils/transaction");
@@ -73,8 +82,48 @@ function sanitizeGalleryField(val) {
     .filter(Boolean);
 }
 
+function resolveEffectivePricing(plain) {
+  const rawPrice = Number(plain.price);
+  const rawOldPrice =
+    plain.oldPrice !== null && plain.oldPrice !== undefined ? Number(plain.oldPrice) : null;
+  const discountEndsAtIso = plain.discountEndsAt
+    ? new Date(plain.discountEndsAt).toISOString()
+    : null;
+  const discountExpired =
+    Boolean(discountEndsAtIso) && new Date(discountEndsAtIso).getTime() <= Date.now();
+
+  if (discountExpired && rawOldPrice !== null && rawOldPrice > rawPrice) {
+    return {
+      price: rawOldPrice,
+      oldPrice: null,
+      discountEndsAt: null,
+    };
+  }
+  return {
+    price: rawPrice,
+    oldPrice: rawOldPrice,
+    discountEndsAt: rawOldPrice !== null && rawOldPrice > rawPrice ? discountEndsAtIso : null,
+  };
+}
+
+function parseDiscountEndsAt(raw) {
+  if (raw === undefined) return undefined;
+  if (raw === null || raw === "") return null;
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) {
+    throw new AppError("Անվավեր զեղչի գործողության ժամկետ", 400);
+  }
+  return d;
+}
+
 function serializeProduct(row) {
   const plain = row.get ? row.get({ plain: true }) : row;
+  const pricing = resolveEffectivePricing(plain);
+  const activeDeal = Array.isArray(plain.deals)
+    ? plain.deals.find(
+        (d) => d.isActive && (!d.endsAt || new Date(d.endsAt).getTime() > Date.now()),
+      )
+    : null;
   return {
     id: plain.sku,
     dbId: plain.id,
@@ -84,10 +133,9 @@ function serializeProduct(row) {
     categoryLabel: plain.category?.name || "",
     subcategory: plain.subcategory?.slug || "",
     subcategoryLabel: plain.subcategory?.name || "",
-    price: Number(plain.price),
-    ...(plain.oldPrice !== null && plain.oldPrice !== undefined
-      ? { oldPrice: Number(plain.oldPrice) }
-      : {}),
+    price: pricing.price,
+    ...(pricing.oldPrice !== null ? { oldPrice: pricing.oldPrice } : {}),
+    ...(pricing.discountEndsAt ? { discountEndsAt: pricing.discountEndsAt } : {}),
     unit: plain.unit,
     producer: plain.producer,
     stock: Number(plain.stock || 0),
@@ -109,6 +157,11 @@ function serializeProduct(row) {
     isNew: Boolean(plain.isNew),
     isTopSelling: Boolean(plain.isTopSelling),
     isTrending: Boolean(plain.isTrending),
+    isDealOfTheDay: Boolean(activeDeal),
+    ...(activeDeal
+      ? { dealEndsAtHours: Number(activeDeal.endsAtOffsetHours || 24) }
+      : {}),
+    ...(plain.updatedAt ? { updatedAt: new Date(plain.updatedAt).toISOString() } : {}),
     isActive: Boolean(plain.isActive),
   };
 }
@@ -142,6 +195,7 @@ function serializeProductCard(row) {
           ? [mainUrl]
           : [];
 
+  const pricing = resolveEffectivePricing(plain);
   return {
     id: plain.sku,
     dbId: plain.id,
@@ -151,10 +205,9 @@ function serializeProductCard(row) {
     categoryLabel: plain.category?.name || "",
     subcategory: plain.subcategory?.slug || "",
     subcategoryLabel: plain.subcategory?.name || "",
-    price: Number(plain.price),
-    ...(plain.oldPrice !== null && plain.oldPrice !== undefined
-      ? { oldPrice: Number(plain.oldPrice) }
-      : {}),
+    price: pricing.price,
+    ...(pricing.oldPrice !== null ? { oldPrice: pricing.oldPrice } : {}),
+    ...(pricing.discountEndsAt ? { discountEndsAt: pricing.discountEndsAt } : {}),
     unit: plain.unit,
     producer: plain.producer,
     stock: Number(plain.stock || 0),
@@ -169,6 +222,7 @@ function serializeProductCard(row) {
     isTopSelling: Boolean(plain.isTopSelling),
     isTrending: Boolean(plain.isTrending),
     isActive: Boolean(plain.isActive),
+    ...(plain.updatedAt ? { updatedAt: new Date(plain.updatedAt).toISOString() } : {}),
   };
 }
 
@@ -227,7 +281,7 @@ function buildFulltextBooleanQuery(rawQuery) {
 
 function buildDbQuery(
   query = {},
-  { includeInactive = false, lookup = null, forceLikeSearch = false } = {},
+  { includeInactive = false, lookup = null, forceLikeSearch = false, dealProductIds = null } = {},
 ) {
   const { Op } = DB.Sequelize;
   const andClauses = [];
@@ -270,7 +324,11 @@ function buildDbQuery(
     query.category && query.category !== "all" ? String(query.category).trim() : "";
   if (query.tab === "featured") where.isFeatured = true;
   if (query.tab === "popular") where.isPopular = true;
+  if (query.tab === "topSelling") where.isTopSelling = true;
   if (query.tab === "new") where.isNew = true;
+  if (query.tab === "deal" && Array.isArray(dealProductIds)) {
+    where.id = { [Op.in]: dealProductIds.length > 0 ? dealProductIds : [-1] };
+  }
   if (query.tab === "deals") {
     andClauses.push({ oldPrice: { [Op.ne]: null } });
     andClauses.push(
@@ -280,6 +338,12 @@ function buildDbQuery(
         DB.Sequelize.col("products.price"),
       ),
     );
+    andClauses.push({
+      [Op.or]: [
+        { discountEndsAt: null },
+        { discountEndsAt: { [Op.gt]: new Date() } },
+      ],
+    });
   }
   if (query.tab === "dairy") categorySlug = "dairy";
   if (query.tab === "fruits") categorySlug = "fruits";
@@ -470,7 +534,19 @@ async function runPaginatedQuery(query, { includeInactive, page, limit, offset, 
       query.tab === "fruits",
   );
   const lookup = needsCategoryLookup ? await resolveCategoryLookup() : null;
-  let built = buildDbQuery(query, { includeInactive, lookup });
+  let dealProductIds = null;
+  if (query.tab === "deal") {
+    const activeDeals = await Deal.findAll({
+      where: {
+        isActive: true,
+        [Op.or]: [{ endsAt: null }, { endsAt: { [Op.gt]: new Date() } }],
+      },
+      attributes: ["productId"],
+      raw: true,
+    });
+    dealProductIds = activeDeals.map((d) => d.productId);
+  }
+  let built = buildDbQuery(query, { includeInactive, lookup, dealProductIds });
   if (built.empty) {
     return {
       products: [],
@@ -704,6 +780,10 @@ async function getHomeCatalog({ slim = false } = {}) {
         });
       };
 
+      const recentOrder = [
+        ["updatedAt", "DESC"],
+        ["id", "DESC"],
+      ];
       const [
         allIds,
         featuredIds,
@@ -717,14 +797,14 @@ async function getHomeCatalog({ slim = false } = {}) {
         activeDeals,
       ] = await Promise.all([
         repo.findTopIds({ where: { isActive: true }, order: popularOrder, limit: 10 }),
-        repo.findTopIds({ where: { isActive: true, isFeatured: true }, order: popularOrder, limit: 10 }),
-        repo.findTopIds({ where: { isActive: true, isPopular: true }, order: popularOrder, limit: 10 }),
-        repo.findTopIds({ where: { isActive: true, isNew: true }, order: popularOrder, limit: 10 }),
+        repo.findTopIds({ where: { isActive: true, isFeatured: true }, order: recentOrder, limit: 10 }),
+        repo.findTopIds({ where: { isActive: true, isPopular: true }, order: recentOrder, limit: 10 }),
+        repo.findTopIds({ where: { isActive: true, isNew: true }, order: recentOrder, limit: 10 }),
         categoryQuery("dairy", dairyId, 10),
         categoryQuery("fruits", fruitsId, 10),
         categoryQuery("drinks", drinksId, 2),
-        repo.findTopIds({ where: { isActive: true, isTopSelling: true }, order: popularOrder, limit: 3 }),
-        repo.findTopIds({ where: { isActive: true, isTrending: true }, order: popularOrder, limit: 3 }),
+        repo.findTopIds({ where: { isActive: true, isTopSelling: true }, order: recentOrder, limit: 3 }),
+        repo.findTopIds({ where: { isActive: true, isTrending: true }, order: recentOrder, limit: 3 }),
         Deal.findAll({
           where: {
             isActive: true,
@@ -1041,13 +1121,17 @@ async function create(body, reqFiles = null) {
           }
           return Math.round(parsedOld);
         })(),
+        discountEndsAt:
+          body.oldPrice !== undefined && body.oldPrice !== null && body.oldPrice !== ""
+            ? parseDiscountEndsAt(body.discountEndsAt) ?? null
+            : null,
         unit: String(body.unit || "1 հատ").trim().slice(0, 100),
         producer: String(body.producer || "Plus-Minus").trim().slice(0, 150),
         stock,
         image: body.image ? String(body.image).trim().slice(0, 500) : null,
         gallery: sanitizeGalleryField(body.gallery),
         badge,
-        description: body.description ? String(body.description).trim().slice(0, 10_000) : "",
+        description: sanitizeDescriptionHtml(body.description),
         specs,
         packOptions,
         tags,
@@ -1068,6 +1152,9 @@ async function create(body, reqFiles = null) {
       t,
     );
     await attachUploadedProductFiles(product, reqFiles, t);
+    if (body.isDealOfTheDay !== undefined) {
+      await syncProductDeal(product, body, t);
+    }
     await t.commit();
     return product;
   });
@@ -1088,8 +1175,11 @@ async function update(idOrSlug, body, reqFiles = null) {
     payload.subcategoryId = resolved.subcategoryId;
   }
 
-  for (const key of ["sku", "slug", "name", "unit", "producer", "image", "description"]) {
+  for (const key of ["sku", "slug", "name", "unit", "producer", "image"]) {
     if (typeof body?.[key] === "string") payload[key] = body[key].trim();
+  }
+  if (typeof body?.description === "string") {
+    payload.description = sanitizeDescriptionHtml(body.description);
   }
   if (body?.image === null) {
     payload.image = "";
@@ -1104,6 +1194,7 @@ async function update(idOrSlug, body, reqFiles = null) {
   if (body.oldPrice !== undefined) {
     if (body.oldPrice === null || body.oldPrice === "") {
       payload.oldPrice = null;
+      payload.discountEndsAt = null;
     } else {
       const parsedOld = Number(body.oldPrice);
       if (!Number.isFinite(parsedOld) || parsedOld < 0 || parsedOld > 100_000_000) {
@@ -1111,6 +1202,9 @@ async function update(idOrSlug, body, reqFiles = null) {
       }
       payload.oldPrice = Math.round(parsedOld);
     }
+  }
+  if (body.discountEndsAt !== undefined && payload.oldPrice !== null) {
+    payload.discountEndsAt = parseDiscountEndsAt(body.discountEndsAt);
   }
   if (body.stock !== undefined) {
     payload.stock = Math.min(1_000_000, Math.max(0, parseInt(body.stock, 10) || 0));
@@ -1168,12 +1262,84 @@ async function update(idOrSlug, body, reqFiles = null) {
       });
     }
     await attachUploadedProductFiles(product, reqFiles, t);
+    if (body.isDealOfTheDay !== undefined) {
+      await syncProductDeal(product, body, t);
+    }
     await t.commit();
   });
 
   await invalidateProductCaches();
   const full = await repo.findById(product.id);
   return serializeProduct(full);
+}
+
+async function syncProductDeal(product, body, t) {
+  const enabled = Boolean(parseBool(body.isDealOfTheDay));
+  if (!enabled) {
+    await Deal.update(
+      { isActive: false },
+      { where: { productId: product.id }, transaction: t },
+    );
+    await cache.del(DEALS_ALL_KEY);
+    return;
+  }
+
+  await product.reload({ include: [{ association: "files" }], transaction: t });
+  const imgFile = Array.isArray(product.files)
+    ? product.files.find((f) => f.name_used === "product_img")
+    : null;
+  const resolvedImg = imgFile
+    ? `/images/products/large/${imgFile.name}.${imgFile.ext}`
+    : product.image || "";
+
+  const rawHours = Number(body.dealEndsAtHours);
+  const hours = Number.isFinite(rawHours) && rawHours >= 1 ? Math.min(720, Math.round(rawHours)) : 24;
+  const endsAt = new Date(Date.now() + hours * 3600_000);
+  const dealPrice = Number(product.price || 0);
+  const dealOldPrice =
+    product.oldPrice && Number(product.oldPrice) > dealPrice
+      ? Number(product.oldPrice)
+      : dealPrice;
+
+  const existing = await Deal.findOne({
+    where: { productId: product.id },
+    transaction: t,
+  });
+
+  if (existing) {
+    await existing.update(
+      {
+        name: product.name,
+        producer: product.producer || "Plus-Minus",
+        price: dealPrice,
+        oldPrice: dealOldPrice,
+        image: resolvedImg,
+        endsAtOffsetHours: hours,
+        endsAt,
+        isActive: true,
+      },
+      { transaction: t },
+    );
+  } else {
+    const maxSort = await Deal.max("sortControl", { transaction: t });
+    await Deal.create(
+      {
+        code: `deal-${product.sku}`.slice(0, 64),
+        productId: product.id,
+        name: product.name,
+        producer: product.producer || "Plus-Minus",
+        price: dealPrice,
+        oldPrice: dealOldPrice,
+        image: resolvedImg,
+        endsAtOffsetHours: hours,
+        endsAt,
+        isActive: true,
+        sortControl: Number.isFinite(maxSort) ? maxSort + 1 : 1,
+      },
+      { transaction: t },
+    );
+  }
+  await cache.del(DEALS_ALL_KEY);
 }
 
 async function updateStock(idOrSlug, stock) {
@@ -1200,6 +1366,78 @@ async function remove(idOrSlug) {
   });
   await invalidateProductCaches();
   return true;
+}
+
+async function bulkRemove({ ids, all = false, filters = {} } = {}) {
+  const { Op } = DB.Sequelize;
+  let targetIds = [];
+  if (all === true) {
+    const lookup = await resolveCategoryLookup();
+    let dealProductIds = null;
+    if (filters?.tab === "deal") {
+      const activeDeals = await Deal.findAll({
+        where: {
+          isActive: true,
+          [Op.or]: [{ endsAt: null }, { endsAt: { [Op.gt]: new Date() } }],
+        },
+        attributes: ["productId"],
+        raw: true,
+      });
+      dealProductIds = activeDeals.map((d) => d.productId);
+    }
+    const built = buildDbQuery(filters || {}, {
+      includeInactive: true,
+      lookup,
+      forceLikeSearch: true,
+      dealProductIds,
+    });
+    if (built.empty) {
+      return { deletedCount: 0 };
+    }
+    const rows = await DB.models.Product.findAll({
+      where: built.where,
+      include: built.include,
+      attributes: ["id"],
+      subQuery: false,
+      raw: true,
+    });
+    targetIds = Array.from(new Set(rows.map((r) => r.id)));
+  } else {
+    if (!Array.isArray(ids) || ids.length === 0) {
+      throw new AppError("Ընտրեք առնվազն մեկ ապրանք", 400);
+    }
+    targetIds = Array.from(
+      new Set(
+        ids
+          .map((id) => Number(id))
+          .filter((id) => Number.isInteger(id) && id > 0),
+      ),
+    );
+  }
+
+  if (targetIds.length === 0) {
+    return { deletedCount: 0 };
+  }
+
+  const CHUNK_SIZE = 200;
+  await runInTransaction(async (t) => {
+    for (let i = 0; i < targetIds.length; i += CHUNK_SIZE) {
+      const chunk = targetIds.slice(i, i + CHUNK_SIZE);
+      await File.destroy({
+        where: { table_name: "products", row_id: { [Op.in]: chunk } },
+        individualHooks: true,
+        transaction: t,
+      });
+      await DB.models.Product.destroy({
+        where: { id: { [Op.in]: chunk } },
+        transaction: t,
+      });
+    }
+    await t.commit();
+  });
+
+  await invalidateProductCaches();
+  return { deletedCount: targetIds.length };
 }
 
 async function reorder(ids) {
@@ -1238,5 +1476,6 @@ module.exports = {
   update,
   updateStock,
   remove,
+  bulkRemove,
   reorder,
 };

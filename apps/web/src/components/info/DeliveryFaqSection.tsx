@@ -11,11 +11,13 @@ export function buildDeliveryFaqItems({
   workingHours,
   deliveryFee,
   freeThreshold,
+  deliveryDuration = '35-50 րոպե',
 }: {
   phone: string
   workingHours: string
   deliveryFee: number
   freeThreshold: number
+  deliveryDuration?: string
 }): DeliveryFaqItem[] {
   const formattedFee = `${deliveryFee.toLocaleString('en-US')} Դ`
   const formattedThreshold = `${freeThreshold.toLocaleString('en-US')} Դ`
@@ -27,7 +29,7 @@ export function buildDeliveryFaqItems({
   return [
     {
       question: 'Որո՞նք են առաքման աշխատանքային ժամերը։',
-      answer: `Մեր սուպերմարկետն ու առաքման ծառայությունը գործում են ամեն օր՝ առանց հանգստյան օրերի, ժամը ${workingHours}։ Պատվերները մշակվում են անմիջապես ստացման պահին և հասցվում 35–50 րոպեում։`,
+      answer: `Մեր սուպերմարկետն ու առաքման ծառայությունը գործում են ամեն օր՝ առանց հանգստյան օրերի, ժամը ${workingHours}։ Պատվերները մշակվում են անմիջապես ստացման պահին և հասցվում ${deliveryDuration}-ում։`,
     },
     {
       question: 'Ինչպե՞ս է հաշվարկվում առաքման արժեքը և ե՞րբ է այն անվճար։',
@@ -54,6 +56,7 @@ interface DeliveryFaqSectionProps {
   workingHours?: string
   deliveryFee?: number
   freeThreshold?: number
+  deliveryDuration?: string
 }
 
 export function DeliveryFaqSection({
@@ -61,9 +64,16 @@ export function DeliveryFaqSection({
   workingHours = '09:00–23:00',
   deliveryFee = 800,
   freeThreshold = 10000,
+  deliveryDuration = '35-50 րոպե',
 }: DeliveryFaqSectionProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(0)
-  const items = buildDeliveryFaqItems({ phone, workingHours, deliveryFee, freeThreshold })
+  const items = buildDeliveryFaqItems({
+    phone,
+    workingHours,
+    deliveryFee,
+    freeThreshold,
+    deliveryDuration,
+  })
 
   return (
     <div className="space-y-4">

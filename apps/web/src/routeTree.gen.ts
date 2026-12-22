@@ -18,7 +18,9 @@ import { Route as DeliveryRouteImport } from './routes/delivery'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as WishlistRouteImport } from './routes/wishlist'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAboutRouteImport } from './routes/admin.about'
 import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
+import { Route as AdminContactRouteImport } from './routes/admin.contact'
 import { Route as AdminCustomersRouteImport } from './routes/admin.customers'
 import { Route as AdminDiscountsRouteImport } from './routes/admin.discounts'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
@@ -73,9 +75,19 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAboutRoute = AdminAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
   id: '/categories',
   path: '/categories',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminContactRoute = AdminContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminCustomersRoute = AdminCustomersRouteImport.update({
@@ -128,7 +140,9 @@ export interface FileRoutesByFullPath {
   '/delivery': typeof DeliveryRoute
   '/shop': typeof ShopRoute
   '/wishlist': typeof WishlistRoute
+  '/admin/about': typeof AdminAboutRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/contact': typeof AdminContactRoute
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/discounts': typeof AdminDiscountsRoute
   '/admin/login': typeof AdminLoginRoute
@@ -147,7 +161,9 @@ export interface FileRoutesByTo {
   '/delivery': typeof DeliveryRoute
   '/shop': typeof ShopRoute
   '/wishlist': typeof WishlistRoute
+  '/admin/about': typeof AdminAboutRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/contact': typeof AdminContactRoute
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/discounts': typeof AdminDiscountsRoute
   '/admin/login': typeof AdminLoginRoute
@@ -168,7 +184,9 @@ export interface FileRoutesById {
   '/delivery': typeof DeliveryRoute
   '/shop': typeof ShopRoute
   '/wishlist': typeof WishlistRoute
+  '/admin/about': typeof AdminAboutRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/contact': typeof AdminContactRoute
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/discounts': typeof AdminDiscountsRoute
   '/admin/login': typeof AdminLoginRoute
@@ -190,7 +208,9 @@ export interface FileRouteTypes {
     | '/delivery'
     | '/shop'
     | '/wishlist'
+    | '/admin/about'
     | '/admin/categories'
+    | '/admin/contact'
     | '/admin/customers'
     | '/admin/discounts'
     | '/admin/login'
@@ -209,7 +229,9 @@ export interface FileRouteTypes {
     | '/delivery'
     | '/shop'
     | '/wishlist'
+    | '/admin/about'
     | '/admin/categories'
+    | '/admin/contact'
     | '/admin/customers'
     | '/admin/discounts'
     | '/admin/login'
@@ -229,7 +251,9 @@ export interface FileRouteTypes {
     | '/delivery'
     | '/shop'
     | '/wishlist'
+    | '/admin/about'
     | '/admin/categories'
+    | '/admin/contact'
     | '/admin/customers'
     | '/admin/discounts'
     | '/admin/login'
@@ -318,11 +342,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/about': {
+      id: '/admin/about'
+      path: '/about'
+      fullPath: '/admin/about'
+      preLoaderRoute: typeof AdminAboutRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/categories': {
       id: '/admin/categories'
       path: '/categories'
       fullPath: '/admin/categories'
       preLoaderRoute: typeof AdminCategoriesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/contact': {
+      id: '/admin/contact'
+      path: '/contact'
+      fullPath: '/admin/contact'
+      preLoaderRoute: typeof AdminContactRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/customers': {
@@ -385,7 +423,9 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminAboutRoute: typeof AdminAboutRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
+  AdminContactRoute: typeof AdminContactRoute
   AdminCustomersRoute: typeof AdminCustomersRoute
   AdminDiscountsRoute: typeof AdminDiscountsRoute
   AdminLoginRoute: typeof AdminLoginRoute
@@ -397,7 +437,9 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAboutRoute: AdminAboutRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
+  AdminContactRoute: AdminContactRoute,
   AdminCustomersRoute: AdminCustomersRoute,
   AdminDiscountsRoute: AdminDiscountsRoute,
   AdminLoginRoute: AdminLoginRoute,

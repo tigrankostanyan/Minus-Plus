@@ -19,6 +19,18 @@ const { serializeFiles } = require("../utils/fileDto");
 
 const ADMIN_DASHBOARD_CACHE_KEY = "admin:analytics:dashboard";
 const ADMIN_DASHBOARD_CACHE_TTL = 20;
+const CATEGORY_CHART_COLORS = [
+  "#10B468",
+  "#F59E0B",
+  "#0EA5E9",
+  "#F43F5E",
+  "#8B5CF6",
+  "#EA580C",
+  "#EC4899",
+  "#14B8A6",
+  "#6366F1",
+  "#84CC16",
+];
 
 exports.getDashboardAnalytics = catchAsync(async (req, res) => {
   if (req.query?.fresh !== "1") {
@@ -63,7 +75,7 @@ exports.getDashboardAnalytics = catchAsync(async (req, res) => {
       raw: true,
     }),
     Category.findAll({
-      attributes: ["id", "name", "shortName", "accentColor"],
+      attributes: ["id", "name"],
       order: [
         ["sortControl", "ASC"],
         ["id", "ASC"],
@@ -186,10 +198,10 @@ exports.getDashboardAnalytics = catchAsync(async (req, res) => {
     });
   }
 
-  const categoryData = categories.map((cat) => ({
-    name: cat.shortName || cat.name,
+  const categoryData = categories.map((cat, idx) => ({
+    name: cat.name,
     value: countByCategoryId.get(Number(cat.id)) || 0,
-    color: cat.accentColor || "#3BB77E",
+    color: CATEGORY_CHART_COLORS[idx % CATEGORY_CHART_COLORS.length],
   }));
 
   const lowStockList = lowStockRows.map((row) => {

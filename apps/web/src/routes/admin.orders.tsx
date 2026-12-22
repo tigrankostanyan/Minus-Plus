@@ -278,6 +278,9 @@ function AdminOrdersPage() {
       const deletedId = deleteTarget.id
       const deletedLastOnPage = orders.length === 1 && page > 1
       setDeleteTarget(null)
+      setDeleting(false)
+      setOrders((prev) => prev.filter((o) => o.id !== deletedId))
+      setTotal((prev) => Math.max(0, prev - 1))
       setDrawerOrder((prev) => (prev?.id === deletedId ? null : prev))
       if (deletedLastOnPage) {
         setPage((p) => Math.max(1, p - 1))
@@ -297,7 +300,7 @@ function AdminOrdersPage() {
   return (
     <AdminPageReveal loading={loading} label="Բեռնվում են պատվերները...">
       <div className="space-y-5">
-      <div className="rounded-[22px] border border-[#EEF2F6] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+      <div className="rounded-xl border border-[#E5E7EB] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] px-6 pt-4">
           <div className="flex flex-wrap items-center gap-5">
             {STATUS_TABS.map((tab) => {
@@ -312,8 +315,8 @@ function AdminOrdersPage() {
                   }}
                   className={`border-b-2 pb-3.5 text-xs font-semibold transition-colors ${
                     active
-                      ? 'border-[#10B981] font-bold text-[#0F172A]'
-                      : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+                      ? 'border-[#10B468] font-bold text-[#1A2433]'
+                      : 'border-transparent text-[#64748B] hover:text-[#1A2433]'
                   }`}
                 >
                   {tab.label}
@@ -325,15 +328,15 @@ function AdminOrdersPage() {
           <div className="flex flex-wrap items-center gap-2 pb-3">
             <span
               title={sseConnected ? 'Իրական ժամանակի կապը ակտիվ է' : 'Ավտոմատ թարմացում (polling)...'}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
                 sseConnected
-                  ? 'border-[#BCE3C9] bg-[#F3FBF7] text-[#18754B]'
+                  ? 'border-[#A8EDCC] bg-[#F3FDF8] text-[#0E9F5A]'
                   : 'border-amber-200 bg-amber-50 text-amber-800'
               }`}
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  sseConnected ? 'animate-pulse bg-[#10B981]' : 'bg-amber-500'
+                  sseConnected ? 'animate-pulse bg-[#10B468]' : 'bg-amber-500'
                 }`}
               />
               <span>{sseConnected ? 'Live' : 'Polling'}</span>
@@ -374,10 +377,10 @@ function AdminOrdersPage() {
                   })
                 }}
                 placeholder="Համար, անուն, հեռախոս..."
-                className={`w-48 rounded-xl border bg-[#F8FAFC] py-2 pr-3 pl-8 text-xs text-[#1E293B] outline-none focus:bg-white sm:w-56 ${
+                className={`w-48 rounded-lg border bg-[#F8FAFC] py-2 pr-3 pl-8 text-xs text-[#1E293B] outline-none focus:bg-white sm:w-56 ${
                   searchError
                     ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/15'
-                    : 'border-[#E2E8F0] focus:border-[#10B981]'
+                    : 'border-[#E2E8F0] focus:border-[#10B468]'
                 }`}
               />
               <SearchValidationAlert
@@ -390,7 +393,7 @@ function AdminOrdersPage() {
 
         {loading ? (
           <div className="flex min-h-[280px] items-center justify-center">
-            <Loader2 className="h-7 w-7 animate-spin text-[#10B981]" />
+            <Loader2 className="h-7 w-7 animate-spin text-[#10B468]" />
           </div>
         ) : orders.length === 0 ? (
           <div className="p-12 text-center">
@@ -428,29 +431,29 @@ function AdminOrdersPage() {
                       key={ord.id}
                       className={`transition-colors hover:bg-[#FAFAFB] ${
                         isDrawerOpen
-                          ? 'bg-[#ECFDF5]/60'
+                          ? 'bg-[#E6FCF1]/60'
                           : ord.status === 'PENDING_APPROVAL'
-                            ? 'bg-[#F3FBF7]/45'
+                            ? 'bg-[#F3FDF8]/45'
                             : ''
                       }`}
                     >
                       <td className="px-5 py-3.5 align-top">
-                        <p className="font-bold text-[#1F2937]">#{ord.orderNumber}</p>
+                        <p className="font-bold text-[#1A2433]">#{ord.orderNumber}</p>
                         <p className="text-[11px] text-[#6B7280]">
                           {formatAdminDate(ord.createdAt)}
                         </p>
                       </td>
                       <td className="px-3 py-3.5 align-top">
-                        <p className="font-semibold text-[#1F2937]">{ord.customerName}</p>
+                        <p className="font-semibold text-[#1A2433]">{ord.customerName}</p>
                         <a
                           href={`tel:${ord.phone.replace(/[^\d+]/g, '')}`}
-                          className="text-[11px] font-semibold text-[#249360] hover:underline"
+                          className="text-[11px] font-semibold text-[#0E9F5A] hover:underline"
                         >
                           {ord.phone}
                         </a>
                       </td>
                       <td className="px-3 py-3.5 align-top text-[#4B5563]">
-                        <p className="font-medium text-[#1F2937]">{ord.deliveryDistrict}</p>
+                        <p className="font-medium text-[#1A2433]">{ord.deliveryDistrict}</p>
                         <p className="max-w-[220px] line-clamp-2 text-[11px] text-[#6B7280]">
                           {ord.address}
                         </p>
@@ -459,10 +462,10 @@ function AdminOrdersPage() {
                         <button
                           type="button"
                           onClick={() => setDrawerOrder(ord)}
-                          className={`group flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-left transition-all ${
+                          className={`group flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-left transition-all ${
                             isDrawerOpen
-                              ? 'border-[#10B981] bg-[#ECFDF5] shadow-xs'
-                              : 'border-[#E2E8F0] bg-white hover:border-[#10B981]/60 hover:bg-[#F3FBF7]'
+                              ? 'border-[#10B468] bg-[#E6FCF1] shadow-xs'
+                              : 'border-[#E2E8F0] bg-white hover:border-[#10B468]/60 hover:bg-[#F3FDF8]'
                           }`}
                         >
                           {previewItems.length > 0 && (
@@ -488,18 +491,18 @@ function AdminOrdersPage() {
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="whitespace-nowrap text-[11.5px] font-bold text-[#0F172A]">
+                            <p className="whitespace-nowrap text-[11.5px] font-bold text-[#1A2433]">
                               {items.length > 0 ? `${items.length} ապրանք` : `${ord.itemCount} հատ`}
                             </p>
-                            <p className="whitespace-nowrap text-[10.5px] font-semibold text-[#18754B]">
+                            <p className="whitespace-nowrap text-[10.5px] font-semibold text-[#0E9F5A]">
                               {items.length > 0 ? `ընդ. ${ord.itemCount} հատ · Ցանկ` : 'Բացել ցանկը'}
                             </p>
                           </div>
-                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-[#10B981]" />
+                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-[#10B468]" />
                         </button>
                       </td>
                       <td className="px-3 py-3.5 align-top whitespace-nowrap">
-                        <p className="font-extrabold text-[#1F2937]">{formatDram(ord.total)}</p>
+                        <p className="font-extrabold text-[#1A2433]">{formatDram(ord.total)}</p>
                         <p className="text-[11px] text-[#6B7280]">
                           {getPaymentMethodLabel(ord.paymentMethod)} ·{' '}
                           {getPaymentStatusLabel(ord.paymentStatus)}
@@ -511,7 +514,7 @@ function AdminOrdersPage() {
                             {getOrderStatusLabel(ord.status)}
                           </StatusPill>
                           {ord.deliveryTimeframe && (
-                            <p className="inline-flex items-center gap-1 rounded-md bg-[#F3FBF7] px-2 py-0.5 text-[11px] font-bold text-[#18754B]">
+                            <p className="inline-flex items-center gap-1 rounded-md bg-[#F3FDF8] px-2 py-0.5 text-[11px] font-bold text-[#0E9F5A]">
                               <Clock className="h-3 w-3 shrink-0" />
                               <span>{ord.deliveryTimeframe}</span>
                             </p>
@@ -525,7 +528,7 @@ function AdminOrdersPage() {
                               type="button"
                               disabled={Boolean(updatingByOrderId[ord.id])}
                               onClick={() => void handleQuickStatusChange(ord, 'CONFIRMED')}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#3BB77E] px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-[#249360] disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#10B468] px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-[#0E9F5A] disabled:opacity-50"
                             >
                               {updatingByOrderId[ord.id] === 'CONFIRMED' ? (
                                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -553,7 +556,7 @@ function AdminOrdersPage() {
                           <button
                             type="button"
                             onClick={() => setSelectedOrder(ord)}
-                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 font-semibold text-[#249360] hover:bg-[#F3FBF7]"
+                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 font-semibold text-[#0E9F5A] hover:bg-[#F3FDF8]"
                           >
                             <Eye className="h-3.5 w-3.5" />
                             <span>Դիտել</span>

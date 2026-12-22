@@ -171,20 +171,20 @@ export function AdminTwoFactorCard({
     secret.match(/.{1,4}/g)?.join(' ') || secret
 
   return (
-    <div className="space-y-4 rounded-2xl border border-[#EFEFF2] bg-[#FAFAFB] p-5">
+    <div className="space-y-4 rounded-xl border border-[#E5E7EB] bg-[#FAFAFB] p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-xs ${
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg shadow-xs ${
               isEnabled
-                ? 'bg-[#E6F8EF] text-[#059E56]'
+                ? 'bg-[#E6F8EF] text-[#0E9F5A]'
                 : 'bg-amber-50 text-amber-600'
             }`}
           >
             <Smartphone className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-[#1F2937]">
+            <h3 className="text-sm font-bold text-[#1A2433]">
               Երկփուլային անվտանգություն (Google Authenticator)
             </h3>
             <p className="mt-0.5 text-xs text-[#6B7280]">
@@ -194,11 +194,11 @@ export function AdminTwoFactorCard({
         </div>
 
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-bold ${
             loadingStatus
               ? 'bg-slate-100 text-slate-600'
               : isEnabled
-                ? 'border border-[#BCE3C9] bg-[#F3FBF7] text-[#059E56]'
+                ? 'border border-[#A8EDCC] bg-[#F3FDF8] text-[#0E9F5A]'
                 : 'border border-amber-200 bg-amber-50 text-amber-700'
           }`}
         >
@@ -220,7 +220,7 @@ export function AdminTwoFactorCard({
       </div>
 
       {recoveryCodes && (
-        <div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
+        <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/80 p-4">
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div>
@@ -237,7 +237,7 @@ export function AdminTwoFactorCard({
             {recoveryCodes.map((code) => (
               <div
                 key={code}
-                className="rounded-lg border border-amber-200/80 bg-white px-2.5 py-1.5 text-center font-mono text-xs font-bold tracking-wider text-[#1F2937]"
+                className="rounded-lg border border-amber-200/80 bg-white px-2.5 py-1.5 text-center font-mono text-xs font-bold tracking-wider text-[#1A2433]"
               >
                 {code}
               </div>
@@ -248,10 +248,10 @@ export function AdminTwoFactorCard({
             <button
               type="button"
               onClick={() => void handleCopyRecoveryCodes()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100/60"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100/60"
             >
               {copiedCodes ? (
-                <Check className="h-3.5 w-3.5 text-[#059E56]" />
+                <Check className="h-3.5 w-3.5 text-[#0E9F5A]" />
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
@@ -260,7 +260,7 @@ export function AdminTwoFactorCard({
             <button
               type="button"
               onClick={handleDownloadRecoveryCodes}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100/60"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100/60"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Ներբեռնել (.txt)</span>
@@ -268,7 +268,7 @@ export function AdminTwoFactorCard({
             <button
               type="button"
               onClick={() => setRecoveryCodes(null)}
-              className="ml-auto rounded-xl bg-amber-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-950"
+              className="ml-auto rounded-lg bg-amber-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-950"
             >
               Պահպանել եմ, փակել
             </button>
@@ -277,17 +277,17 @@ export function AdminTwoFactorCard({
       )}
 
       {!isEnabled && !enrollData && (
-        <div className="rounded-xl border border-[#EFEFF2] bg-white p-4">
+        <div className="rounded-lg border border-[#E5E7EB] bg-white p-4">
           <p className="text-xs leading-relaxed text-[#4B5563]">
             Ադմին պանելի առավելագույն պաշտպանության համար միացրեք{' '}
-            <span className="font-semibold text-[#1F2937]">Google Authenticator</span>-ը։
+            <span className="font-semibold text-[#1A2433]">Google Authenticator</span>-ը։
             Նույնիսկ գաղտնաբառի արտահոսքի դեպքում առանց Ձեր հեռախոսի հնարավոր չի լինի մուտք գործել։
           </p>
           <button
             type="button"
             disabled={busy || loadingStatus}
             onClick={() => void handleStartEnroll()}
-            className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#3BB77E] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#249360] disabled:opacity-60"
+            className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#10B468] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#0E9F5A] disabled:opacity-60"
           >
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -302,10 +302,10 @@ export function AdminTwoFactorCard({
       {!isEnabled && enrollData && (
         <form
           onSubmit={handleVerifyEnroll}
-          className="space-y-4 rounded-xl border border-[#BCE3C9] bg-white p-4"
+          className="space-y-4 rounded-lg border border-[#A8EDCC] bg-white p-4"
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
-            <div className="mx-auto flex flex-col items-center rounded-2xl border border-[#E5E7EB] bg-white p-3 shadow-xs">
+            <div className="mx-auto flex flex-col items-center rounded-xl border border-[#E5E7EB] bg-white p-3 shadow-xs">
               <img
                 src={enrollData.qrCodeDataUrl}
                 alt="Google Authenticator QR"
@@ -315,7 +315,7 @@ export function AdminTwoFactorCard({
 
             <div className="space-y-3">
               <div>
-                <p className="text-xs font-bold text-[#1F2937]">
+                <p className="text-xs font-bold text-[#1A2433]">
                   Քայլ 1. Սկանավորեք QR կոդը
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-[#6B7280]">
@@ -323,7 +323,7 @@ export function AdminTwoFactorCard({
                 </p>
               </div>
 
-              <div className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3">
+              <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold text-[#6B7280]">
                     Կամ մուտքագրեք բանալին ձեռքով
@@ -331,7 +331,7 @@ export function AdminTwoFactorCard({
                   <button
                     type="button"
                     onClick={() => void handleCopySecret()}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#249360] hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0E9F5A] hover:underline"
                   >
                     {copiedSecret ? (
                       <>
@@ -346,13 +346,13 @@ export function AdminTwoFactorCard({
                     )}
                   </button>
                 </div>
-                <p className="mt-1 font-mono text-xs font-bold tracking-wider break-all text-[#1F2937]">
+                <p className="mt-1 font-mono text-xs font-bold tracking-wider break-all text-[#1A2433]">
                   {formatSecretGroups(enrollData.secret)}
                 </p>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#1F2937]">
+                <label className="mb-1 block text-xs font-bold text-[#1A2433]">
                   Քայլ 2. Մուտքագրեք 6-նիշանոց կոդը
                 </label>
                 <input
@@ -366,14 +366,14 @@ export function AdminTwoFactorCard({
                     setVerifyCode(e.target.value.replace(/[^\d]/g, '').slice(0, 6))
                   }
                   placeholder="000000"
-                  className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-center font-mono text-base font-bold tracking-[0.4em] outline-none focus:border-[#3BB77E]"
+                  className="w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-center font-mono text-base font-bold tracking-[0.4em] outline-none focus:border-[#10B468]"
                 />
               </div>
             </div>
           </div>
 
           {error && (
-            <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600">
+            <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600">
               {error}
             </p>
           )}
@@ -387,14 +387,14 @@ export function AdminTwoFactorCard({
                 setVerifyCode('')
                 setError(null)
               }}
-              className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F9FAFB]"
+              className="rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F9FAFB]"
             >
               Չեղարկել
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#3BB77E] px-5 py-2 text-xs font-bold text-white hover:bg-[#249360] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#10B468] px-5 py-2 text-xs font-bold text-white hover:bg-[#0E9F5A] disabled:opacity-60"
             >
               {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>Հաստատել և միացնել</span>
@@ -404,10 +404,10 @@ export function AdminTwoFactorCard({
       )}
 
       {isEnabled && (
-        <div className="space-y-3 rounded-xl border border-[#BCE3C9] bg-white p-4">
+        <div className="space-y-3 rounded-lg border border-[#A8EDCC] bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="space-y-0.5">
-              <p className="font-semibold text-[#1F2937]">
+              <p className="font-semibold text-[#1A2433]">
                 Google Authenticator-ը ակտիվ է
               </p>
               <p className="text-[#6B7280]">
@@ -417,7 +417,7 @@ export function AdminTwoFactorCard({
                   : '—'}
               </p>
             </div>
-            <div className="inline-flex items-center gap-1.5 rounded-xl bg-[#F3FBF7] px-3 py-1.5 text-xs font-semibold text-[#249360]">
+            <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#F3FDF8] px-3 py-1.5 text-xs font-semibold text-[#0E9F5A]">
               <KeyRound className="h-3.5 w-3.5" />
               <span>Մնացած վերականգնման կոդեր՝ {mfaStatus?.recoveryCodesRemaining ?? 0}</span>
             </div>
@@ -434,7 +434,7 @@ export function AdminTwoFactorCard({
                   prev === 'regenerate' ? 'none' : 'regenerate',
                 )
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#374151] hover:bg-[#F9FAFB]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#374151] hover:bg-[#F9FAFB]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>Թարմացնել վերականգնման կոդերը</span>
@@ -449,7 +449,7 @@ export function AdminTwoFactorCard({
                   prev === 'disable' ? 'none' : 'disable',
                 )
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
             >
               <ShieldOff className="h-3.5 w-3.5" />
               <span>Անջատել 2FA-ն</span>
@@ -459,9 +459,9 @@ export function AdminTwoFactorCard({
           {actionMode !== 'none' && (
             <form
               onSubmit={handleProtectedAction}
-              className="space-y-3 rounded-xl border border-[#E5E7EB] bg-[#FAFAFB] p-3.5"
+              className="space-y-3 rounded-lg border border-[#E5E7EB] bg-[#FAFAFB] p-3.5"
             >
-              <p className="text-xs font-bold text-[#1F2937]">
+              <p className="text-xs font-bold text-[#1A2433]">
                 {actionMode === 'disable'
                   ? 'Անջատել երկփուլային անվտանգությունը'
                   : 'Ստեղծել նոր վերականգնման կոդեր (հին կոդերը կդառնան անվավեր)'}
@@ -476,7 +476,7 @@ export function AdminTwoFactorCard({
                     required
                     value={actionPassword}
                     onChange={(e) => setActionPassword(e.target.value)}
-                    className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs outline-none focus:border-[#3BB77E]"
+                    className="w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs outline-none focus:border-[#10B468]"
                   />
                 </div>
                 <div>
@@ -493,13 +493,13 @@ export function AdminTwoFactorCard({
                       setActionCode(e.target.value.replace(/[^\d]/g, '').slice(0, 6))
                     }
                     placeholder="000000"
-                    className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 font-mono text-xs font-bold tracking-[0.3em] outline-none focus:border-[#3BB77E]"
+                    className="w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 font-mono text-xs font-bold tracking-[0.3em] outline-none focus:border-[#10B468]"
                   />
                 </div>
               </div>
 
               {error && (
-                <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600">
+                <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600">
                   {error}
                 </p>
               )}
@@ -512,17 +512,17 @@ export function AdminTwoFactorCard({
                     setActionMode('none')
                     setError(null)
                   }}
-                  className="rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#4B5563]"
+                  className="rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#4B5563]"
                 >
                   Չեղարկել
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold text-white disabled:opacity-60 ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-bold text-white disabled:opacity-60 ${
                     actionMode === 'disable'
                       ? 'bg-rose-600 hover:bg-rose-700'
-                      : 'bg-[#3BB77E] hover:bg-[#249360]'
+                      : 'bg-[#10B468] hover:bg-[#0E9F5A]'
                   }`}
                 >
                   {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -537,7 +537,7 @@ export function AdminTwoFactorCard({
       )}
 
       {!enrollData && error && actionMode === 'none' && (
-        <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600">
+        <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600">
           {error}
         </p>
       )}

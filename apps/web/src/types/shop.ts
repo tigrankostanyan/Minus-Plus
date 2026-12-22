@@ -44,6 +44,7 @@ export interface Product {
   subcategoryLabel: string
   price: number
   oldPrice?: number
+  discountEndsAt?: string | null
   unit: string
   producer: string
   stock: number
@@ -60,6 +61,9 @@ export interface Product {
   isNew?: boolean
   isTopSelling?: boolean
   isTrending?: boolean
+  isDealOfTheDay?: boolean
+  dealEndsAtHours?: number
+  updatedAt?: string
 }
 
 export interface Category {
@@ -67,11 +71,7 @@ export interface Category {
   parentId?: number | null
   slug: CategorySlug
   name: string
-  shortName: string
   itemCount: number
-  bgClass: string
-  iconName: string
-  accentColor: string
   files?: FileItem[]
   subcategories: Subcategory[]
 }
@@ -86,6 +86,7 @@ export interface DealItem {
   image: string
   files?: FileItem[]
   endsAtOffsetHours: number
+  endsAt?: string | null
   stock?: number
   unit?: string
   packOptions?: string[]
@@ -98,6 +99,7 @@ export interface PromoBannerItem {
   category: CategorySlug
   bgColor: string
   image: string
+  placement?: 'hero_side' | 'promo_row'
   files?: FileItem[]
 }
 
@@ -108,6 +110,7 @@ export interface HeroSlide {
   badge: string
   bgColor: string
   image: string
+  category?: CategorySlug
   files?: FileItem[]
 }
 
@@ -128,8 +131,8 @@ export interface ToastItem {
   title: string
   subtitle: string
   image?: string
-  type: 'cart' | 'wish' | 'info' | 'success' | 'error'
-  sound?: 'cart' | 'wish' | 'remove' | 'info' | 'success' | 'error' | 'none'
+  type: 'cart' | 'wish' | 'info' | 'success' | 'update' | 'delete' | 'error'
+  sound?: 'cart' | 'wish' | 'remove' | 'info' | 'success' | 'update' | 'error' | 'none'
   leaving?: boolean
 }
 
@@ -194,17 +197,46 @@ export interface StoreContact {
   instagram?: string | null
   whatsapp?: string | null
   telegram?: string | null
-  workingHours?: { daily?: string } | null
+  workingHours?: { daily?: string; deliveryDuration?: string } | null
+  deliveryDuration?: string
   freeDeliveryThreshold: number
   deliveryFee: number
   defaultDeliveryDistrict: string
   deliveryDistricts: string[]
 }
 
+export interface AboutMetricItem {
+  eyebrow: string
+  value: string
+  suffix: string
+  description: string
+}
+
+export interface AboutPrincipleItem {
+  number: string
+  title: string
+  description: string
+}
+
+export interface AboutPageContent {
+  eyebrow?: string
+  metrics?: AboutMetricItem[]
+  philosophyEyebrow?: string
+  philosophyTitle?: string
+  philosophyDescription?: string
+  dealCardEyebrow?: string
+  dealCardTitle?: string
+  principles?: AboutPrincipleItem[]
+  ctaBadge?: string
+  ctaTitle?: string
+  ctaDescription?: string
+}
+
 export interface AboutInfo {
   title: string
   description: string
   image_url?: string | null
+  content?: AboutPageContent | null
   files?: FileItem[]
 }
 

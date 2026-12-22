@@ -187,7 +187,8 @@ app.use((req, res, next) => {
     .createHash("sha256")
     .update(`${ip}|${ua}`)
     .digest("hex");
-  redis.sAdd(`visitors:${dateKey}`, fingerprint).catch(() => { });
+  // HyperLogLog: fixed ~12KB per day regardless of how many distinct UAs/IPs are seen.
+  redis.pfAdd(`visitors:${dateKey}`, fingerprint).catch(() => { });
   redis.incr(`visits:${dateKey}`).catch(() => { });
   redis.expire(`visitors:${dateKey}`, 3 * 24 * 60 * 60).catch(() => { });
   redis.expire(`visits:${dateKey}`, 3 * 24 * 60 * 60).catch(() => { });

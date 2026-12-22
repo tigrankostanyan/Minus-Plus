@@ -35,6 +35,11 @@ module.exports = (con, DataTypes) => {
         type: DataTypes.STRING(500),
         allowNull: true,
       },
+      category: {
+        type: DataTypes.STRING(100),
+        allowNull: false,
+        defaultValue: "",
+      },
       isActive: {
         type: DataTypes.BOOLEAN,
         allowNull: false,

@@ -81,6 +81,20 @@ const mockClient = {
     }
     set.add(value);
   },
+  async pfAdd(key, value) {
+    let set = this.store.get(key);
+    if (!(set instanceof Set)) {
+      set = new Set();
+      this.store.set(key, set);
+    }
+    const before = set.size;
+    set.add(String(value));
+    return set.size > before ? 1 : 0;
+  },
+  async pfCount(key) {
+    const set = this.store.get(key);
+    return set instanceof Set ? set.size : 0;
+  },
   async incr(key) {
     let value = this.store.get(key);
     value = Number(value) || 0;

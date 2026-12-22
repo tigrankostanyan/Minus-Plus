@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { ChevronRight, Plus, RotateCcw, Search } from 'lucide-react'
+import { ChevronRight, Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { AdminSelect } from '~/components/admin/AdminFormControls'
 import { AdminProductsTable } from '~/components/admin/AdminProductsTable'
 import { AdminPageReveal } from '~/components/admin/AdminPageReveal'
@@ -11,6 +11,7 @@ import { useAdminAuth } from '~/context/AdminAuthContext'
 import { useToastActions } from '~/context/ToastContext'
 import { useSearchValidation } from '~/hooks/useSearchValidation'
 import {
+  bulkDeleteProducts,
   deleteProduct,
   getAdminCategories,
   getAdminProductsPage,
@@ -22,19 +23,18 @@ import {
 import { getSubcategoriesForCategory } from '~/utils/categoryTree'
 import { SEARCH_MAX_LENGTH, normalizeSearchQuery } from '~/utils/searchValidation'
 
-const PAGE_SIZE = 10
+const PAGE_SIZE = 20
 
 interface AdminProductsSearch {
   q?: string
   category?: string
   subcategory?: string
   status?: string
-  page?: number
+  tab?: string
 }
 
 export const Route = createFileRoute('/admin/products')({
   validateSearch: (search: Record<string, unknown>): AdminProductsSearch => {
-    const rawPage = search.page !== undefined ? parseInt(String(search.page), 10) : undefined
     return {
       q: typeof search.q === 'string' ? normalizeSearchQuery(search.q) || undefined : undefined,
       category:
@@ -49,7 +49,10 @@ export const Route = createFileRoute('/admin/products')({
         typeof search.status === 'string' && search.status.trim()
           ? search.status.trim()
           : undefined,
-      page: rawPage !== undefined && Number.isFinite(rawPage) && rawPage > 1 ? rawPage : undefined,
+      tab:
+        typeof search.tab === 'string' && search.tab.trim()
+          ? search.tab.trim()
+          : undefined,
     }
   },
   component: AdminProductsPage,
@@ -65,6 +68,8 @@ function AdminProductsPage() {
   const [total, setTotal] = useState(0)
   const [categories, setCategories] = useState<AdminCategory[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [hasMore, setHasMore] = useState(false)
 
   const [searchQuery, setSearchQuery] = useState(searchParams.q ?? '')
   const [debouncedQuery, setDebouncedQuery] = useState(searchParams.q ?? '')
@@ -75,7 +80,9 @@ function AdminProductsPage() {
     searchParams.category ? (searchParams.subcategory ?? 'all') : 'all',
   )
   const [statusFilter, setStatusFilter] = useState(searchParams.status ?? 'all')
-  const [page, setPage] = useState(searchParams.page ?? 1)
+  const [sectionFilter, setSectionFilter] = useState(searchParams.tab ?? 'all')
+  const nextPageRef = useRef(1)
+  const loadingMoreRef = useRef(false)
 
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [formOpen, setFormOpen] = useState(false)
@@ -104,13 +111,13 @@ function AdminProductsPage() {
       searchParams.category ? (searchParams.subcategory ?? 'all') : 'all',
     )
     setStatusFilter(searchParams.status ?? 'all')
-    setPage(searchParams.page ?? 1)
+    setSectionFilter(searchParams.tab ?? 'all')
   }, [
     searchParams.q,
     searchParams.category,
     searchParams.subcategory,
     searchParams.status,
-    searchParams.page,
+    searchParams.tab,
   ])
 
   const syncSearchUrl = useCallback(
@@ -119,7 +126,7 @@ function AdminProductsPage() {
       category?: string
       subcategory?: string
       status?: string
-      page?: number
+      tab?: string
     }) => {
       const clean: AdminProductsSearch = {}
       const cleanQ = next.q ? normalizeSearchQuery(next.q) : ''
@@ -134,7 +141,7 @@ function AdminProductsPage() {
         clean.subcategory = next.subcategory
       }
       if (next.status && next.status !== 'all') clean.status = next.status
-      if (next.page && next.page > 1) clean.page = next.page
+      if (next.tab && next.tab !== 'all') clean.tab = next.tab
 
       lastSyncedUrlQRef.current = cleanQ
       void navigate({ to: '/admin/products', search: clean, replace: true })
@@ -183,17 +190,21 @@ function AdminProductsPage() {
           category: mainCategoryFilter,
           subcategory: effectiveSubcategoryFilter,
           status: statusFilter,
+          tab: sectionFilter,
         })
       }
     }, 240)
     return () => window.clearTimeout(timer)
-  }, [searchQuery, mainCategoryFilter, effectiveSubcategoryFilter, statusFilter, syncSearchUrl])
+  }, [searchQuery, mainCategoryFilter, effectiveSubcategoryFilter, statusFilter, sectionFilter, syncSearchUrl])
 
   const loadProductsPage = useCallback(
     async (withSpinner = true) => {
       abortRef.current?.abort()
       const controller = new AbortController()
       abortRef.current = controller
+      loadingMoreRef.current = false
+      setLoadingMore(false)
+      nextPageRef.current = 1
       if (withSpinner) setLoading(true)
       try {
         const res = await getAdminProductsPage({
@@ -201,16 +212,16 @@ function AdminProductsPage() {
           category: mainCategoryFilter,
           subcategory: effectiveSubcategoryFilter,
           status: statusFilter,
-          page,
+          tab: sectionFilter,
+          page: 1,
           limit: PAGE_SIZE,
           signal: controller.signal,
         })
         if (controller.signal.aborted) return
         setProducts(res.products)
         setTotal(res.total)
-        if (page > res.totalPages && res.totalPages >= 1) {
-          setPage(res.totalPages)
-        }
+        nextPageRef.current = 2
+        setHasMore(res.products.length < res.total && res.totalPages > 1)
       } catch (err) {
         if ((err as { name?: string })?.name === 'AbortError') return
         showToast(
@@ -228,10 +239,66 @@ function AdminProductsPage() {
       mainCategoryFilter,
       effectiveSubcategoryFilter,
       statusFilter,
-      page,
+      sectionFilter,
       showToast,
     ],
   )
+
+  const loadMoreProducts = useCallback(async () => {
+    if (loadingMoreRef.current || !hasMore) return
+    loadingMoreRef.current = true
+    setLoadingMore(true)
+    const targetPage = nextPageRef.current
+    const controller = new AbortController()
+    abortRef.current = controller
+    try {
+      const res = await getAdminProductsPage({
+        q: normalizeSearchQuery(debouncedQuery),
+        category: mainCategoryFilter,
+        subcategory: effectiveSubcategoryFilter,
+        status: statusFilter,
+        tab: sectionFilter,
+        page: targetPage,
+        limit: PAGE_SIZE,
+        signal: controller.signal,
+      })
+      if (controller.signal.aborted) return
+      let mergedLength = 0
+      setProducts((prev) => {
+        const seen = new Set(prev.map((item) => item.dbId))
+        const appended = res.products.filter((item) => !seen.has(item.dbId))
+        const next = [...prev, ...appended]
+        mergedLength = next.length
+        return next
+      })
+      setTotal(res.total)
+      nextPageRef.current = targetPage + 1
+      setHasMore(
+        res.products.length > 0 &&
+          targetPage < res.totalPages &&
+          mergedLength < res.total,
+      )
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') return
+      showToast(
+        err instanceof Error ? err.message : 'Չհաջողվեց բեռնել հաջորդ ապրանքները',
+        'Սխալ',
+      )
+    } finally {
+      if (!controller.signal.aborted) {
+        loadingMoreRef.current = false
+        setLoadingMore(false)
+      }
+    }
+  }, [
+    hasMore,
+    debouncedQuery,
+    mainCategoryFilter,
+    effectiveSubcategoryFilter,
+    statusFilter,
+    sectionFilter,
+    showToast,
+  ])
 
   useEffect(() => {
     void loadProductsPage(true)
@@ -247,56 +314,56 @@ function AdminProductsPage() {
     searchQuery.trim() ||
       mainCategoryFilter !== 'all' ||
       effectiveSubcategoryFilter !== 'all' ||
-      statusFilter !== 'all',
+      statusFilter !== 'all' ||
+      sectionFilter !== 'all',
   )
 
   const handleSearchChange = (nextQuery: string) => {
     setSearchQuery(nextQuery)
-    setPage(1)
   }
 
   const handleMainCategoryChange = (nextCategory: string) => {
     setMainCategoryFilter(nextCategory)
     setSubcategoryFilter('all')
-    setPage(1)
     syncSearchUrl({
       q: searchQuery,
       category: nextCategory,
       subcategory: 'all',
       status: statusFilter,
+      tab: sectionFilter,
     })
   }
 
   const handleSubcategoryChange = (nextSubcategory: string) => {
     setSubcategoryFilter(nextSubcategory)
-    setPage(1)
     syncSearchUrl({
       q: searchQuery,
       category: mainCategoryFilter,
       subcategory: nextSubcategory,
       status: statusFilter,
+      tab: sectionFilter,
     })
   }
 
   const handleStatusChange = (nextStatus: string) => {
     setStatusFilter(nextStatus)
-    setPage(1)
     syncSearchUrl({
       q: searchQuery,
       category: mainCategoryFilter,
       subcategory: effectiveSubcategoryFilter,
       status: nextStatus,
+      tab: sectionFilter,
     })
   }
 
-  const handlePageChange = (nextPage: number) => {
-    setPage(nextPage)
+  const handleSectionChange = (nextSection: string) => {
+    setSectionFilter(nextSection)
     syncSearchUrl({
       q: searchQuery,
       category: mainCategoryFilter,
       subcategory: effectiveSubcategoryFilter,
       status: statusFilter,
-      page: nextPage,
+      tab: nextSection,
     })
   }
 
@@ -307,11 +374,16 @@ function AdminProductsPage() {
     setMainCategoryFilter('all')
     setSubcategoryFilter('all')
     setStatusFilter('all')
-    setPage(1)
+    setSectionFilter('all')
     void navigate({ to: '/admin/products', search: {}, replace: true })
   }
 
+  const [selectAllMatching, setSelectAllMatching] = useState(false)
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
+  const [bulkDeleting, setBulkDeleting] = useState(false)
+
   const toggleSelectAll = (pageIds: number[], allSelected: boolean) => {
+    setSelectAllMatching(false)
     setSelectedIds((prev) => {
       const next = new Set(prev)
       if (allSelected) {
@@ -324,6 +396,7 @@ function AdminProductsPage() {
   }
 
   const toggleSelect = (dbId: number) => {
+    setSelectAllMatching(false)
     setSelectedIds((prev) => {
       const next = new Set(prev)
       if (next.has(dbId)) next.delete(dbId)
@@ -333,6 +406,53 @@ function AdminProductsPage() {
   }
 
   const [bulkUpdating, setBulkUpdating] = useState(false)
+
+  const handleConfirmBulkDelete = async () => {
+    if (bulkDeleting) return
+    const ids = Array.from(selectedIds)
+    if (!selectAllMatching && ids.length === 0) return
+    setBulkDeleting(true)
+    try {
+      const result = selectAllMatching
+        ? await bulkDeleteProducts({
+            all: true,
+            filters: {
+              q: normalizeSearchQuery(searchQuery) || undefined,
+              category: mainCategoryFilter !== 'all' ? mainCategoryFilter : undefined,
+              subcategory:
+                effectiveSubcategoryFilter !== 'all'
+                  ? effectiveSubcategoryFilter
+                  : undefined,
+              status: statusFilter !== 'all' ? statusFilter : undefined,
+              tab: sectionFilter !== 'all' ? sectionFilter : undefined,
+            },
+          })
+        : await bulkDeleteProducts({ ids })
+
+      setBulkDeleteOpen(false)
+      setBulkDeleting(false)
+      setSelectAllMatching(false)
+      setSelectedIds(new Set())
+      if (selectAllMatching) {
+        setProducts([])
+        setTotal(0)
+      } else {
+        const deletedSet = new Set(ids)
+        setProducts((prev) => prev.filter((item) => !deletedSet.has(item.dbId)))
+        setTotal((prev) => Math.max(0, prev - (result.deletedCount || ids.length)))
+      }
+      showToast('Հաջողությամբ ջնջվեց', 'Հաջողությամբ ջնջվեց', 'delete')
+      await Promise.all([loadProductsPage(false), loadCategories()])
+      void refreshBadges({ fresh: true })
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Չհաջողվեց ջնջել ապրանքները',
+        'Սխալ',
+      )
+    } finally {
+      setBulkDeleting(false)
+    }
+  }
 
   const handleBulkToggleActive = async (nextActive: boolean) => {
     if (bulkUpdating) return
@@ -403,8 +523,11 @@ function AdminProductsPage() {
     const deletedId = deleteTarget.dbId
     try {
       await deleteProduct(deletedId)
-      showToast(`«${deleteTarget.name}» ապրանքը ջնջվեց`)
+      showToast('Հաջողությամբ ջնջվեց', 'Հաջողությամբ ջնջվեց', 'delete')
       setDeleteTarget(null)
+      setDeleting(false)
+      setProducts((prev) => prev.filter((item) => item.dbId !== deletedId))
+      setTotal((prev) => Math.max(0, prev - 1))
       setSelectedIds((prev) => {
         if (!prev.has(deletedId)) return prev
         const next = new Set(prev)
@@ -428,12 +551,12 @@ function AdminProductsPage() {
   return (
     <AdminPageReveal loading={loading} label="Բեռնվում են ապրանքները...">
       <div className="space-y-5">
-      <div className="rounded-[22px] border border-[#EEF2F6] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+      <div className="rounded-xl border border-[#E5E7EB] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
         {/* Card header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] px-6 py-4">
           <div className="flex items-center gap-2.5">
             <h2 className="text-base font-extrabold text-[#1E293B]">Ապրանքների ցանկ</h2>
-            <span className="rounded-full bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-bold text-[#475569]">
+            <span className="rounded-lg bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-bold text-[#475569]">
               {total}
             </span>
           </div>
@@ -452,10 +575,10 @@ function AdminProductsPage() {
                 onBlur={() => sanitizeProductSearchBlur(searchQuery, handleSearchChange)}
                 onChange={(e) => sanitizeProductSearchChange(e.target.value, handleSearchChange)}
                 placeholder="Փնտրել..."
-                className={`w-44 rounded-xl border bg-[#F8FAFC] py-2 pr-3 pl-8 text-xs text-[#1E293B] outline-none transition-colors focus:bg-white sm:w-56 ${
+                className={`w-44 rounded-lg border bg-[#F8FAFC] py-2 pr-3 pl-8 text-xs text-[#1E293B] outline-none transition-colors focus:bg-white sm:w-56 ${
                   searchError
                     ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/15'
-                    : 'border-[#E2E8F0] focus:border-[#10B981]'
+                    : 'border-[#E2E8F0] focus:border-[#10B468]'
                 }`}
               />
               <SearchValidationAlert message={searchError} className="w-max max-w-xs" />
@@ -467,7 +590,7 @@ function AdminProductsPage() {
                 setEditingProduct(null)
                 setFormOpen(true)
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#10C971] to-[#059E56] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(16,185,129,0.45)] transition-all hover:brightness-105"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#1FD37F] to-[#0E9F5A] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(16,185,129,0.45)] transition-all hover:brightness-105"
             >
               <Plus className="h-4 w-4" />
               <span>Ավելացնել</span>
@@ -476,7 +599,7 @@ function AdminProductsPage() {
         </div>
 
         {/* Always-visible cascading filter bar */}
-        <div className="flex flex-wrap items-center gap-2.5 border-b border-[#EFEFF2] bg-[#FAFAFB] px-6 py-3">
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-[#E5E7EB] bg-[#FAFAFB] px-6 py-3">
           <div className="min-w-[200px] flex-1 sm:max-w-[240px]">
             <AdminSelect
               size="sm"
@@ -552,12 +675,28 @@ function AdminProductsPage() {
             />
           </div>
 
+          <div className="min-w-[190px] sm:w-[215px]">
+            <AdminSelect
+              size="sm"
+              value={sectionFilter}
+              ariaLabel="Գլխավոր էջի բաժին"
+              onChange={handleSectionChange}
+              options={[
+                { value: 'all', label: 'Գլխավոր էջի բոլոր բաժինները' },
+                { value: 'popular', label: 'Պահանջված ապրանքներ' },
+                { value: 'featured', label: 'Ընտրված / Առաջարկվող' },
+                { value: 'topSelling', label: 'Ամենավաճառվող' },
+                { value: 'deal', label: 'Օրվա առաջարկ' },
+              ]}
+            />
+          </div>
+
           <button
             type="button"
             onClick={resetFilters}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               hasActiveFilters
-                ? 'border-[#BCE3C9] bg-[#ECFDF5] text-[#059669] hover:bg-[#DEF9EC]'
+                ? 'border-[#A8EDCC] bg-[#E6FCF1] text-[#0E9F5A] hover:bg-[#E6FCF1]'
                 : 'border-[#E2E8F0] bg-white text-[#334155] hover:bg-[#F8FAFC]'
             }`}
           >
@@ -567,22 +706,33 @@ function AdminProductsPage() {
         </div>
 
         {selectedIds.size > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#BCE3C9] bg-[#F3FBF7] px-5 py-2.5 text-xs">
-            <span className="font-semibold text-[#249360]">
-              Ընտրված է {selectedIds.size} ապրանք
-            </span>
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#A8EDCC] bg-[#F3FDF8] px-5 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-[#0E9F5A]">
+                Ընտրված է {selectAllMatching ? total : selectedIds.size} ապրանք
+              </span>
+              {!selectAllMatching && total > selectedIds.size && (
+                <button
+                  type="button"
+                  onClick={() => setSelectAllMatching(true)}
+                  className="font-bold text-[#0E9F5A] underline decoration-[#10B468]/50 underline-offset-2 hover:text-[#087A43]"
+                >
+                  Ընտրել բոլոր {total}-ը
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                disabled={bulkUpdating}
+                disabled={bulkUpdating || bulkDeleting}
                 onClick={() => void handleBulkToggleActive(true)}
-                className="rounded-lg bg-[#3BB77E] px-3 py-1 font-semibold text-white hover:bg-[#249360] disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg bg-[#10B468] px-3 py-1 font-semibold text-white hover:bg-[#0E9F5A] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {bulkUpdating ? 'Թարմացվում է...' : 'Ակտիվացնել'}
               </button>
               <button
                 type="button"
-                disabled={bulkUpdating}
+                disabled={bulkUpdating || bulkDeleting}
                 onClick={() => void handleBulkToggleActive(false)}
                 className="rounded-lg border border-[#E5E7EB] bg-white px-3 py-1 font-semibold text-[#374151] hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -590,8 +740,20 @@ function AdminProductsPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setSelectedIds(new Set())}
-                className="rounded-lg px-2 py-1 font-semibold text-[#6B7280] hover:text-[#1F2937]"
+                disabled={bulkUpdating || bulkDeleting}
+                onClick={() => setBulkDeleteOpen(true)}
+                className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1 font-semibold text-white transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Ջնջել</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectAllMatching(false)
+                  setSelectedIds(new Set())
+                }}
+                className="rounded-lg px-2 py-1 font-semibold text-[#6B7280] hover:text-[#1A2433]"
               >
                 Մաքրել
               </button>
@@ -603,11 +765,11 @@ function AdminProductsPage() {
           products={products}
           categories={categories}
           loading={loading}
-          page={page}
-          pageSize={PAGE_SIZE}
-          serverPaginated
+          infiniteScroll
+          hasMore={hasMore}
+          loadingMore={loadingMore}
+          onLoadMore={() => void loadMoreProducts()}
           totalItems={total}
-          onPageChange={handlePageChange}
           selectable
           selectedIds={selectedIds}
           onToggleSelect={toggleSelect}
@@ -649,6 +811,16 @@ function AdminProductsPage() {
         title="Ջնջել ապրանքը"
         description={`Վստա՞հ եք, որ ցանկանում եք ջնջել «${deleteTarget?.name ?? ''}» ապրանքը։ Այս գործողությունը չի կարող հետ շրջվել։`}
         loading={deleting}
+      />
+
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={() => void handleConfirmBulkDelete()}
+        title="Ջնջել ընտրված ապրանքները"
+        description={`Վստա՞հ եք, որ ցանկանում եք ջնջել ${selectAllMatching ? total : selectedIds.size} ապրանք։ Այս գործողությունը չի կարող հետ շրջվել։`}
+        confirmLabel={`Ջնջել (${selectAllMatching ? total : selectedIds.size})`}
+        loading={bulkDeleting}
       />
       </div>
     </AdminPageReveal>

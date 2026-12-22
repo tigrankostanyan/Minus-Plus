@@ -38,13 +38,12 @@ const LOOPBACK_IPS = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
 function isInternalSsrRequest(req) {
   const ip = String(req.ip || req.socket?.remoteAddress || "").trim();
   if (!LOOPBACK_IPS.has(ip)) return false;
+  // The shared secret is mandatory: a static User-Agent is trivially forgeable.
   const configuredSecret = String(process.env.INTERNAL_SSR_SECRET || "").trim();
-  if (configuredSecret) {
-    const headerSecret = String(req.headers["x-internal-ssr-secret"] || "").trim();
-    if (!headerSecret || headerSecret.length !== configuredSecret.length) return false;
-    return crypto.timingSafeEqual(Buffer.from(headerSecret), Buffer.from(configuredSecret));
-  }
-  return String(req.headers["user-agent"] || "") === "PlusMinus-Web-SSR/1.0";
+  if (!configuredSecret) return false;
+  const headerSecret = String(req.headers["x-internal-ssr-secret"] || "").trim();
+  if (!headerSecret || headerSecret.length !== configuredSecret.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(headerSecret), Buffer.from(configuredSecret));
 }
 
 /* Builds a limiter with the shared 429 contract. */

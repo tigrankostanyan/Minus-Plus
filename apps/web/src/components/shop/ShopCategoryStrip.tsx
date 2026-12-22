@@ -1,8 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, Clock, Package, ShieldCheck } from 'lucide-react'
-import { CategoryIcon } from '~/components/common/CategoryIcon'
-import { CATEGORY_PHOTOS } from '~/constants/categoryPhotos'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import { getCategoryImageUrl } from '~/lib/media'
 import type { Category, Subcategory } from '~/types/shop'
@@ -27,10 +25,15 @@ export const ShopCategoryStrip = memo(function ShopCategoryStrip({
 }: ShopCategoryStripProps) {
   const { contact } = useStoreConfig()
   const freeThreshold = contact?.freeDeliveryThreshold ?? 10000
+  const deliveryDuration =
+    contact?.deliveryDuration?.trim() ||
+    contact?.workingHours?.deliveryDuration?.trim() ||
+    '35-50 րոպե'
   const activePhoto = activeCategory
-    ? getCategoryImageUrl(activeCategory.files) || CATEGORY_PHOTOS[activeCategory.slug]
+    ? getCategoryImageUrl(activeCategory.files, 'small') ||
+      getCategoryImageUrl(activeCategory.files, 'large')
     : undefined
-  const activeIsCutout = Boolean(activePhoto?.endsWith('.jpg') && activePhoto.startsWith('/category-photos/'))
+  const activeIsCutout = Boolean(activePhoto && /\.(jpe?g)$/i.test(activePhoto))
 
   const stripRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
@@ -140,7 +143,7 @@ export const ShopCategoryStrip = memo(function ShopCategoryStrip({
           <div className="rounded-[8px] bg-[#F6F7F9] px-2.5 py-2 text-center min-[380px]:px-3 sm:text-left">
             <div className="flex items-center justify-center gap-1 text-xs font-extrabold text-[#0E9F5A] sm:justify-start sm:text-sm">
               <Clock className="h-3.5 w-3.5 shrink-0" />
-              <span>35-50 ր</span>
+              <span>{deliveryDuration}</span>
             </div>
             <div className="text-[10px] text-[#6B7280] sm:text-[11px]">արագ առաքում</div>
           </div>
@@ -173,8 +176,10 @@ export const ShopCategoryStrip = memo(function ShopCategoryStrip({
         >
           {categories.map((cat) => {
             const isActive = activeCategory?.slug === cat.slug
-            const photo = getCategoryImageUrl(cat.files) || CATEGORY_PHOTOS[cat.slug]
-            const isCutout = Boolean(photo?.endsWith('.jpg') && photo.startsWith('/category-photos/'))
+            const photo =
+              getCategoryImageUrl(cat.files, 'small') ||
+              getCategoryImageUrl(cat.files, 'large')
+            const isCutout = Boolean(photo && /\.(jpe?g)$/i.test(photo))
 
             return (
               <Link
@@ -211,11 +216,7 @@ export const ShopCategoryStrip = memo(function ShopCategoryStrip({
                       }`}
                     />
                   ) : (
-                    <CategoryIcon
-                      iconName={cat.iconName}
-                      color={cat.accentColor}
-                      className="h-8 w-8"
-                    />
+                    <Package className="h-8 w-8 text-[#0E9F5A]" />
                   )}
                 </div>
                 <span
@@ -225,7 +226,7 @@ export const ShopCategoryStrip = memo(function ShopCategoryStrip({
                       : 'font-medium text-[#1A2433] group-hover:text-[#0E9F5A]'
                   }`}
                 >
-                  {cat.shortName || cat.name}
+                  {cat.name}
                 </span>
               </Link>
             )

@@ -5,7 +5,7 @@ export type GradientVariant = 'emerald' | 'blue' | 'purple' | 'orange'
 
 const VARIANT_CLASSES: Record<GradientVariant, string> = {
   emerald:
-    'bg-gradient-to-br from-[#10C971] to-[#059E56] shadow-[0_14px_28px_-10px_rgba(16,185,129,0.45)]',
+    'bg-gradient-to-br from-[#1FD37F] to-[#0E9F5A] shadow-[0_14px_28px_-10px_rgba(16,185,129,0.45)]',
   blue: 'bg-gradient-to-br from-[#1DA8EE] to-[#007BE5] shadow-[0_14px_28px_-10px_rgba(14,165,233,0.42)]',
   purple:
     'bg-gradient-to-br from-[#9D50FF] to-[#7329F5] shadow-[0_14px_28px_-10px_rgba(139,92,246,0.42)]',
@@ -32,7 +32,7 @@ export function GradientKpiCard({
 }) {
   return (
     <div
-      className={`relative flex flex-col justify-between overflow-hidden rounded-[22px] p-5 text-white transition-transform duration-200 hover:-translate-y-0.5 ${VARIANT_CLASSES[variant]}`}
+      className={`relative flex flex-col justify-between overflow-hidden rounded-xl p-5 text-white transition-transform duration-200 hover:-translate-y-0.5 ${VARIANT_CLASSES[variant]}`}
     >
       <div
         aria-hidden="true"
@@ -50,7 +50,7 @@ export function GradientKpiCard({
             {value}
           </p>
         </div>
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-xs">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20 backdrop-blur-xs">
           {icon}
         </div>
       </div>
@@ -172,8 +172,8 @@ export function SmoothAreaChart({
       >
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#10C971" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#10C971" stopOpacity="0.01" />
+            <stop offset="0%" stopColor="#1FD37F" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#1FD37F" stopOpacity="0.01" />
           </linearGradient>
         </defs>
 
@@ -208,7 +208,7 @@ export function SmoothAreaChart({
         <path
           d={linePath}
           fill="none"
-          stroke="#10C971"
+          stroke="#1FD37F"
           strokeWidth="2.75"
           strokeLinecap="round"
         />
@@ -231,8 +231,8 @@ export function SmoothAreaChart({
                 cx={pt.x}
                 cy={pt.y}
                 r={isActive ? 5.5 : 3}
-                fill={isActive ? '#10C971' : '#FFFFFF'}
-                stroke="#10C971"
+                fill={isActive ? '#1FD37F' : '#FFFFFF'}
+                stroke="#1FD37F"
                 strokeWidth={isActive ? 2.5 : 1.75}
               />
               <text
@@ -240,7 +240,7 @@ export function SmoothAreaChart({
                 y={vbH - 6}
                 textAnchor="middle"
                 fontSize="11"
-                fill={isActive ? '#0F172A' : '#94A3B8'}
+                fill={isActive ? '#1A2433' : '#94A3B8'}
                 fontWeight={isActive ? '700' : '500'}
               >
                 {pt.date}
@@ -265,7 +265,7 @@ export function SmoothAreaChart({
           left: `clamp(16%, ${tooltipLeftPct}%, 80%)`,
           top: `${tooltipTopPct}%`,
         }}
-        className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#334155] px-3 py-1 text-[11px] font-bold whitespace-nowrap text-white shadow-md transition-all duration-150"
+        className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-lg bg-[#334155] px-3 py-1 text-[11px] font-bold whitespace-nowrap text-white shadow-md transition-all duration-150"
       >
         {formatDram(active.revenue)} · {active.orders} պատվ․
       </div>
@@ -332,7 +332,7 @@ export function CategoryDonutChart({
                   cy={cy}
                   r={radius}
                   fill="none"
-                  stroke={seg.color || '#10C971'}
+                  stroke={seg.color || '#1FD37F'}
                   strokeWidth={activeIdx === seg.idx ? 25 : 22}
                   strokeDasharray={`${seg.arcLen} ${circumference}`}
                   strokeDashoffset={seg.offset}
@@ -347,7 +347,7 @@ export function CategoryDonutChart({
           </g>
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-2xl font-extrabold text-[#0F172A]">
+          <span className="text-2xl font-extrabold text-[#1A2433]">
             {activeItem ? activeItem.value : total}
           </span>
           <span className="max-w-[84px] truncate text-[11px] font-semibold text-[#64748B]">
@@ -362,16 +362,16 @@ export function CategoryDonutChart({
             key={seg.name}
             onMouseEnter={() => setActiveIdx(seg.idx)}
             onMouseLeave={() => setActiveIdx(null)}
-            className="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-2.5 py-1 text-xs transition-colors hover:bg-[#F8FAFC]"
+            className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 py-1 text-xs transition-colors hover:bg-[#F8FAFC]"
           >
             <span className="flex min-w-0 items-center gap-2">
               <span
                 className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ backgroundColor: seg.color || '#10C971' }}
+                style={{ backgroundColor: seg.color || '#1FD37F' }}
               />
               <span className="truncate font-medium text-[#334155]">{seg.name}</span>
             </span>
-            <span className="shrink-0 font-bold text-[#0F172A]">{seg.pct}%</span>
+            <span className="shrink-0 font-bold text-[#1A2433]">{seg.pct}%</span>
           </div>
         ))}
       </div>

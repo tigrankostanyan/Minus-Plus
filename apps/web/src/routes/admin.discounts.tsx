@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Camera, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { AdminPageReveal } from '~/components/admin/AdminPageReveal'
+import { HeroVisualPreviewEditor } from '~/components/admin/HeroVisualPreviewEditor'
 import { ConfirmDialog, StatusPill } from '~/components/admin/AdminUi'
 import {
   DealModal,
@@ -132,7 +133,7 @@ function AdminDiscountsPage() {
   return (
     <AdminPageReveal loading={loading} label="Բեռնվում են զեղչերը...">
       <div className="space-y-5">
-      <div className="rounded-[22px] border border-[#EEF2F6] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+      <div className="rounded-xl border border-[#E5E7EB] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] px-6 pt-4">
           <div className="flex flex-wrap items-center gap-5">
             {TABS.map((item) => (
@@ -142,8 +143,8 @@ function AdminDiscountsPage() {
                 onClick={() => setTab(item.id)}
                 className={`border-b-2 pb-3.5 text-xs font-semibold transition-colors ${
                   tab === item.id
-                    ? 'border-[#10B981] font-bold text-[#0F172A]'
-                    : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+                    ? 'border-[#10B468] font-bold text-[#1A2433]'
+                    : 'border-transparent text-[#64748B] hover:text-[#1A2433]'
                 }`}
               >
                 {item.label}
@@ -154,7 +155,7 @@ function AdminDiscountsPage() {
           <button
             type="button"
             onClick={handleAddClick}
-            className="mb-3 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#10C971] to-[#059E56] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(16,185,129,0.45)] transition-all hover:brightness-105"
+            className="mb-3 inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#1FD37F] to-[#0E9F5A] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(16,185,129,0.45)] transition-all hover:brightness-105"
           >
             <Plus className="h-4 w-4" />
             <span>Ավելացնել</span>
@@ -163,7 +164,7 @@ function AdminDiscountsPage() {
 
         {loading ? (
           <div className="flex min-h-[260px] items-center justify-center">
-            <Loader2 className="h-7 w-7 animate-spin text-[#10B981]" />
+            <Loader2 className="h-7 w-7 animate-spin text-[#10B468]" />
           </div>
         ) : (
           <>
@@ -190,10 +191,10 @@ function AdminDiscountsPage() {
                               <img
                                 src={img}
                                 alt={d.name}
-                                className="h-10 w-10 shrink-0 rounded-xl border border-[#EFEFF2] object-cover"
+                                className="h-10 w-10 shrink-0 rounded-lg border border-[#E5E7EB] object-cover"
                               />
                               <div>
-                                <p className="font-semibold text-[#1F2937]">{d.name}</p>
+                                <p className="font-semibold text-[#1A2433]">{d.name}</p>
                                 <p className="text-[11px] text-[#6B7280]">{d.producer}</p>
                               </div>
                             </div>
@@ -202,7 +203,7 @@ function AdminDiscountsPage() {
                             {d.productId}
                           </td>
                           <td className="px-3 py-3.5 whitespace-nowrap">
-                            <span className="font-bold text-[#249360]">
+                            <span className="font-bold text-[#0E9F5A]">
                               {formatDram(d.price)}
                             </span>
                             <span className="ml-1.5 text-[11px] text-[#9CA3AF] line-through">
@@ -238,7 +239,7 @@ function AdminDiscountsPage() {
                                   setEditingDeal(d)
                                   setDealModalOpen(true)
                                 }}
-                                className="inline-flex items-center gap-1 font-semibold text-[#249360] hover:underline"
+                                className="inline-flex items-center gap-1 font-semibold text-[#0E9F5A] hover:underline"
                               >
                                 <Pencil className="h-3.5 w-3.5" />
                                 <span>Խմբագրել</span>
@@ -251,8 +252,9 @@ function AdminDiscountsPage() {
                                     description: `Ջնջե՞լ «${d.name}» օրվա առաջարկը։`,
                                     onConfirm: async () => {
                                       await deleteDeal(d.dbId)
+                                      setDeals((prev) => prev.filter((x) => x.dbId !== d.dbId))
                                       showToast('Առաջարկը ջնջվեց')
-                                      await loadAll()
+                                      void loadAll()
                                     },
                                   })
                                 }
@@ -272,62 +274,69 @@ function AdminDiscountsPage() {
 
             {tab === 'banners' && (
               <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2 xl:grid-cols-3">
-                {banners.map((b) => {
+                {banners
+                  .filter((b) => (b.placement ?? 'promo_row') === 'promo_row')
+                  .map((b) => {
                   const img = getPromoBannerImageUrl(b.files, 'large') || b.image
+                  const categoryLabel =
+                    categories.find((c) => c.slug === b.category)?.name || b.category
                   return (
                     <div
                       key={b.dbId}
-                      className="flex flex-col justify-between rounded-2xl border border-[#EFEFF2] bg-white p-4"
+                      className="flex flex-col justify-between overflow-hidden rounded-xl border border-[#E5E7EB] bg-white"
                     >
-                      <div className="flex items-start gap-3">
+                      <div className="group/banner relative aspect-[16/9] w-full overflow-hidden bg-[#F8FAFC]">
                         <img
                           src={img}
-                          alt={b.title}
-                          className="h-16 w-16 shrink-0 rounded-xl border border-[#EFEFF2] object-cover"
+                          alt={categoryLabel}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover/banner:scale-[1.02]"
                         />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-bold text-[#6B7280]">
-                              {b.category}
-                            </span>
-                            <button
-                              type="button"
-                              disabled={togglingKey === `banner-${b.dbId}`}
-                              onClick={() =>
-                                void handleToggleActive(
-                                  `banner-${b.dbId}`,
-                                  () => updatePromoBanner(b.dbId, { isActive: !b.isActive }),
-                                  b.isActive ? 'Բանները անջատվեց' : 'Բանները ակտիվացվեց',
-                                )
-                              }
-                              className="disabled:opacity-60"
-                            >
-                              <StatusPill tone={b.isActive ? 'emerald' : 'amber'}>
-                                {b.isActive ? 'Ակտիվ' : 'Անջատված'}
-                              </StatusPill>
-                            </button>
-                          </div>
-                          <p className="mt-1 text-sm font-bold text-[#1F2937]">{b.title}</p>
-                          <p className="mt-1 text-xs text-[#6B7280]">Կոճակ՝ {b.ctaLabel}</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingBanner(b)
+                            setBannerModalOpen(true)
+                          }}
+                          className="absolute inset-0 z-10 flex items-center justify-center bg-black/0 transition-colors duration-200 group-hover/banner:bg-black/30"
+                        >
+                          <span className="flex scale-95 items-center gap-2 rounded-lg bg-white/95 px-3.5 py-2 text-xs font-bold text-[#1A2433] opacity-0 shadow-lg backdrop-blur-xs transition-all duration-200 group-hover/banner:scale-100 group-hover/banner:opacity-100">
+                            <Camera className="h-4 w-4 text-[#10B468]" />
+                            <span>Խմբագրել նկարը</span>
+                          </span>
+                        </button>
+                        <div className="absolute right-2.5 top-2.5 z-20">
+                          <button
+                            type="button"
+                            disabled={togglingKey === `banner-${b.dbId}`}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              void handleToggleActive(
+                                `banner-${b.dbId}`,
+                                () => updatePromoBanner(b.dbId, { isActive: !b.isActive }),
+                                b.isActive ? 'Բանները անջատվեց' : 'Բանները ակտիվացվեց',
+                              )
+                            }}
+                            className="disabled:opacity-60"
+                          >
+                            <StatusPill tone={b.isActive ? 'emerald' : 'amber'}>
+                              {b.isActive ? 'Ակտիվ' : 'Անջատված'}
+                            </StatusPill>
+                          </button>
                         </div>
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between border-t border-[#F3F4F6] pt-3">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] text-[#6B7280]">
-                          <span
-                            className="h-3.5 w-3.5 rounded-full border border-black/10"
-                            style={{ backgroundColor: b.bgColor }}
-                          />
-                          {b.bgColor}
+                      <div className="flex items-center justify-between gap-2 px-4 py-3">
+                        <span className="truncate text-xs font-bold text-[#1A2433]">
+                          {categoryLabel}
                         </span>
-                        <div className="flex items-center gap-2 text-xs">
+                        <div className="flex shrink-0 items-center gap-2 text-xs">
                           <button
                             type="button"
                             onClick={() => {
                               setEditingBanner(b)
                               setBannerModalOpen(true)
                             }}
-                            className="font-semibold text-[#249360] hover:underline"
+                            className="font-semibold text-[#0E9F5A] hover:underline"
                           >
                             Խմբագրել
                           </button>
@@ -336,11 +345,12 @@ function AdminDiscountsPage() {
                             onClick={() =>
                               setDeleteDialog({
                                 title: 'Ջնջել պրոմո բանները',
-                                description: `Ջնջե՞լ «${b.title}» բանները։`,
+                                description: `Ջնջե՞լ «${categoryLabel}» բանները։`,
                                 onConfirm: async () => {
                                   await deletePromoBanner(b.dbId)
+                                  setBanners((prev) => prev.filter((x) => x.dbId !== b.dbId))
                                   showToast('Բանները ջնջվեց')
-                                  await loadAll()
+                                  void loadAll()
                                 },
                               })
                             }
@@ -357,92 +367,54 @@ function AdminDiscountsPage() {
             )}
 
             {tab === 'slides' && (
-              <div className="grid grid-cols-1 gap-4 p-5 lg:grid-cols-2">
-                {slides.map((s) => {
-                  const img = getHeroSlideImageUrl(s.files, 'large') || s.image
-                  return (
-                    <div
-                      key={s.dbId}
-                      className="flex flex-col justify-between rounded-2xl border border-[#EFEFF2] bg-white p-4"
-                    >
-                      <div className="flex items-start gap-3.5">
-                        <img
-                          src={img}
-                          alt={s.title}
-                          className="h-20 w-24 shrink-0 rounded-xl border border-[#EFEFF2] object-cover"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="rounded-md bg-[#F3FBF7] px-2 py-0.5 text-[11px] font-semibold text-[#249360]">
-                              {s.badge || s.id}
-                            </span>
-                            <button
-                              type="button"
-                              disabled={togglingKey === `slide-${s.dbId}`}
-                              onClick={() =>
-                                void handleToggleActive(
-                                  `slide-${s.dbId}`,
-                                  () => updateHeroSlide(s.dbId, { isActive: !s.isActive }),
-                                  s.isActive ? 'Սլայդը անջատվեց' : 'Սլայդը ակտիվացվեց',
-                                )
-                              }
-                              className="disabled:opacity-60"
-                            >
-                              <StatusPill tone={s.isActive ? 'emerald' : 'amber'}>
-                                {s.isActive ? 'Ակտիվ' : 'Անջատված'}
-                              </StatusPill>
-                            </button>
-                          </div>
-                          <p className="mt-1.5 text-sm font-bold text-[#1F2937]">
-                            {s.title}
-                          </p>
-                          <p className="mt-1 line-clamp-2 text-xs text-[#6B7280]">
-                            {s.subtitle}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 flex items-center justify-between border-t border-[#F3F4F6] pt-3">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] text-[#6B7280]">
-                          <span
-                            className="h-3.5 w-3.5 rounded-full border border-black/10"
-                            style={{ backgroundColor: s.bgColor }}
-                          />
-                          {s.bgColor}
-                        </span>
-                        <div className="flex items-center gap-2 text-xs">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingSlide(s)
-                              setSlideModalOpen(true)
-                            }}
-                            className="font-semibold text-[#249360] hover:underline"
-                          >
-                            Խմբագրել
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setDeleteDialog({
-                                title: 'Ջնջել սլայդը',
-                                description: `Ջնջե՞լ «${s.title}» սլայդը։`,
-                                onConfirm: async () => {
-                                  await deleteHeroSlide(s.dbId)
-                                  showToast('Սլայդը ջնջվեց')
-                                  await loadAll()
-                                },
-                              })
-                            }
-                            className="rounded-lg p-1 text-[#9CA3AF] hover:bg-rose-50 hover:text-rose-600"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )
-                })}
+              <div className="p-5">
+                <HeroVisualPreviewEditor
+                  slides={slides}
+                  banners={banners}
+                  categories={categories}
+                  togglingKey={togglingKey}
+                  onEditSlide={(s) => {
+                    setEditingSlide(s)
+                    setSlideModalOpen(true)
+                  }}
+                  onAddSlide={() => {
+                    setEditingSlide(null)
+                    setSlideModalOpen(true)
+                  }}
+                  onToggleSlideActive={(s) =>
+                    void handleToggleActive(
+                      `slide-${s.dbId}`,
+                      () => updateHeroSlide(s.dbId, { isActive: !s.isActive }),
+                      s.isActive ? 'Սլայդը անջատվեց' : 'Սլայդը ակտիվացվեց',
+                    )
+                  }
+                  onDeleteSlide={(s) => {
+                    const categoryLabel = s.category
+                      ? categories.find((c) => c.slug === s.category)?.name || s.category
+                      : 'Բոլոր ապրանքները (Խանութ)'
+                    setDeleteDialog({
+                      title: 'Ջնջել սլայդը',
+                      description: `Ջնջե՞լ «${categoryLabel}» սլայդը։`,
+                      onConfirm: async () => {
+                        await deleteHeroSlide(s.dbId)
+                        setSlides((prev) => prev.filter((x) => x.dbId !== s.dbId))
+                        showToast('Սլայդը ջնջվեց')
+                        void loadAll()
+                      },
+                    })
+                  }}
+                  onEditBanner={(b) => {
+                    setEditingBanner(b)
+                    setBannerModalOpen(true)
+                  }}
+                  onToggleBannerActive={(b) =>
+                    void handleToggleActive(
+                      `banner-${b.dbId}`,
+                      () => updatePromoBanner(b.dbId, { isActive: !b.isActive }),
+                      b.isActive ? 'Բանները անջատվեց' : 'Բանները ակտիվացվեց',
+                    )
+                  }
+                />
               </div>
             )}
           </>
@@ -466,6 +438,7 @@ function AdminDiscountsPage() {
         open={slideModalOpen}
         onClose={() => setSlideModalOpen(false)}
         slide={editingSlide}
+        categories={categories}
         onSaved={() => void loadAll()}
       />
 

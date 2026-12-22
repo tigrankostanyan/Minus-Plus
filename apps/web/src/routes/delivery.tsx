@@ -69,6 +69,10 @@ function DeliveryPage() {
   const phone = contact?.phone?.trim() || '+37410500888'
   const telHref = `tel:${phone.replace(/[^\d+]/g, '')}`
   const workingHours = contact?.workingHours?.daily?.trim() || '09:00–23:00'
+  const deliveryDuration =
+    contact?.deliveryDuration?.trim() ||
+    contact?.workingHours?.deliveryDuration?.trim() ||
+    '35-50 րոպե'
   const defaultDistrict = contact?.defaultDeliveryDistrict?.trim() || 'Ք. Արթիկ'
   const deliveryFee =
     typeof contact?.deliveryFee === 'number' ? contact.deliveryFee : 800
@@ -113,6 +117,7 @@ function DeliveryPage() {
       workingHours,
       deliveryFee,
       freeThreshold,
+      deliveryDuration,
     }).map((item) => ({
       '@type': 'Question',
       name: item.question,
@@ -147,7 +152,7 @@ function DeliveryPage() {
             </span>
 
             <h1 className="text-2xl font-extrabold leading-[1.2] tracking-tight text-[#253D4E] sm:text-4xl lg:text-[2.65rem]">
-              Թարմ մթերքները՝ 35–50 րոպեում Ձեր դռան մոտ
+              Թարմ մթերքները՝ {deliveryDuration}-ում Ձեր դռան մոտ
             </h1>
 
             <p className="max-w-2xl text-sm leading-relaxed text-[#4B5862] sm:text-base">
@@ -244,6 +249,7 @@ function DeliveryPage() {
           workingHours={workingHours}
           phone={phone}
           defaultDistrict={defaultDistrict}
+          deliveryDuration={deliveryDuration}
         />
       </RevealOnScroll>
 
@@ -324,6 +330,7 @@ function DeliveryPage() {
           workingHours={workingHours}
           deliveryFee={deliveryFee}
           freeThreshold={freeThreshold}
+          deliveryDuration={deliveryDuration}
         />
 
         <div className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-[#BCE3C9] bg-gradient-to-r from-[#F3FBF7] to-[#DEF9EC]/60 p-5 sm:flex-row sm:items-center sm:p-6">

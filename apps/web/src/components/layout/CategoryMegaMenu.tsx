@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { BadgePercent, ChevronRight, Flame, Menu, X } from 'lucide-react'
-import { CategoryIcon } from '~/components/common/CategoryIcon'
-import { CATEGORY_PHOTOS } from '~/constants/categoryPhotos'
+import { BadgePercent, ChevronRight, Flame, Menu, Package, X } from 'lucide-react'
 import { useBodyScrollLock } from '~/hooks/useBodyScrollLock'
+import { getCategoryImageUrl } from '~/lib/media'
 import type { Category } from '~/types/shop'
 
 export function CategoryMegaMenu({
@@ -144,8 +143,10 @@ export function CategoryMegaMenu({
             <div className="mx-5 my-2 h-px bg-[#EBEBEB]" />
 
             {categories.map((cat) => {
-              const photo = CATEGORY_PHOTOS[cat.slug]
-              const isCutout = Boolean(photo?.endsWith('.jpg'))
+              const photo =
+                getCategoryImageUrl(cat.files, 'small') ||
+                getCategoryImageUrl(cat.files, 'large')
+              const isCutout = Boolean(photo && /\.(jpe?g)$/i.test(photo))
               const hasSubs = cat.subcategories.length > 0
               const isMobileExpanded = expandedMobileSlug === cat.slug
               const catRowInner = (
@@ -166,14 +167,8 @@ export function CategoryMegaMenu({
                         />
                       </span>
                     ) : (
-                      <span
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${cat.bgClass}`}
-                      >
-                        <CategoryIcon
-                          iconName={cat.iconName}
-                          color={cat.accentColor}
-                          className="h-5 w-5"
-                        />
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#ECFDF5] text-[#0E9F5A]">
+                        <Package className="h-5 w-5" />
                       </span>
                     )}
                     <span className="truncate">{cat.name}</span>
@@ -232,7 +227,7 @@ export function CategoryMegaMenu({
                               onClick={closeMenu}
                               className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-[13px] font-bold text-[#0E9F5A] transition-colors hover:bg-white"
                             >
-                              <span>Բոլորը՝ {cat.shortName || cat.name}</span>
+                              <span>Բոլորը՝ {cat.name}</span>
                               <span className="text-[11px] font-semibold text-[#0E9F5A]/80">
                                 {cat.itemCount}
                               </span>

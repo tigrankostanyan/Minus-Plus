@@ -1,5 +1,6 @@
 const DB = require("../models");
 const cache = require("../utils/cache");
+const redis = require("../utils/redisClient");
 const { jobQueue } = require("../utils/queue");
 const AppError = require("../utils/appError");
 const catchAsync = require("../utils/catchAsync");
@@ -96,15 +97,28 @@ exports.subscribe = catchAsync(async (req, res) => {
     throw new AppError("Խնդրում ենք մուտքագրել վավեր էլ․ հասցե", 400);
   }
 
-  const [subscriber] = await NewsletterSubscriber.findOrCreate({
+  const [subscriber, created] = await NewsletterSubscriber.findOrCreate({
     where: { email: rawEmail },
     defaults: { email: rawEmail, isActive: true },
   });
-  if (!subscriber.isActive) {
+  const reactivated = !created && !subscriber.isActive;
+  if (reactivated) {
     await subscriber.update({ isActive: true });
   }
 
-  if (process.env.EMAIL_USERNAME) {
+  // Only email on first signup / reactivation, and at most once per address per
+  // 24h, so this public endpoint cannot be used to spam a third party.
+  let allowWelcomeEmail = created || reactivated;
+  if (allowWelcomeEmail) {
+    try {
+      const ok = await redis.set(`sub_welcome:${rawEmail}`, "1", { EX: 86400, NX: true });
+      allowWelcomeEmail = Boolean(ok);
+    } catch {
+      allowWelcomeEmail = true; // Redis outage must not block signup
+    }
+  }
+
+  if (allowWelcomeEmail && process.env.EMAIL_USERNAME) {
     const user = { email: rawEmail, name: "Բաժանորդ" };
     const url = process.env.FRONTEND_URL || "https://plusminus.am";
     jobQueue

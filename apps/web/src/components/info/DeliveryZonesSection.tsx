@@ -23,6 +23,7 @@ interface DeliveryZonesSectionProps {
   workingHours?: string
   phone?: string
   defaultDistrict?: string
+  deliveryDuration?: string
 }
 
 export function DeliveryZonesSection({
@@ -31,6 +32,7 @@ export function DeliveryZonesSection({
   workingHours = '09:00–23:00',
   phone = '+37410500888',
   defaultDistrict = 'Ք. Արթիկ',
+  deliveryDuration = '35-50 րոպե',
 }: DeliveryZonesSectionProps) {
   const { contact } = useStoreConfig()
 
@@ -115,7 +117,7 @@ export function DeliveryZonesSection({
                 <Clock className="h-4 w-4 shrink-0 text-[#0E9F5A]" />
                 <span>Միջին ժամկետ</span>
               </span>
-              <span className="text-sm font-extrabold text-[#253D4E]">35–50 րոպե</span>
+              <span className="text-sm font-extrabold text-[#253D4E]">{deliveryDuration}</span>
             </div>
 
             <div className="flex items-center justify-between gap-3 py-3.5">

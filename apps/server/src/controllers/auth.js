@@ -85,7 +85,11 @@ exports.signIn = catchAsync(async (req, res, next) => {
         ip: req.ip,
         userAgent: req.headers["user-agent"],
         details: {
-          email,
+          emailHash: crypto
+            .createHash("sha256")
+            .update(email)
+            .digest("hex")
+            .slice(0, 12),
           reason: !user
             ? "user_not_found"
             : !passwordValid

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Bell, Mail, Trash2, X } from 'lucide-react'
+import { AdminNotificationsIntegrationCard } from '~/components/admin/AdminNotificationsIntegrationCard'
 import { AdminPageReveal } from '~/components/admin/AdminPageReveal'
 import { ConfirmDialog, StatusPill, formatAdminDate } from '~/components/admin/AdminUi'
 import { getOrderStatusTone } from '~/components/admin/OrderDetailModal'
@@ -32,6 +33,7 @@ function AdminNotificationsPage() {
     dismissAllNotificationOrders,
   } = useAdminLive()
 
+  const [tab, setTab] = useState<'feed' | 'integrations'>('feed')
   const [loading, setLoading] = useState(true)
   const [activeOrders, setActiveOrders] = useState<AdminOrder[]>([])
   const [messages, setMessages] = useState<ContactMessageItem[]>([])
@@ -126,10 +128,36 @@ function AdminNotificationsPage() {
   return (
     <AdminPageReveal loading={loading} label="Բեռնվում են ծանուցումները...">
       <div className="space-y-6">
-      <div className="flex flex-col rounded-[22px] border border-[#EEF2F6] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+        <div className="flex flex-wrap items-center gap-6 border-b border-[#E5E7EB] px-1">
+          {[
+            { id: 'feed' as const, label: 'Ծանուցումներ և հաղորդագրություններ' },
+            { id: 'integrations' as const, label: 'Telegram / WhatsApp' },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`border-b-2 pb-3 text-xs font-semibold transition-colors ${
+                tab === item.id
+                  ? 'border-[#10B468] font-bold text-[#1A2433]'
+                  : 'border-transparent text-[#64748B] hover:text-[#1A2433]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'integrations' ? (
+          <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] sm:p-6">
+            <AdminNotificationsIntegrationCard />
+          </div>
+        ) : (
+          <>
+      <div className="flex flex-col rounded-xl border border-[#E5E7EB] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] px-6 py-4">
           <div className="flex items-center gap-2">
-            <Bell className="h-4 w-4 text-[#10B981]" />
+            <Bell className="h-4 w-4 text-[#10B468]" />
             <h2 className="text-base font-extrabold text-[#1E293B]">
               Ակտիվ պատվերներ ({visibleOrders.length})
             </h2>
@@ -148,7 +176,7 @@ function AdminNotificationsPage() {
                 <span>Մաքրել բոլորը</span>
               </button>
             )}
-            <Link to="/admin/orders" className="text-xs font-bold text-[#10B981] hover:underline">
+            <Link to="/admin/orders" className="text-xs font-bold text-[#10B468] hover:underline">
               Կառավարել
             </Link>
           </div>
@@ -172,7 +200,7 @@ function AdminNotificationsPage() {
                   className="min-w-0 flex-1 text-left"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#0F172A]">{o.orderNumber}</span>
+                    <span className="font-bold text-[#1A2433]">{o.orderNumber}</span>
                     <StatusPill tone={getOrderStatusTone(o.status)}>
                       {getOrderStatusLabel(o.status)}
                     </StatusPill>
@@ -182,7 +210,7 @@ function AdminNotificationsPage() {
                   </p>
                 </button>
                 <div className="flex shrink-0 items-center gap-3">
-                  <span className="font-extrabold text-[#0F172A]">
+                  <span className="font-extrabold text-[#1A2433]">
                     {formatDram(o.total)}
                   </span>
                   <button
@@ -201,9 +229,9 @@ function AdminNotificationsPage() {
         )}
       </div>
 
-      <div className="rounded-[22px] border border-[#EEF2F6] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+      <div className="rounded-xl border border-[#E5E7EB] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
         <div className="flex items-center gap-2 border-b border-[#F1F5F9] px-6 py-4">
-          <Mail className="h-4 w-4 text-[#10B981]" />
+          <Mail className="h-4 w-4 text-[#10B468]" />
           <h2 className="text-base font-extrabold text-[#1E293B]">
             Հաճախորդների հաղորդագրությունները ({messages.length})
           </h2>
@@ -218,7 +246,7 @@ function AdminNotificationsPage() {
               <div key={m.id} className="flex items-start justify-between gap-4 px-5 py-4 text-xs">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-[#1F2937]">
+                    <span className="font-bold text-[#1A2433]">
                       {m.name} {m.lastname || ''}
                     </span>
                     <span className="text-[#6B7280]">{m.phone}</span>
@@ -259,6 +287,8 @@ function AdminNotificationsPage() {
         }
         confirmLabel="Ջնջել"
       />
+          </>
+        )}
       </div>
     </AdminPageReveal>
   )

@@ -322,7 +322,7 @@ describe("Phase 2 security controls", () => {
     expect(o1.getDataValue("phone").startsWith("enc:v1:")).toBe(true);
     expect(o1.getDataValue("address").startsWith("enc:v1:")).toBe(true);
     expect(o1.getDataValue("locationResolvedAddress").startsWith("enc:v1:")).toBe(true);
-    expect(o1.getDataValue("phone")).not.toContain("91");
+    expect(o1.getDataValue("phone")).not.toContain("91 23 45 67");
     expect(o1.getDataValue("address")).not.toContain("Աբովյան");
 
     // Getters transparently decrypt

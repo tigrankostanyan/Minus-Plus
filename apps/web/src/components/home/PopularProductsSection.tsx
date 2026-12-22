@@ -24,19 +24,29 @@ export const PopularProductsSection = memo(function PopularProductsSection({
 }: PopularProductsSectionProps) {
   const [activeTab, setActiveTab] = useState<TabId>('all')
 
-  const visibleProducts = useMemo(
-    () =>
-      products
-        .filter((item) => {
-          if (activeTab === 'all') return true
-          if (activeTab === 'featured') return item.isFeatured
-          if (activeTab === 'popular') return item.isPopular
-          if (activeTab === 'new') return item.isNew
-          return item.category === activeTab
-        })
-        .slice(0, 10),
-    [products, activeTab],
-  )
+  const visibleProducts = useMemo(() => {
+    if (activeTab === 'new') {
+      return [...products]
+        .sort((a, b) => (b.dbId ?? 0) - (a.dbId ?? 0))
+        .slice(0, 10)
+    }
+    const byRecentUpdate = (a: Product, b: Product) => {
+      const ta = a.updatedAt ? new Date(a.updatedAt).getTime() : 0
+      const tb = b.updatedAt ? new Date(b.updatedAt).getTime() : 0
+      if (tb !== ta) return tb - ta
+      return (b.dbId ?? 0) - (a.dbId ?? 0)
+    }
+    const filtered = products.filter((item) => {
+      if (activeTab === 'all') return true
+      if (activeTab === 'featured') return item.isFeatured
+      if (activeTab === 'popular') return item.isPopular
+      return item.category === activeTab
+    })
+    if (activeTab === 'featured' || activeTab === 'popular') {
+      return [...filtered].sort(byRecentUpdate).slice(0, 10)
+    }
+    return filtered.slice(0, 10)
+  }, [products, activeTab])
 
   return (
     <section className="mt-8 sm:mt-10">

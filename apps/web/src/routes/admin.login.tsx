@@ -245,7 +245,7 @@ function AdminLoginPage() {
     <div className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-[#F4F7FA] px-4 py-8">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full bg-[#10C971]/12 blur-3xl"
+        className="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full bg-[#1FD37F]/12 blur-3xl"
       />
       <div
         aria-hidden="true"
@@ -257,7 +257,7 @@ function AdminLoginPage() {
           phase === 'success' ? 'scale-[0.99] opacity-90' : 'opacity-100'
         }`}
       >
-        <div className="rounded-[28px] border border-[#EEF2F6] bg-white p-7 shadow-[0_20px_50px_-15px_rgba(15,23,42,0.12)] sm:p-9">
+        <div className="rounded-xl border border-[#E5E7EB] bg-white p-7 shadow-[0_20px_50px_-15px_rgba(15,23,42,0.12)] sm:p-9">
           {step === 'credentials' ? (
             <>
               <div className="flex flex-col items-center text-center">
@@ -269,11 +269,11 @@ function AdminLoginPage() {
                   }}
                   className="h-12 w-auto object-contain select-none"
                 />
-                <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#BCE3C9] bg-[#F3FBF7] px-3 py-1 text-[11px] font-bold text-[#249360]">
+                <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-[#A8EDCC] bg-[#F3FDF8] px-3 py-1 text-[11px] font-bold text-[#0E9F5A]">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   <span>Միայն ադմինիստրատորի մուտք</span>
                 </div>
-                <h1 className="mt-3 text-xl font-extrabold text-[#1F2937]">
+                <h1 className="mt-3 text-xl font-extrabold text-[#1A2433]">
                   Մուտք ադմին պանել
                 </h1>
                 <p className="mt-1 text-xs text-[#6B7280]">
@@ -302,7 +302,7 @@ function AdminLoginPage() {
                       onChange={(e) => setEmail(e.target.value)}
                       onBlur={() => setEmail((v) => v.trim())}
                       placeholder="admin@plusminus.am"
-                      className="w-full rounded-xl border border-[#E5E7EB] bg-white py-2.5 pr-3.5 pl-10 text-sm text-[#1F2937] outline-none transition-colors focus:border-[#3BB77E] focus:ring-3 focus:ring-[#3BB77E]/15 disabled:bg-[#F9FAFB]"
+                      className="w-full rounded-lg border border-[#E5E7EB] bg-white py-2.5 pr-3.5 pl-10 text-sm text-[#1A2433] outline-none transition-colors focus:border-[#10B468] focus:ring-3 focus:ring-[#10B468]/15 disabled:bg-[#F9FAFB]"
                     />
                   </div>
                 </div>
@@ -326,7 +326,7 @@ function AdminLoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full rounded-xl border border-[#E5E7EB] bg-white py-2.5 pr-10 pl-10 text-sm text-[#1F2937] outline-none transition-colors focus:border-[#3BB77E] focus:ring-3 focus:ring-[#3BB77E]/15 disabled:bg-[#F9FAFB]"
+                      className="w-full rounded-lg border border-[#E5E7EB] bg-white py-2.5 pr-10 pl-10 text-sm text-[#1A2433] outline-none transition-colors focus:border-[#10B468] focus:ring-3 focus:ring-[#10B468]/15 disabled:bg-[#F9FAFB]"
                     />
                     <button
                       type="button"
@@ -343,13 +343,19 @@ function AdminLoginPage() {
                   </div>
                 </div>
 
+                {error && (
+                  <p role="alert" className="rounded-lg bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-600">
+                    {error}
+                  </p>
+                )}
+
                 <button
                   type="submit"
                   disabled={phase !== 'idle'}
-                  className={`inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white shadow-[0_8px_20px_-6px_rgba(16,185,129,0.55)] transition-all duration-200 ${
+                  className={`inline-flex w-full items-center justify-center gap-2 rounded-lg py-3 text-sm font-bold text-white shadow-[0_8px_20px_-6px_rgba(16,185,129,0.55)] transition-all duration-200 ${
                     phase === 'success'
-                      ? 'bg-[#059E56]'
-                      : 'bg-gradient-to-r from-[#10C971] to-[#059E56] hover:brightness-105 disabled:cursor-wait disabled:opacity-85'
+                      ? 'bg-[#0E9F5A]'
+                      : 'bg-gradient-to-r from-[#1FD37F] to-[#0E9F5A] hover:brightness-105 disabled:cursor-wait disabled:opacity-85'
                   }`}
                 >
                   {phase === 'submitting' ? (
@@ -371,18 +377,18 @@ function AdminLoginPage() {
           ) : (
             <>
               <div className="flex flex-col items-center text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#BCE3C9] bg-[#F3FBF7] text-[#059E56]">
+                <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-[#A8EDCC] bg-[#F3FDF8] text-[#0E9F5A]">
                   {useRecoveryMode ? (
                     <KeyRound className="h-7 w-7" />
                   ) : (
                     <Smartphone className="h-7 w-7" />
                   )}
                 </div>
-                <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#BCE3C9] bg-[#F3FBF7] px-3 py-1 text-[11px] font-bold text-[#249360]">
+                <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-[#A8EDCC] bg-[#F3FDF8] px-3 py-1 text-[11px] font-bold text-[#0E9F5A]">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   <span>Երկփուլային անվտանգություն (2FA)</span>
                 </div>
-                <h1 className="mt-3 text-xl font-extrabold text-[#1F2937]">
+                <h1 className="mt-3 text-xl font-extrabold text-[#1A2433]">
                   Հաստատեք Ձեր ինքնությունը
                 </h1>
                 <p className="mt-1 text-xs text-[#6B7280]">
@@ -415,7 +421,7 @@ function AdminLoginPage() {
                         setMfaCode(e.target.value.replace(/[^\d]/g, '').slice(0, 6))
                       }
                       placeholder="000000"
-                      className="w-full rounded-xl border border-[#E5E7EB] bg-white px-4 py-3 text-center font-mono text-lg font-extrabold tracking-[0.45em] text-[#1F2937] outline-none transition-colors focus:border-[#3BB77E] focus:ring-3 focus:ring-[#3BB77E]/15 disabled:bg-[#F9FAFB]"
+                      className="w-full rounded-lg border border-[#E5E7EB] bg-white px-4 py-3 text-center font-mono text-lg font-extrabold tracking-[0.45em] text-[#1A2433] outline-none transition-colors focus:border-[#10B468] focus:ring-3 focus:ring-[#10B468]/15 disabled:bg-[#F9FAFB]"
                     />
                   </div>
                 ) : (
@@ -436,18 +442,24 @@ function AdminLoginPage() {
                       value={recoveryCode}
                       onChange={(e) => setRecoveryCode(e.target.value.toUpperCase())}
                       placeholder="XXXX-XXXX-XXXX-XXXX"
-                      className="w-full rounded-xl border border-[#E5E7EB] bg-white px-4 py-3 text-center font-mono text-sm font-bold tracking-widest text-[#1F2937] outline-none transition-colors focus:border-[#3BB77E] focus:ring-3 focus:ring-[#3BB77E]/15 disabled:bg-[#F9FAFB]"
+                      className="w-full rounded-lg border border-[#E5E7EB] bg-white px-4 py-3 text-center font-mono text-sm font-bold tracking-widest text-[#1A2433] outline-none transition-colors focus:border-[#10B468] focus:ring-3 focus:ring-[#10B468]/15 disabled:bg-[#F9FAFB]"
                     />
                   </div>
+                )}
+
+                {error && (
+                  <p role="alert" className="rounded-lg bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-600">
+                    {error}
+                  </p>
                 )}
 
                 <button
                   type="submit"
                   disabled={phase !== 'idle'}
-                  className={`inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white shadow-[0_8px_20px_-6px_rgba(16,185,129,0.55)] transition-all duration-200 ${
+                  className={`inline-flex w-full items-center justify-center gap-2 rounded-lg py-3 text-sm font-bold text-white shadow-[0_8px_20px_-6px_rgba(16,185,129,0.55)] transition-all duration-200 ${
                     phase === 'success'
-                      ? 'bg-[#059E56]'
-                      : 'bg-gradient-to-r from-[#10C971] to-[#059E56] hover:brightness-105 disabled:cursor-wait disabled:opacity-85'
+                      ? 'bg-[#0E9F5A]'
+                      : 'bg-gradient-to-r from-[#1FD37F] to-[#0E9F5A] hover:brightness-105 disabled:cursor-wait disabled:opacity-85'
                   }`}
                 >
                   {phase === 'submitting' ? (
@@ -473,7 +485,7 @@ function AdminLoginPage() {
                       setUseRecoveryMode((prev) => !prev)
                       setError(null)
                     }}
-                    className="font-semibold text-[#249360] hover:underline"
+                    className="font-semibold text-[#0E9F5A] hover:underline"
                   >
                     {useRecoveryMode
                       ? 'Օգտագործել Authenticator կոդը'
@@ -483,7 +495,7 @@ function AdminLoginPage() {
                     type="button"
                     disabled={phase !== 'idle'}
                     onClick={handleBackToCredentials}
-                    className="font-semibold text-[#6B7280] hover:text-[#1F2937]"
+                    className="font-semibold text-[#6B7280] hover:text-[#1A2433]"
                   >
                     Վերադառնալ
                   </button>
@@ -496,7 +508,7 @@ function AdminLoginPage() {
         <div className="mt-5 text-center">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B7280] transition-colors hover:text-[#249360]"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B7280] transition-colors hover:text-[#0E9F5A]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Վերադառնալ խանութ</span>

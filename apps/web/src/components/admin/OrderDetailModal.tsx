@@ -187,7 +187,7 @@ export function OrderDetailModal({
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#374151] hover:bg-[#F9FAFB]"
+            className="rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#374151] hover:bg-[#F9FAFB]"
           >
             Փակել
           </button>
@@ -195,7 +195,7 @@ export function OrderDetailModal({
             type="button"
             onClick={() => void handleSave()}
             disabled={saving}
-            className="rounded-xl bg-[#3BB77E] px-5 py-2 text-xs font-semibold text-white hover:bg-[#249360] disabled:opacity-60"
+            className="rounded-lg bg-[#10B468] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E9F5A] disabled:opacity-60"
           >
             {saving
               ? 'Պահպանվում է...'
@@ -208,7 +208,7 @@ export function OrderDetailModal({
     >
       <div className="space-y-4">
         {externallyUpdated && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-800">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-800">
             <span>Այս պատվերը թարմացվել է սերվերում այլ ադմինի կողմից։ Ձեր մուտքագրած տվյալները պահպանված են։</span>
             <button
               type="button"
@@ -235,25 +235,25 @@ export function OrderDetailModal({
           </div>
         )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="space-y-2 rounded-xl border border-[#EFEFF2] bg-[#FAFAFB] p-3.5 text-xs">
-            <p className="font-bold text-[#1F2937]">Գնորդի տվյալներ</p>
+          <div className="space-y-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFB] p-3.5 text-xs">
+            <p className="font-bold text-[#1A2433]">Գնորդի տվյալներ</p>
             <div className="flex items-center gap-2 text-[#4B5563]">
-              <User className="h-3.5 w-3.5 shrink-0 text-[#3BB77E]" />
-              <span className="font-semibold text-[#1F2937]">{activeOrder.customerName}</span>
+              <User className="h-3.5 w-3.5 shrink-0 text-[#10B468]" />
+              <span className="font-semibold text-[#1A2433]">{activeOrder.customerName}</span>
             </div>
             <div className="flex items-center gap-2 text-[#4B5563]">
-              <Phone className="h-3.5 w-3.5 shrink-0 text-[#3BB77E]" />
+              <Phone className="h-3.5 w-3.5 shrink-0 text-[#10B468]" />
               <a
                 href={`tel:${activeOrder.phone.replace(/[^\d+]/g, '')}`}
-                className="font-semibold text-[#249360] hover:underline"
+                className="font-semibold text-[#0E9F5A] hover:underline"
               >
                 {activeOrder.phone}
               </a>
             </div>
             <div className="flex items-start gap-2 text-[#4B5563]">
-              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#3BB77E]" />
+              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B468]" />
               <span>
-                <strong className="text-[#1F2937]">{activeOrder.deliveryDistrict}</strong> —{' '}
+                <strong className="text-[#1A2433]">{activeOrder.deliveryDistrict}</strong> —{' '}
                 {activeOrder.address}
               </span>
             </div>
@@ -262,7 +262,7 @@ export function OrderDetailModal({
                 href={mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-lg bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#249360] hover:bg-[#DEF9EC]"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#E6FCF1] px-2.5 py-1 text-[11px] font-semibold text-[#0E9F5A] hover:bg-[#E6FCF1]"
               >
                 <span>Բացել Google Maps-ում</span>
                 <ExternalLink className="h-3 w-3" />
@@ -270,9 +270,9 @@ export function OrderDetailModal({
             )}
           </div>
 
-          <div className="space-y-2.5 rounded-xl border border-[#EFEFF2] bg-[#FAFAFB] p-3.5 text-xs">
+          <div className="space-y-2.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFB] p-3.5 text-xs">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-[#1F2937]">Կարգավիճակ</span>
+              <span className="font-bold text-[#1A2433]">Կարգավիճակ</span>
               <StatusPill tone={getOrderStatusTone(status)}>
                 {getOrderStatusLabel(status)}
               </StatusPill>
@@ -321,9 +321,9 @@ export function OrderDetailModal({
         </div>
 
         {showTimeframeEditor && (
-          <div className="space-y-2.5 rounded-xl border border-[#BCE3C9] bg-[#F3FBF7] p-3.5 text-xs">
+          <div className="space-y-2.5 rounded-lg border border-[#A8EDCC] bg-[#F3FDF8] p-3.5 text-xs">
             <label className={ADMIN_LABEL_CLASS}>
-              <span className="inline-flex items-center gap-1.5 text-[#18754B]">
+              <span className="inline-flex items-center gap-1.5 text-[#0E9F5A]">
                 <Clock className="h-3.5 w-3.5" />
                 <span>Առաքման ժամկետ {needsTimeframe ? '*' : ''}</span>
               </span>
@@ -339,10 +339,10 @@ export function OrderDetailModal({
                       setDeliveryTimeframe(preset)
                       setError(null)
                     }}
-                    className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
                       selected
-                        ? 'border-[#3BB77E] bg-[#DEF9EC] text-[#18754B]'
-                        : 'border-[#E5E7EB] bg-white text-[#4B5563] hover:border-[#BCE3C9]'
+                        ? 'border-[#10B468] bg-[#E6FCF1] text-[#0E9F5A]'
+                        : 'border-[#E5E7EB] bg-white text-[#4B5563] hover:border-[#A8EDCC]'
                     }`}
                   >
                     {preset}
@@ -373,9 +373,9 @@ export function OrderDetailModal({
           </div>
         )}
 
-        <div className="overflow-hidden rounded-xl border border-[#EFEFF2]">
+        <div className="overflow-hidden rounded-lg border border-[#E5E7EB]">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#EFEFF2] bg-[#F9FAFB] text-[#6B7280]">
+            <thead className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280]">
               <tr>
                 <th className="px-3.5 py-2.5 font-semibold">Ապրանք</th>
                 <th className="px-3.5 py-2.5 font-semibold">Փաթեթ</th>
@@ -387,7 +387,7 @@ export function OrderDetailModal({
             <tbody className="divide-y divide-[#F3F4F6]">
               {(activeOrder.items ?? []).map((item) => (
                 <tr key={item.id}>
-                  <td className="px-3.5 py-2.5 font-medium text-[#1F2937]">
+                  <td className="px-3.5 py-2.5 font-medium text-[#1A2433]">
                     <div className="flex items-center gap-2.5">
                       <OrderItemThumbnail
                         item={item}
@@ -396,7 +396,7 @@ export function OrderDetailModal({
                         roundedClass="rounded-lg"
                       />
                       <div className="min-w-0">
-                        <p className="font-semibold text-[#1F2937]">{item.productName}</p>
+                        <p className="font-semibold text-[#1A2433]">{item.productName}</p>
                         {item.productSku && (
                           <p className="text-[11px] text-[#9CA3AF]">{item.productSku}</p>
                         )}
@@ -407,10 +407,10 @@ export function OrderDetailModal({
                   <td className="px-3.5 py-2.5 text-right text-[#4B5563]">
                     {formatDram(item.unitPrice)}
                   </td>
-                  <td className="px-3.5 py-2.5 text-right font-semibold text-[#1F2937]">
+                  <td className="px-3.5 py-2.5 text-right font-semibold text-[#1A2433]">
                     {item.quantity}
                   </td>
-                  <td className="px-3.5 py-2.5 text-right font-bold text-[#1F2937]">
+                  <td className="px-3.5 py-2.5 text-right font-bold text-[#1A2433]">
                     {formatDram(item.lineTotal)}
                   </td>
                 </tr>
@@ -419,13 +419,13 @@ export function OrderDetailModal({
           </table>
         </div>
 
-        <div className="space-y-1.5 rounded-xl border border-[#EFEFF2] bg-[#FAFAFB] p-3.5 text-xs">
+        <div className="space-y-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFB] p-3.5 text-xs">
           <div className="flex justify-between text-[#4B5563]">
             <span>Ապրանքների արժեք՝</span>
             <span className="font-semibold">{formatDram(activeOrder.subtotal)}</span>
           </div>
           {activeOrder.discountAmount > 0 && (
-            <div className="flex justify-between text-[#249360]">
+            <div className="flex justify-between text-[#0E9F5A]">
               <span>Զեղչ՝</span>
               <span className="font-semibold">-{formatDram(activeOrder.discountAmount)}</span>
             </div>
@@ -436,9 +436,9 @@ export function OrderDetailModal({
               {activeOrder.deliveryFee > 0 ? formatDram(activeOrder.deliveryFee) : 'Անվճար'}
             </span>
           </div>
-          <div className="flex justify-between border-t border-[#E5E7EB] pt-2 text-sm font-extrabold text-[#1F2937]">
+          <div className="flex justify-between border-t border-[#E5E7EB] pt-2 text-sm font-extrabold text-[#1A2433]">
             <span>Ընդամենը՝</span>
-            <span className="text-[#249360]">{formatDram(activeOrder.total)}</span>
+            <span className="text-[#0E9F5A]">{formatDram(activeOrder.total)}</span>
           </div>
         </div>
 
@@ -454,7 +454,7 @@ export function OrderDetailModal({
         </div>
 
         {error && (
-          <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600">
+          <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600">
             {error}
           </p>
         )}

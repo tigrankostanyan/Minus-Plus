@@ -1,6 +1,14 @@
 import type { OrderPaymentMethod, OrderStatus } from '~/constants/orders'
+import {
+  API_BASE,
+  createTimeoutSignal,
+  ensureCsrfToken,
+  fetchCsrfToken,
+} from '~/lib/httpClient'
+import { invalidateStorefrontCaches } from '~/services/productService'
 import type {
   AboutInfo,
+  AboutPageContent,
   Category,
   DealItem,
   FileItem,
@@ -14,20 +22,6 @@ import type {
 
 export type { OrderPaymentMethod, OrderStatus }
 
-const API_BASE = '/api/v1'
-const CSRF_COOKIE_NAME = '_csrf'
-const CSRF_FRESH_WINDOW_MS = 50 * 60 * 1000
-
-function isFreshCsrfToken(token: string | null): token is string {
-  if (!token) return false
-  const parts = token.split('.')
-  if (parts.length !== 3) return false
-  const issuedAt = Number.parseInt(parts[1], 36)
-  if (!Number.isFinite(issuedAt)) return false
-  const ageMs = Date.now() - issuedAt
-  return ageMs >= -60_000 && ageMs < CSRF_FRESH_WINDOW_MS
-}
-
 export class AdminApiError extends Error {
   status: number
   code?: string
@@ -40,86 +34,10 @@ export class AdminApiError extends Error {
   }
 }
 
-function readCsrfCookie(): string | null {
-  if (typeof document === 'undefined') return null
-  const prefix = `${CSRF_COOKIE_NAME}=`
-  for (const part of document.cookie.split(';')) {
-    const trimmed = part.trim()
-    if (trimmed.startsWith(prefix)) {
-      return decodeURIComponent(trimmed.slice(prefix.length))
-    }
-  }
-  return null
-}
-
-let inFlightCsrfPromise: Promise<string | null> | null = null
 let unauthorizedHandler: (() => void) | null = null
 
 export function setAdminUnauthorizedHandler(handler: (() => void) | null): void {
   unauthorizedHandler = handler
-}
-
-async function fetchCsrfToken(): Promise<string | null> {
-  if (inFlightCsrfPromise) return inFlightCsrfPromise
-  inFlightCsrfPromise = (async () => {
-    const { signal, cleanup } = createTimeoutSignal(8000)
-    try {
-      const res = await fetch(`${API_BASE}/user/csrf-token`, {
-        method: 'GET',
-        credentials: 'include',
-        signal,
-      })
-      if (!res.ok) return null
-      const data = (await res.json()) as { csrfToken?: string }
-      return data.csrfToken || readCsrfCookie()
-    } catch {
-      return null
-    } finally {
-      cleanup()
-      inFlightCsrfPromise = null
-    }
-  })()
-  return inFlightCsrfPromise
-}
-
-async function ensureCsrfToken(): Promise<string | null> {
-  const existing = readCsrfCookie()
-  if (isFreshCsrfToken(existing)) return existing
-  return fetchCsrfToken()
-}
-
-function createTimeoutSignal(
-  timeoutMs: number,
-  externalSignal?: AbortSignal,
-): { signal: AbortSignal; cleanup: () => void } {
-  const anyFn = (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any
-  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-    const timeoutSignal = AbortSignal.timeout(timeoutMs)
-    if (!externalSignal) {
-      return { signal: timeoutSignal, cleanup: () => {} }
-    }
-    if (typeof anyFn === 'function') {
-      return { signal: anyFn([externalSignal, timeoutSignal]), cleanup: () => {} }
-    }
-  }
-
-  const controller = new AbortController()
-  const onExternalAbort = () => controller.abort(externalSignal?.reason)
-  if (externalSignal) {
-    if (externalSignal.aborted) {
-      controller.abort(externalSignal.reason)
-    } else {
-      externalSignal.addEventListener('abort', onExternalAbort, { once: true })
-    }
-  }
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
-  return {
-    signal: controller.signal,
-    cleanup: () => {
-      clearTimeout(timer)
-      externalSignal?.removeEventListener('abort', onExternalAbort)
-    },
-  }
 }
 
 async function request<T>(
@@ -214,6 +132,10 @@ async function request<T>(
       res.status,
       errorCode,
     )
+  }
+
+  if (isMutation && res.ok) {
+    invalidateStorefrontCaches()
   }
 
   return (data ?? ({} as T))
@@ -691,6 +613,7 @@ export async function getAdminProductsPage(params?: {
   category?: string
   subcategory?: string
   status?: string
+  tab?: string
   page?: number
   limit?: number
   fields?: 'card' | 'full'
@@ -709,6 +632,7 @@ export async function getAdminProductsPage(params?: {
     sp.set('subcategory', params.subcategory)
   }
   if (params?.status && params.status !== 'all') sp.set('status', params.status)
+  if (params?.tab && params.tab !== 'all') sp.set('tab', params.tab)
   if (params?.fields) sp.set('fields', params.fields)
   const res = await request<{
     products: AdminProduct[]
@@ -775,6 +699,24 @@ export async function deleteProduct(id: number | string): Promise<void> {
   })
 }
 
+export async function bulkDeleteProducts(payload: {
+  ids?: number[]
+  all?: boolean
+  filters?: {
+    q?: string
+    category?: string
+    subcategory?: string
+    status?: string
+    tab?: string
+  }
+}): Promise<{ deletedCount: number }> {
+  const res = await request<{ deletedCount: number }>('/products/bulk-delete', {
+    method: 'POST',
+    body: payload,
+  })
+  return { deletedCount: res.deletedCount ?? 0 }
+}
+
 /* ─────────────────────────── Categories ─────────────────────────── */
 
 export async function getAdminCategories(): Promise<AdminCategory[]> {
@@ -784,7 +726,9 @@ export async function getAdminCategories(): Promise<AdminCategory[]> {
   return res.categories ?? []
 }
 
-export async function createCategory(payload: Record<string, unknown>): Promise<AdminCategory> {
+export async function createCategory(
+  payload: FormData | Record<string, unknown>,
+): Promise<AdminCategory> {
   const res = await request<{ category: AdminCategory }>('/categories', {
     method: 'POST',
     body: payload,
@@ -794,7 +738,7 @@ export async function createCategory(payload: Record<string, unknown>): Promise<
 
 export async function updateCategory(
   id: number,
-  payload: Record<string, unknown>,
+  payload: FormData | Record<string, unknown>,
 ): Promise<AdminCategory> {
   const res = await request<{ category: AdminCategory }>(`/categories/${id}`, {
     method: 'PATCH',
@@ -1021,12 +965,20 @@ export async function getAboutSettings(): Promise<AboutInfo | null> {
 }
 
 export async function updateAboutSettings(
-  payload: { title: string; description: string; image?: File | null },
+  payload: {
+    title: string
+    description: string
+    content?: AboutPageContent | null
+    image?: File | null
+  },
 ): Promise<AboutInfo> {
   if (payload.image) {
     const formData = new FormData()
     formData.append('title', payload.title)
     formData.append('description', payload.description)
+    if (payload.content !== undefined) {
+      formData.append('content', JSON.stringify(payload.content))
+    }
     formData.append('about_img', payload.image)
     const res = await request<{ data: AboutInfo }>('/about-settings', {
       method: 'PUT',
@@ -1036,13 +988,22 @@ export async function updateAboutSettings(
   }
   const res = await request<{ data: AboutInfo }>('/about-settings', {
     method: 'PUT',
-    body: { title: payload.title, description: payload.description },
+    body: {
+      title: payload.title,
+      description: payload.description,
+      ...(payload.content !== undefined ? { content: payload.content } : {}),
+    },
   })
   return res.data
 }
 
 export async function deleteAboutImage(): Promise<void> {
   await request('/about-settings/image', { method: 'DELETE' })
+}
+
+export async function deleteAdminImage(fileId: number): Promise<void> {
+  await request(`/image/${fileId}`, { method: 'DELETE' })
+  invalidateStorefrontCaches()
 }
 
 export async function getSiteSettings(): Promise<SiteSettingsData | null> {

@@ -1,8 +1,7 @@
 import { memo, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, BadgePercent, ChevronDown, ChevronUp } from 'lucide-react'
-import { CategoryIcon } from '~/components/common/CategoryIcon'
-import { CATEGORY_PHOTOS } from '~/constants/categoryPhotos'
+import { ArrowRight, BadgePercent, ChevronDown, ChevronUp, Package } from 'lucide-react'
+import { getCategoryImageUrl } from '~/lib/media'
 import type { Category, Product } from '~/types/shop'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
 
@@ -114,9 +113,11 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
           </Link>
 
           {activeCategory.subcategories.map((sub) => {
-            const subPhoto =
-              subcategoryImageMap.get(sub.slug) || CATEGORY_PHOTOS[activeCategory.slug]
-            const isCutout = Boolean(subPhoto?.startsWith('/category-photos/') && subPhoto.endsWith('.jpg'))
+            const categoryFallbackPhoto =
+              getCategoryImageUrl(activeCategory.files, 'small') ||
+              getCategoryImageUrl(activeCategory.files, 'large')
+            const subPhoto = subcategoryImageMap.get(sub.slug) || categoryFallbackPhoto
+            const isCutout = Boolean(subPhoto && /\.(jpe?g)$/i.test(subPhoto) && subPhoto === categoryFallbackPhoto)
             return (
               <Link
                 key={sub.slug}
@@ -154,14 +155,8 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
                     />
                   </div>
                 ) : (
-                  <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg min-[360px]:h-12 min-[360px]:w-12 sm:h-14 sm:w-14 sm:rounded-xl ${activeCategory.bgClass}`}
-                  >
-                    <CategoryIcon
-                      iconName={activeCategory.iconName}
-                      color={activeCategory.accentColor}
-                      className="h-5 w-5 sm:h-7 sm:w-7"
-                    />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#ECFDF5] text-[#0E9F5A] min-[360px]:h-12 min-[360px]:w-12 sm:h-14 sm:w-14 sm:rounded-xl">
+                    <Package className="h-5 w-5 sm:h-7 sm:w-7" />
                   </div>
                 )}
               </Link>
@@ -188,8 +183,10 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
           </Link>
 
           {visibleCategories.map((cat) => {
-            const photo = CATEGORY_PHOTOS[cat.slug]
-            const isCutout = Boolean(photo?.endsWith('.jpg'))
+            const photo =
+              getCategoryImageUrl(cat.files, 'small') ||
+              getCategoryImageUrl(cat.files, 'large')
+            const isCutout = Boolean(photo && /\.(jpe?g)$/i.test(photo))
             return (
               <Link
                 key={cat.slug}
@@ -199,7 +196,7 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
               >
                 <div className="flex h-full min-w-0 flex-1 flex-col justify-between py-0.5 sm:py-1">
                   <h3 className="line-clamp-2 text-[12px] font-bold leading-snug text-[#1A2433] transition-colors group-hover:text-[#0E9F5A] min-[360px]:text-[13px] sm:text-[14px]">
-                    {cat.shortName}
+                    {cat.name}
                   </h3>
                   <span className="text-[10px] font-medium text-[#8D9299] sm:text-[11px]">{cat.itemCount} ապրանք</span>
                 </div>
@@ -225,14 +222,8 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
                     />
                   </div>
                 ) : (
-                  <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg min-[360px]:h-12 min-[360px]:w-12 sm:h-14 sm:w-14 sm:rounded-xl ${cat.bgClass}`}
-                  >
-                    <CategoryIcon
-                      iconName={cat.iconName}
-                      color={cat.accentColor}
-                      className="h-5 w-5 sm:h-7 sm:w-7"
-                    />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#ECFDF5] text-[#0E9F5A] min-[360px]:h-12 min-[360px]:w-12 sm:h-14 sm:w-14 sm:rounded-xl">
+                    <Package className="h-5 w-5 sm:h-7 sm:w-7" />
                   </div>
                 )}
               </Link>

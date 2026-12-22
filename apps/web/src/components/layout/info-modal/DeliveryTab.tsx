@@ -6,6 +6,10 @@ export function DeliveryTab() {
   const { contact } = useStoreConfig()
   const phone = contact?.phone || ''
   const hours = contact?.workingHours?.daily || ''
+  const deliveryDuration =
+    contact?.deliveryDuration?.trim() ||
+    contact?.workingHours?.deliveryDuration?.trim() ||
+    '35-50 րոպե'
   const district = contact?.defaultDeliveryDistrict || ''
   const freeThreshold = contact?.freeDeliveryThreshold ?? 0
   const deliveryFee = contact?.deliveryFee ?? 0
@@ -21,8 +25,8 @@ export function DeliveryTab() {
       <h3 className="text-lg font-extrabold text-[#253D4E]">Առաքման պայմաններ</h3>
       <p className="leading-relaxed">
         {district
-          ? `${district}-ում և հարակից համայնքներում պատվերները առաքվում են միջինը 35-50 րոպեում՝ թարմ վիճակում և անմիջապես ձեր դռան մոտ։`
-          : 'Պատվերները առաքվում են միջինը 35-50 րոպեում՝ թարմ վիճակում և անմիջապես ձեր դռան մոտ։'}
+          ? `${district}-ում և հարակից համայնքներում պատվերները առաքվում են միջինը ${deliveryDuration}-ում՝ թարմ վիճակում և անմիջապես ձեր դռան մոտ։`
+          : `Պատվերները առաքվում են միջինը ${deliveryDuration}-ում՝ թարմ վիճակում և անմիջապես ձեր դռան մոտ։`}
       </p>
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -32,7 +36,7 @@ export function DeliveryTab() {
             <span>Արագ առաքում</span>
           </div>
           <p className="mt-1 text-xs">
-            35-50 րոպեում անմիջապես ձեր դռան մոտ
+            {deliveryDuration}-ում անմիջապես ձեր դռան մոտ
             {freeThreshold > 0
               ? `։ Անվճար առաքում՝ սկսած ${formatDram(freeThreshold)}-ից։`
               : '։'}

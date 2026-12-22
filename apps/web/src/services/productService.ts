@@ -71,6 +71,13 @@ const CLIENT_GLOBAL_CACHE = new Map<string, { expiresAt: number; data: unknown }
 const CLIENT_LAST_GOOD = new Map<string, unknown>()
 const CLIENT_GLOBAL_IN_FLIGHT = new Map<string, Promise<unknown>>()
 
+export function invalidateStorefrontCaches(): void {
+  CLIENT_GLOBAL_CACHE.clear()
+  CLIENT_LAST_GOOD.clear()
+  ssrGlobalCache.clear()
+  ssrDynamicCache.clear()
+}
+
 function getFromLruMap<T>(
   cache: Map<string, { expiresAt: number; data: T }>,
   key: string,
@@ -665,8 +672,15 @@ export async function fetchContact(): Promise<StoreContact | null> {
         telegram: typeof raw.telegram === 'string' && raw.telegram.trim() ? raw.telegram.trim() : null,
         workingHours:
           raw.workingHours && typeof raw.workingHours === 'object'
-            ? (raw.workingHours as { daily?: string })
+            ? (raw.workingHours as { daily?: string; deliveryDuration?: string })
             : null,
+        deliveryDuration:
+          raw.workingHours &&
+          typeof raw.workingHours === 'object' &&
+          typeof (raw.workingHours as { deliveryDuration?: unknown }).deliveryDuration === 'string' &&
+          (raw.workingHours as { deliveryDuration: string }).deliveryDuration.trim()
+            ? (raw.workingHours as { deliveryDuration: string }).deliveryDuration.trim()
+            : '35-50 րոպե',
         freeDeliveryThreshold: Number(raw.freeDeliveryThreshold ?? 0),
         deliveryFee: Number(raw.deliveryFee ?? 0),
         defaultDeliveryDistrict:

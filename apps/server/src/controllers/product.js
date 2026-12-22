@@ -93,6 +93,11 @@ exports.deleteProduct = catchAsync(async (req, res) => {
   res.status(200).json({ status: "success" });
 });
 
+exports.bulkDeleteProducts = catchAsync(async (req, res) => {
+  const result = await productService.bulkRemove(req.body || {});
+  res.status(200).json({ status: "success", ...result });
+});
+
 exports.reorderProducts = catchAsync(async (req, res) => {
   await productService.reorder(req.body.ids);
   res.status(200).json({ status: "success" });

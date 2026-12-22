@@ -11,6 +11,7 @@ import {
 } from '~/hooks/useShopStore'
 import type { Product } from '~/types/shop'
 import { calcDiscountPercent, formatDram, getDefaultPack, getPackPrice } from '~/utils/format'
+import { sanitizeRichTextHtml } from '~/utils/html'
 import { PackSelector } from './PackSelector'
 
 interface ProductPurchaseBoxProps {
@@ -185,9 +186,10 @@ export function ProductPurchaseBox({ product }: ProductPurchaseBoxProps) {
       </div>
 
       {product.description && (
-        <p className="mt-6 text-sm font-medium leading-relaxed text-[#253D4E]">
-          {product.description}
-        </p>
+        <div
+          className="mt-6 text-sm font-medium leading-relaxed text-[#253D4E] [&_b]:font-bold [&_strong]:font-bold [&_i]:italic [&_em]:italic [&_u]:underline [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5 [&_p]:my-1"
+          dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(product.description) }}
+        />
       )}
     </div>
   )

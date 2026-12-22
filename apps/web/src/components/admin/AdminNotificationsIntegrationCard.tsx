@@ -118,24 +118,24 @@ export function AdminNotificationsIntegrationCard() {
   if (loading) {
     return (
       <div className="flex min-h-[240px] items-center justify-center">
-        <Loader2 className="h-7 w-7 animate-spin text-[#3BB77E]" />
+        <Loader2 className="h-7 w-7 animate-spin text-[#10B468]" />
       </div>
     )
   }
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      <div className="rounded-2xl border border-[#EFEFF2] bg-[#FAFAFB] p-5">
+      <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFB] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Globe className="h-4 w-4 text-[#10B981]" />
-            <h3 className="text-sm font-bold text-[#1F2937]">Կայքի հղում (պատվերների ուղիղ հղման համար)</h3>
+            <Globe className="h-4 w-4 text-[#10B468]" />
+            <h3 className="text-sm font-bold text-[#1A2433]">Կայքի հղում (պատվերների ուղիղ հղման համար)</h3>
           </div>
           {typeof window !== 'undefined' && (
             <button
               type="button"
               onClick={() => setAdminBaseUrl(window.location.origin)}
-              className="rounded-lg border border-[#BCE3C9] bg-[#F3FBF7] px-2.5 py-1 text-[11px] font-semibold text-[#18754B] hover:bg-[#DEF9EC]"
+              className="rounded-lg border border-[#A8EDCC] bg-[#F3FDF8] px-2.5 py-1 text-[11px] font-semibold text-[#0E9F5A] hover:bg-[#E6FCF1]"
             >
               Օգտագործել ընթացիկ հասցեն
             </button>
@@ -143,7 +143,7 @@ export function AdminNotificationsIntegrationCard() {
         </div>
         <p className="mt-1 text-xs text-[#6B7280]">
           Telegram և WhatsApp հաղորդագրություններում կկցվի ուղիղ հղում՝{' '}
-          <code className="rounded bg-white px-1.5 py-0.5 text-[11px] text-[#0F172A]">
+          <code className="rounded bg-white px-1.5 py-0.5 text-[11px] text-[#1A2433]">
             {(adminBaseUrl || 'https://your-domain.am').replace(/\/+$/, '')}/admin/orders?order=PM-123456
           </code>
         </p>
@@ -152,32 +152,32 @@ export function AdminNotificationsIntegrationCard() {
           value={adminBaseUrl}
           onChange={(e) => setAdminBaseUrl(e.target.value)}
           placeholder="https://plusminus.am"
-          className="mt-3 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#3BB77E]"
+          className="mt-3 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#10B468]"
         />
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="flex flex-col justify-between space-y-4 rounded-2xl border border-[#EFEFF2] bg-[#FAFAFB] p-5">
+        <div className="flex flex-col justify-between space-y-4 rounded-xl border border-[#E5E7EB] bg-[#FAFAFB] p-5">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E0F2FE] text-[#0284C7]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#E0F2FE] text-[#0284C7]">
                   <Send className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[#1F2937]">Telegram ծանուցումներ</h3>
+                  <h3 className="text-sm font-bold text-[#1A2433]">Telegram ծանուցումներ</h3>
                   <p className="text-[11px] text-[#6B7280]">
                     Ակնթարթային հաղորդագրություն և պատվերի ուղիղ կոճակ
                   </p>
                 </div>
               </div>
 
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1F2937]">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1A2433]">
                 <input
                   type="checkbox"
                   checked={tgEnabled}
                   onChange={(e) => setTgEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-[#10B981]"
+                  className="h-4 w-4 accent-[#10B468]"
                 />
                 <span>{tgEnabled ? 'Միացված' : 'Անջատված'}</span>
               </label>
@@ -187,7 +187,7 @@ export function AdminNotificationsIntegrationCard() {
               <div className="mb-1 flex items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-[#374151]">Bot Token</label>
                 {meta?.telegram.botTokenConfigured && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669]">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0E9F5A]">
                     <CheckCircle2 className="h-3 w-3" />
                     Պահպանված է ({meta.telegram.botTokenMask})
                   </span>
@@ -203,7 +203,7 @@ export function AdminNotificationsIntegrationCard() {
                     ? 'Թողեք դատարկ՝ ընթացիկը պահելու համար'
                     : '123456789:AAH...'
                 }
-                className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#3BB77E]"
+                className="w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#10B468]"
               />
             </div>
 
@@ -216,11 +216,11 @@ export function AdminNotificationsIntegrationCard() {
                 value={tgChatId}
                 onChange={(e) => setTgChatId(e.target.value)}
                 placeholder="օր․ 512345678 կամ -1001234567890"
-                className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#3BB77E]"
+                className="w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#10B468]"
               />
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-3 text-[11px] leading-relaxed text-[#475569]">
+            <div className="rounded-lg border border-[#E2E8F0] bg-white p-3 text-[11px] leading-relaxed text-[#475569]">
               <p className="font-bold text-[#1E293B]">Ինչպե՞ս միացնել (1 րոպե)․</p>
               <ol className="mt-1 list-decimal space-y-0.5 pl-4">
                 <li>
@@ -241,7 +241,7 @@ export function AdminNotificationsIntegrationCard() {
               type="button"
               disabled={testingChannel !== null}
               onClick={() => void handleTest('telegram')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-4 py-2 text-xs font-bold text-[#0369A1] hover:bg-[#E0F2FE] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] px-4 py-2 text-xs font-bold text-[#0369A1] hover:bg-[#E0F2FE] disabled:opacity-60"
             >
               {testingChannel === 'telegram' ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -253,27 +253,27 @@ export function AdminNotificationsIntegrationCard() {
           </div>
         </div>
 
-        <div className="flex flex-col justify-between space-y-4 rounded-2xl border border-[#EFEFF2] bg-[#FAFAFB] p-5">
+        <div className="flex flex-col justify-between space-y-4 rounded-xl border border-[#E5E7EB] bg-[#FAFAFB] p-5">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#15803D]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#DCFCE7] text-[#15803D]">
                   <MessageCircle className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[#1F2937]">WhatsApp ծանուցումներ</h3>
+                  <h3 className="text-sm font-bold text-[#1A2433]">WhatsApp ծանուցումներ</h3>
                   <p className="text-[11px] text-[#6B7280]">
                     Նոր պատվերները միանգամից ձեր WhatsApp-ին՝ ուղիղ հղումով
                   </p>
                 </div>
               </div>
 
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1F2937]">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1A2433]">
                 <input
                   type="checkbox"
                   checked={waEnabled}
                   onChange={(e) => setWaEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-[#10B981]"
+                  className="h-4 w-4 accent-[#10B468]"
                 />
                 <span>{waEnabled ? 'Միացված' : 'Անջատված'}</span>
               </label>
@@ -283,9 +283,9 @@ export function AdminNotificationsIntegrationCard() {
               <button
                 type="button"
                 onClick={() => setWaProvider('callmebot')}
-                className={`rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                className={`rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
                   waProvider === 'callmebot'
-                    ? 'border-[#10B981] bg-[#ECFDF5] text-[#047857]'
+                    ? 'border-[#10B468] bg-[#E6FCF1] text-[#047857]'
                     : 'border-[#E5E7EB] bg-white text-[#4B5563]'
                 }`}
               >
@@ -294,9 +294,9 @@ export function AdminNotificationsIntegrationCard() {
               <button
                 type="button"
                 onClick={() => setWaProvider('meta')}
-                className={`rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                className={`rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
                   waProvider === 'meta'
-                    ? 'border-[#10B981] bg-[#ECFDF5] text-[#047857]'
+                    ? 'border-[#10B468] bg-[#E6FCF1] text-[#047857]'
                     : 'border-[#E5E7EB] bg-white text-[#4B5563]'
                 }`}
               >
@@ -315,14 +315,14 @@ export function AdminNotificationsIntegrationCard() {
                     value={waCallmebotPhone}
                     onChange={(e) => setWaCallmebotPhone(e.target.value)}
                     placeholder="+37491000000"
-                    className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#3BB77E]"
+                    className="w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#10B468]"
                   />
                 </div>
                 <div>
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <label className="text-xs font-semibold text-[#374151]">CallMeBot API Key</label>
                     {meta?.whatsapp.callmebotApiKeyConfigured && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669]">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0E9F5A]">
                         <CheckCircle2 className="h-3 w-3" />
                         Պահպանված է ({meta.whatsapp.callmebotApiKeyMask})
                       </span>
@@ -338,10 +338,10 @@ export function AdminNotificationsIntegrationCard() {
                         ? 'Թողեք դատարկ՝ ընթացիկը պահելու համար'
                         : 'օր․ 1234567'
                     }
-                    className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#3BB77E]"
+                    className="w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#10B468]"
                   />
                 </div>
-                <div className="rounded-xl border border-[#E2E8F0] bg-white p-3 text-[11px] leading-relaxed text-[#475569]">
+                <div className="rounded-lg border border-[#E2E8F0] bg-white p-3 text-[11px] leading-relaxed text-[#475569]">
                   <p className="font-bold text-[#1E293B]">Ինչպե՞ս միացնել անձնական WhatsApp-ը․</p>
                   <ol className="mt-1 list-decimal space-y-0.5 pl-4">
                     <li>
@@ -365,14 +365,14 @@ export function AdminNotificationsIntegrationCard() {
                     value={waPhoneNumberId}
                     onChange={(e) => setWaPhoneNumberId(e.target.value)}
                     placeholder="102938475610293"
-                    className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#3BB77E]"
+                    className="w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#10B468]"
                   />
                 </div>
                 <div>
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <label className="text-xs font-semibold text-[#374151]">Access Token</label>
                     {meta?.whatsapp.accessTokenConfigured && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669]">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0E9F5A]">
                         <CheckCircle2 className="h-3 w-3" />
                         Պահպանված է ({meta.whatsapp.accessTokenMask})
                       </span>
@@ -388,7 +388,7 @@ export function AdminNotificationsIntegrationCard() {
                         ? 'Թողեք դատարկ՝ ընթացիկը պահելու համար'
                         : 'EAAG...'
                     }
-                    className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#3BB77E]"
+                    className="w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#10B468]"
                   />
                 </div>
                 <div>
@@ -400,7 +400,7 @@ export function AdminNotificationsIntegrationCard() {
                     value={waRecipientPhone}
                     onChange={(e) => setWaRecipientPhone(e.target.value)}
                     placeholder="37491000000"
-                    className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#3BB77E]"
+                    className="w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#10B468]"
                   />
                 </div>
               </>
@@ -412,7 +412,7 @@ export function AdminNotificationsIntegrationCard() {
               type="button"
               disabled={testingChannel !== null}
               onClick={() => void handleTest('whatsapp')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-2 text-xs font-bold text-[#15803D] hover:bg-[#DCFCE7] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-2 text-xs font-bold text-[#15803D] hover:bg-[#DCFCE7] disabled:opacity-60"
             >
               {testingChannel === 'whatsapp' ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -425,11 +425,11 @@ export function AdminNotificationsIntegrationCard() {
         </div>
       </div>
 
-      <div className="flex justify-end border-t border-[#EFEFF2] pt-4">
+      <div className="flex justify-end border-t border-[#E5E7EB] pt-4">
         <button
           type="submit"
           disabled={saving}
-          className="rounded-xl bg-[#3BB77E] px-6 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#249360] disabled:opacity-60"
+          className="rounded-lg bg-[#10B468] px-6 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#0E9F5A] disabled:opacity-60"
         >
           {saving ? 'Պահպանվում է...' : 'Պահպանել ծանուցումները'}
         </button>

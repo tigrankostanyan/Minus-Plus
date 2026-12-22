@@ -29,6 +29,10 @@ export function AboutTab() {
   const description = about?.description || ''
   const phone = contact?.phone || ''
   const hours = contact?.workingHours?.daily || ''
+  const deliveryDuration =
+    contact?.deliveryDuration?.trim() ||
+    contact?.workingHours?.deliveryDuration?.trim() ||
+    '35-50 րոպե'
   const district = contact?.defaultDeliveryDistrict || ''
   const freeThreshold = contact?.freeDeliveryThreshold ?? 0
 
@@ -44,7 +48,9 @@ export function AboutTab() {
             <span>Արագ առաքում</span>
           </div>
           <p className="mt-1 text-xs">
-            {district ? `${district}ում և հարակից համայնքներում 35-50 րոպեում` : 'Արագ առաքում 35-50 րոպեում'}
+            {district
+              ? `${district}ում և հարակից համայնքներում ${deliveryDuration}-ում`
+              : `Արագ առաքում ${deliveryDuration}-ում`}
             {freeThreshold > 0 ? `՝ անվճար ${formatDram(freeThreshold)}-ից սկսած` : ''}։
           </p>
         </div>

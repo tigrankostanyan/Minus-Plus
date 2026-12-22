@@ -14,7 +14,7 @@ import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
 import { serializeJsonLd } from '~/utils/safeHtml'
 
 export const Route = createFileRoute('/')({
-  staleTime: 30_000,
+  staleTime: 0,
   loader: () => loadHomeData(),
   head: ({ loaderData }) => {
     const heroImage = loaderData?.heroSlides?.[0]?.image || undefined
@@ -69,7 +69,12 @@ function HomePage() {
     [contact],
   )
 
-  const sidePromos = promoBanners.slice(0, 2)
+  const sidePromos = promoBanners
+    .filter((b) => b.placement === 'hero_side' || b.id.startsWith('hero-side-'))
+    .slice(0, 2)
+  const rowPromos = promoBanners.filter(
+    (b) => b.placement !== 'hero_side' && !b.id.startsWith('hero-side-'),
+  )
   const hasSidePromos = sidePromos.length > 0
 
   return (
@@ -92,36 +97,28 @@ function HomePage() {
           </div>
 
           {hasSidePromos && (
-            <div className="hidden min-w-0 flex-col gap-4 lg:col-span-4 lg:flex lg:h-[390px]">
-              {sidePromos.map((banner, idx) => {
-                const designedSrc =
-                  idx === 0
-                    ? '/hero-banners/promo-1.jpg'
-                    : idx === 1
-                      ? '/hero-banners/promo-2.jpg'
-                      : optimizeImageUrl(banner.image, IMAGE_WIDTHS.banner)
-                const targetCategory =
-                  idx === 0 ? 'meat' : idx === 1 ? 'sweets' : banner.category
-                return (
+            <div className="relative hidden min-w-0 lg:col-span-4 lg:block">
+              <div className="absolute inset-0 flex flex-col gap-4">
+                {sidePromos.map((banner) => (
                   <Link
                     key={banner.id}
                     to="/shop"
-                    search={{ category: targetCategory }}
-                    className="group relative block flex-1 overflow-hidden rounded-[10px]"
+                    search={{ category: banner.category }}
+                    className="group relative block min-h-0 flex-1 overflow-hidden rounded-[10px]"
                   >
                     <img
-                      src={designedSrc}
-                      alt={banner.title}
+                      src={optimizeImageUrl(banner.image, IMAGE_WIDTHS.banner)}
+                      alt={banner.title || banner.category}
                       width={720}
                       height={280}
                       loading="eager"
                       decoding="async"
-                      className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                      className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                     />
-                    <span className="sr-only">{banner.title}</span>
+                    <span className="sr-only">{banner.title || banner.category}</span>
                   </Link>
-                )
-              })}
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -137,7 +134,7 @@ function HomePage() {
       <div className="container-pm pb-6 pt-2 sm:pb-10">
         <PopularProductsSection products={products} />
         <DealsOfTheDaySection deals={deals} products={products} />
-        <PromoBannersRow banners={promoBanners} />
+        <PromoBannersRow banners={rowPromos} />
         <FourColumnListsSection products={products} />
       </div>
     </>

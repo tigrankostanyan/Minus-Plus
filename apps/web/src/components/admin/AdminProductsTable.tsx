@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, Loader2, Pencil, Trash2, X } from 'lucide-react'
 import { AdminCheckbox } from '~/components/admin/AdminFormControls'
 import {
@@ -23,11 +23,15 @@ interface AdminProductsTableProps {
   products: AdminProduct[]
   categories: AdminCategory[]
   loading?: boolean
-  page: number
+  page?: number
   pageSize?: number
   serverPaginated?: boolean
+  infiniteScroll?: boolean
+  hasMore?: boolean
+  loadingMore?: boolean
+  onLoadMore?: () => void
   totalItems?: number
-  onPageChange: (page: number) => void
+  onPageChange?: (page: number) => void
   onEdit: (product: AdminProduct) => void
   onDelete: (product: AdminProduct) => void
   onUpdateStock: (product: AdminProduct, nextStock: number) => Promise<void>
@@ -45,9 +49,13 @@ export function AdminProductsTable({
   products,
   categories,
   loading = false,
-  page,
+  page = 1,
   pageSize = 10,
   serverPaginated = false,
+  infiniteScroll = false,
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore,
   totalItems,
   onPageChange,
   onEdit,
@@ -65,13 +73,32 @@ export function AdminProductsTable({
   const [editingStockId, setEditingStockId] = useState<number | null>(null)
   const [editingStockValue, setEditingStockValue] = useState('')
   const [savingStockId, setSavingStockId] = useState<number | null>(null)
+  const sentinelRef = useRef<HTMLDivElement | null>(null)
 
-  const resolvedTotal = serverPaginated ? (totalItems ?? products.length) : products.length
+  useEffect(() => {
+    if (!infiniteScroll || !hasMore || loadingMore || !onLoadMore) return
+    const el = sentinelRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          onLoadMore()
+        }
+      },
+      { rootMargin: '320px 0px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [infiniteScroll, hasMore, loadingMore, onLoadMore])
+
+  const resolvedTotal =
+    serverPaginated || infiniteScroll ? (totalItems ?? products.length) : products.length
   const totalPages = Math.max(1, Math.ceil(resolvedTotal / pageSize))
   const safePage = Math.min(Math.max(1, page), totalPages)
-  const paginatedProducts = serverPaginated
-    ? products
-    : products.slice((safePage - 1) * pageSize, safePage * pageSize)
+  const paginatedProducts =
+    serverPaginated || infiniteScroll
+      ? products
+      : products.slice((safePage - 1) * pageSize, safePage * pageSize)
 
   const pageIds = paginatedProducts.map((p) => p.dbId)
   const allOnPageSelected =
@@ -97,7 +124,7 @@ export function AdminProductsTable({
   if (loading) {
     return (
       <div className="flex min-h-[280px] items-center justify-center">
-        <Loader2 className="h-7 w-7 animate-spin text-[#3BB77E]" />
+        <Loader2 className="h-7 w-7 animate-spin text-[#10B468]" />
       </div>
     )
   }
@@ -111,7 +138,7 @@ export function AdminProductsTable({
           <button
             type="button"
             onClick={onEmptyReset}
-            className="mt-4 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-[#334155] transition-colors hover:bg-[#F8FAFC]"
+            className="mt-4 rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-[#334155] transition-colors hover:bg-[#F8FAFC]"
           >
             {emptyResetLabel}
           </button>
@@ -156,6 +183,11 @@ export function AdminProductsTable({
               return (
                 <tr
                   key={p.dbId}
+                  style={
+                    infiniteScroll
+                      ? { contentVisibility: 'auto', containIntrinsicSize: '68px' }
+                      : undefined
+                  }
                   className="transition-colors hover:bg-[#FAFAFB]"
                 >
                   {selectable && (
@@ -176,15 +208,39 @@ export function AdminProductsTable({
                         height={40}
                         loading="lazy"
                         decoding="async"
-                        className="h-10 w-10 shrink-0 rounded-xl border border-[#EFEFF2] bg-[#F9FAFB] object-cover"
+                        className="h-10 w-10 shrink-0 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] object-cover"
                       />
                       <div className="min-w-0">
-                        <p className="max-w-[260px] truncate font-semibold text-[#1F2937]">
+                        <p className="max-w-[260px] truncate font-semibold text-[#1A2433]">
                           {p.name}
                         </p>
                         <p className="text-[11px] text-[#6B7280]">
-                          {p.producer} · {p.unit}
+                          {p.unit}
                         </p>
+                        {(p.isPopular || p.isFeatured || p.isTopSelling || p.isDealOfTheDay) && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {p.isPopular && (
+                              <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                Պահանջված
+                              </span>
+                            )}
+                            {p.isFeatured && (
+                              <span className="rounded-md bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700">
+                                Ընտրված
+                              </span>
+                            )}
+                            {p.isTopSelling && (
+                              <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+                                Ամենավաճառվող
+                              </span>
+                            )}
+                            {p.isDealOfTheDay && (
+                              <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+                                Օրվա առաջարկ
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </td>
@@ -203,7 +259,7 @@ export function AdminProductsTable({
                     )}
                   </td>
                   <td className="px-3 py-3 whitespace-nowrap">
-                    <span className="font-bold text-[#1F2937]">
+                    <span className="font-bold text-[#1A2433]">
                       {formatDram(p.price)}
                     </span>
                     {p.oldPrice && p.oldPrice > p.price && (
@@ -225,13 +281,13 @@ export function AdminProductsTable({
                             if (e.key === 'Enter') void handleSaveStock(p)
                             if (e.key === 'Escape') setEditingStockId(null)
                           }}
-                          className="w-16 rounded-lg border border-[#3BB77E] px-2 py-1 text-xs font-semibold outline-none"
+                          className="w-16 rounded-lg border border-[#10B468] px-2 py-1 text-xs font-semibold outline-none"
                         />
                         <button
                           type="button"
                           disabled={savingStockId === p.dbId}
                           onClick={() => void handleSaveStock(p)}
-                          className="rounded-lg bg-[#ECFDF5] p-1 text-[#249360]"
+                          className="rounded-lg bg-[#E6FCF1] p-1 text-[#0E9F5A]"
                           aria-label="Պահպանել մնացորդը"
                         >
                           <Check className="h-3.5 w-3.5" />
@@ -253,7 +309,7 @@ export function AdminProductsTable({
                           setEditingStockValue(String(p.stock))
                         }}
                         title="Սեղմեք՝ մնացորդը արագ փոխելու համար"
-                        className="rounded-lg px-2 py-1 font-semibold text-[#1F2937] transition-colors hover:bg-[#F3F4F6]"
+                        className="rounded-lg px-2 py-1 font-semibold text-[#1A2433] transition-colors hover:bg-[#F3F4F6]"
                       >
                         {p.stock}
                       </button>
@@ -267,7 +323,7 @@ export function AdminProductsTable({
                       <button
                         type="button"
                         onClick={() => onEdit(p)}
-                        className="inline-flex items-center gap-1 font-semibold text-[#249360] hover:underline"
+                        className="inline-flex items-center gap-1 font-semibold text-[#0E9F5A] hover:underline"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                         <span>Խմբագրել</span>
@@ -289,11 +345,39 @@ export function AdminProductsTable({
         </table>
       </div>
 
-      <AdminPagination
-        page={safePage}
-        totalPages={totalPages}
-        onPageChange={onPageChange}
-      />
+      {infiniteScroll ? (
+        <div className="border-t border-[#F1F5F9] px-6 py-3.5">
+          {hasMore && <div ref={sentinelRef} aria-hidden="true" className="h-1 w-full" />}
+          <div className="flex items-center justify-between gap-3 text-xs text-[#64748B]">
+            <span>
+              Ցուցադրված է <strong className="text-[#1A2433]">{products.length}</strong> /{' '}
+              {resolvedTotal} ապրանք
+            </span>
+            {loadingMore ? (
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0E9F5A]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Բեռնվում է...</span>
+              </span>
+            ) : hasMore && onLoadMore ? (
+              <button
+                type="button"
+                onClick={onLoadMore}
+                className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1 font-semibold text-[#334155] transition-colors hover:bg-[#F8FAFC]"
+              >
+                Բեռնել ավելին
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : (
+        onPageChange && (
+          <AdminPagination
+            page={safePage}
+            totalPages={totalPages}
+            onPageChange={onPageChange}
+          />
+        )
+      )}
     </>
   )
 }

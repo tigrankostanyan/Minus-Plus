@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { Plus, Trash2 } from 'lucide-react'
 import {
   ADMIN_INPUT_CLASS,
   ADMIN_LABEL_CLASS,
@@ -6,10 +7,13 @@ import {
   AdminCheckbox,
   AdminSelect,
 } from './AdminFormControls'
-import { AdminModal, ImageUploadField } from './AdminUi'
-import { getProductImageUrl } from '~/lib/media'
+import { AdminModal } from './AdminUi'
+import { ImageCropEditor } from './ImageCropEditor'
+import { AdminRichTextEditor } from './AdminRichTextEditor'
+import { buildMediaUrl, getProductImageUrl } from '~/lib/media'
 import {
   createProduct,
+  deleteAdminImage,
   updateProduct,
   type AdminCategory,
   type AdminProduct,
@@ -24,6 +28,16 @@ const HY_TO_LAT: Record<string, string> = {
   ճ: 'ch', մ: 'm', յ: 'y', ն: 'n', շ: 'sh', ո: 'o', չ: 'ch', պ: 'p', ջ: 'j',
   ռ: 'r', ս: 's', վ: 'v', տ: 't', ր: 'r', ց: 'ts', ւ: 'u', փ: 'p', ք: 'q',
   օ: 'o', ֆ: 'f', և: 'ev',
+}
+
+interface ProductSlideDraft {
+  key: string
+  role: 'main' | 'gallery'
+  fileId?: number
+  existingUrl: string
+  newFile: File | null
+  previewUrl: string | null
+  dirty: boolean
 }
 
 export function slugifyArmenian(input: string): string {
@@ -59,6 +73,18 @@ const BADGE_OPTIONS: Array<{ value: '' | ProductBadgeType; label: string; defaul
   { value: 'best', label: 'Լավագույն', defaultText: 'Լավագույն' },
 ]
 
+function toDatetimeLocalInput(iso?: string | null): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+function addHoursAsLocalInput(hours: number): string {
+  return toDatetimeLocalInput(new Date(Date.now() + hours * 3600_000).toISOString())
+}
+
 export function ProductFormModal({
   open,
   onClose,
@@ -74,19 +100,33 @@ export function ProductFormModal({
   const [name, setName] = useState('')
   const [sku, setSku] = useState('')
   const [slug, setSlug] = useState('')
-  const [slugTouched, setSlugTouched] = useState(false)
   const [categorySlug, setCategorySlug] = useState('')
   const [subcategorySlug, setSubcategorySlug] = useState('')
   const [price, setPrice] = useState('')
-  const [oldPrice, setOldPrice] = useState('')
+  const [discountPercent, setDiscountPercent] = useState('')
+  const [discountEndsAt, setDiscountEndsAt] = useState('')
   const [unit, setUnit] = useState('1 հատ')
   const [producer, setProducer] = useState('Plus-Minus')
   const [stock, setStock] = useState('20')
   const [isActive, setIsActive] = useState(true)
 
   const [imageUrl, setImageUrl] = useState('')
-  const [imageFile, setImageFile] = useState<File | null>(null)
-  const [filePreview, setFilePreview] = useState<string | null>(null)
+  const [slides, setSlides] = useState<ProductSlideDraft[]>([
+    {
+      key: 'main',
+      role: 'main',
+      existingUrl: '',
+      newFile: null,
+      previewUrl: null,
+      dirty: false,
+    },
+  ])
+  const [activeSlideKey, setActiveSlideKey] = useState('main')
+  const [deletedFileIds, setDeletedFileIds] = useState<number[]>([])
+  const [cropDirty, setCropDirty] = useState(false)
+  const cropExportRef = useRef<(() => Promise<File | null>) | null>(null)
+  const addSlideInputRef = useRef<HTMLInputElement>(null)
+  const objectUrlsRef = useRef<string[]>([])
 
   const [badgeType, setBadgeType] = useState<'' | ProductBadgeType>('')
   const [badgeLabel, setBadgeLabel] = useState('')
@@ -95,8 +135,6 @@ export function ProductFormModal({
   const [packOptionsText, setPackOptionsText] = useState('')
   const [tagsText, setTagsText] = useState('')
 
-  const [specWeight, setSpecWeight] = useState('')
-  const [specOrigin, setSpecOrigin] = useState('Հայաստան')
   const [specShelfLife, setSpecShelfLife] = useState('')
   const [specStorage, setSpecStorage] = useState('')
   const [specCalories, setSpecCalories] = useState('')
@@ -106,6 +144,8 @@ export function ProductFormModal({
   const [isNew, setIsNew] = useState(false)
   const [isTopSelling, setIsTopSelling] = useState(false)
   const [isTrending, setIsTrending] = useState(false)
+  const [isDealOfTheDay, setIsDealOfTheDay] = useState(false)
+  const [dealEndsAtHours, setDealEndsAtHours] = useState('24')
 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -114,25 +154,74 @@ export function ProductFormModal({
   categoriesRef.current = categories
 
   useEffect(() => {
+    return () => {
+      for (const u of objectUrlsRef.current) {
+        URL.revokeObjectURL(u)
+      }
+      objectUrlsRef.current = []
+    }
+  }, [])
+
+  useEffect(() => {
     if (!open) return
     setError(null)
-    setImageFile(null)
-    setFilePreview(null)
+    setCropDirty(false)
+    setDeletedFileIds([])
+    for (const u of objectUrlsRef.current) {
+      URL.revokeObjectURL(u)
+    }
+    objectUrlsRef.current = []
     const cats = categoriesRef.current
 
     if (product) {
+      const mainFile = product.files?.find((f) => f.name_used === 'product_img')
+      const mainUrl = getProductImageUrl(product.files, 'large') || product.image || ''
+      const galleryFiles = (product.files || [])
+        .filter((f) => f.name_used === 'product_gallery')
+        .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
+
+      const initialSlides: ProductSlideDraft[] = [
+        {
+          key: 'main',
+          role: 'main',
+          fileId: mainFile?.id,
+          existingUrl: mainUrl,
+          newFile: null,
+          previewUrl: null,
+          dirty: false,
+        },
+        ...galleryFiles.map((f, idx) => ({
+          key: `gallery-${f.id ?? idx}`,
+          role: 'gallery' as const,
+          fileId: f.id,
+          existingUrl: buildMediaUrl('products', f, 'large') || '',
+          newFile: null,
+          previewUrl: null,
+          dirty: false,
+        })),
+      ]
+      setSlides(initialSlides)
+      setActiveSlideKey('main')
       setName(product.name)
       setSku(product.id)
       setSlug(product.slug)
-      setSlugTouched(true)
       setCategorySlug(product.category || cats[0]?.slug || '')
       setSubcategorySlug(
         product.subcategory ||
           cats.find((c) => c.slug === product.category)?.subcategories[0]?.slug ||
           '',
       )
-      setPrice(String(product.price))
-      setOldPrice(product.oldPrice ? String(product.oldPrice) : '')
+      if (product.oldPrice && product.oldPrice > product.price) {
+        setPrice(String(product.oldPrice))
+        setDiscountPercent(
+          String(Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)),
+        )
+        setDiscountEndsAt(toDatetimeLocalInput(product.discountEndsAt))
+      } else {
+        setPrice(String(product.price))
+        setDiscountPercent('')
+        setDiscountEndsAt('')
+      }
       setUnit(product.unit || '1 հատ')
       setProducer(product.producer || 'Plus-Minus')
       setStock(String(product.stock ?? 0))
@@ -143,8 +232,6 @@ export function ProductFormModal({
       setDescription(product.description || '')
       setPackOptionsText((product.packOptions || []).join(', '))
       setTagsText((product.tags || []).join(', '))
-      setSpecWeight(product.specs?.weight || product.unit || '')
-      setSpecOrigin(product.specs?.origin || 'Հայաստան')
       setSpecShelfLife(product.specs?.shelfLife || '')
       setSpecStorage(product.specs?.storage || '')
       setSpecCalories(product.specs?.calories || '')
@@ -153,23 +240,37 @@ export function ProductFormModal({
       setIsNew(Boolean(product.isNew))
       setIsTopSelling(Boolean(product.isTopSelling))
       setIsTrending(Boolean(product.isTrending))
+      setIsDealOfTheDay(Boolean(product.isDealOfTheDay))
+      setDealEndsAtHours(String(product.dealEndsAtHours ?? 24))
     } else {
+      setSlides([
+        {
+          key: 'main',
+          role: 'main',
+          existingUrl: '',
+          newFile: null,
+          previewUrl: null,
+          dirty: false,
+        },
+      ])
+      setActiveSlideKey('main')
       const initialCat =
         (defaultCategorySlug
           ? cats.find((c) => c.slug === defaultCategorySlug)
           : undefined) ?? cats[0]
+      const flatInitialSubs = flattenSubcategories(initialCat?.subcategories ?? [])
       const initialSub =
         (defaultSubcategorySlug
-          ? initialCat?.subcategories.find((s) => s.slug === defaultSubcategorySlug)
-          : undefined) ?? initialCat?.subcategories[0]
+          ? flatInitialSubs.find((s) => s.slug === defaultSubcategorySlug)
+          : undefined) ?? flatInitialSubs[0]
       setName('')
-      setSku(`pm-${Date.now().toString(36).slice(-4)}${Math.floor(10 + Math.random() * 89)}`)
+      setSku(`pm-${Date.now().toString(36).slice(-5)}${Math.floor(10 + Math.random() * 89)}`)
       setSlug('')
-      setSlugTouched(false)
       setCategorySlug(initialCat?.slug || '')
       setSubcategorySlug(initialSub?.slug || '')
       setPrice('')
-      setOldPrice('')
+      setDiscountPercent('')
+      setDiscountEndsAt('')
       setUnit('500 գ')
       setProducer('Plus-Minus')
       setStock('25')
@@ -180,8 +281,6 @@ export function ProductFormModal({
       setDescription('')
       setPackOptionsText('')
       setTagsText('հայկական')
-      setSpecWeight('500 գ')
-      setSpecOrigin('Հայաստան')
       setSpecShelfLife('')
       setSpecStorage('')
       setSpecCalories('')
@@ -190,33 +289,130 @@ export function ProductFormModal({
       setIsNew(true)
       setIsTopSelling(false)
       setIsTrending(false)
+      setIsDealOfTheDay(false)
+      setDealEndsAtHours('24')
     }
   }, [open, product, defaultCategorySlug, defaultSubcategorySlug])
-
-  useEffect(() => {
-    if (!imageFile) {
-      setFilePreview(null)
-      return
-    }
-    const url = URL.createObjectURL(imageFile)
-    setFilePreview(url)
-    return () => URL.revokeObjectURL(url)
-  }, [imageFile])
 
   const selectedCategory = categories.find((c) => c.slug === categorySlug)
   const subcategories = flattenSubcategories(selectedCategory?.subcategories ?? [])
 
-  const existingMediaUrl = product
-    ? getProductImageUrl(product.files, 'large') || product.image || ''
-    : ''
-  const previewUrl = filePreview || imageUrl || existingMediaUrl
+  const activeSlide = slides.find((s) => s.key === activeSlideKey) ?? slides[0]
+  const activeSourceUrl =
+    activeSlide?.previewUrl ||
+    activeSlide?.existingUrl ||
+    (activeSlide?.role === 'main' ? imageUrl : '')
+
+  const bakeCurrentSlideCrop = async (): Promise<ProductSlideDraft[]> => {
+    if (!cropDirty || !cropExportRef.current || !activeSlide) return slides
+    const cropped = await cropExportRef.current()
+    if (!cropped) return slides
+    const previewUrl = URL.createObjectURL(cropped)
+    objectUrlsRef.current.push(previewUrl)
+    const updated = slides.map((s) =>
+      s.key === activeSlide.key
+        ? { ...s, newFile: cropped, previewUrl, dirty: false }
+        : s,
+    )
+    setSlides(updated)
+    setCropDirty(false)
+    return updated
+  }
+
+  const handleSelectSlide = async (targetKey: string) => {
+    if (targetKey === activeSlideKey) return
+    await bakeCurrentSlideCrop()
+    setActiveSlideKey(targetKey)
+    setCropDirty(false)
+  }
+
+  const handleActiveFileSelected = (file: File) => {
+    if (!activeSlide) return
+    const previewUrl = URL.createObjectURL(file)
+    objectUrlsRef.current.push(previewUrl)
+    setSlides((prev) =>
+      prev.map((s) =>
+        s.key === activeSlide.key
+          ? { ...s, newFile: file, previewUrl, dirty: false }
+          : s,
+      ),
+    )
+    setCropDirty(false)
+  }
+
+  const handleAddGallerySlides = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    if (files.length === 0) return
+    const newDrafts: ProductSlideDraft[] = files.map((file, idx) => {
+      const previewUrl = URL.createObjectURL(file)
+      objectUrlsRef.current.push(previewUrl)
+      return {
+        key: `new-${Date.now()}-${idx}`,
+        role: 'gallery',
+        existingUrl: '',
+        newFile: file,
+        previewUrl,
+        dirty: false,
+      }
+    })
+    setSlides((prev) => [...prev, ...newDrafts])
+    setActiveSlideKey(newDrafts[0].key)
+    setCropDirty(false)
+  }
+
+  const handleRemoveSlide = (slide: ProductSlideDraft) => {
+    if (slide.role === 'main') {
+      if (slide.fileId) {
+        setDeletedFileIds((prev) =>
+          prev.includes(slide.fileId!) ? prev : [...prev, slide.fileId!],
+        )
+      }
+      setSlides((prev) =>
+        prev.map((s) =>
+          s.key === slide.key
+            ? { ...s, fileId: undefined, existingUrl: '', newFile: null, previewUrl: null, dirty: false }
+            : s,
+        ),
+      )
+      setImageUrl('')
+      setCropDirty(false)
+      return
+    }
+    if (slide.fileId) {
+      setDeletedFileIds((prev) =>
+        prev.includes(slide.fileId!) ? prev : [...prev, slide.fileId!],
+      )
+    }
+    setSlides((prev) => {
+      const next = prev.filter((s) => s.key !== slide.key)
+      if (activeSlideKey === slide.key && next[0]) {
+        setActiveSlideKey(next[0].key)
+      }
+      return next
+    })
+    setCropDirty(false)
+  }
 
   const handleNameChange = (nextName: string) => {
     setName(nextName)
-    if (!isEdit && !slugTouched) {
-      setSlug(slugifyArmenian(nextName))
-    }
   }
+
+  const parsedBasePrice = Number(price)
+  const parsedDiscount =
+    discountPercent.trim() !== '' ? Number(discountPercent) : 0
+  const hasValidDiscount =
+    Number.isFinite(parsedBasePrice) &&
+    parsedBasePrice > 0 &&
+    Number.isFinite(parsedDiscount) &&
+    parsedDiscount > 0 &&
+    parsedDiscount < 100
+  const calculatedOldPrice = hasValidDiscount ? Math.round(parsedBasePrice) : null
+  const calculatedFinalPrice = hasValidDiscount
+    ? Math.round(parsedBasePrice * (1 - parsedDiscount / 100))
+    : Number.isFinite(parsedBasePrice) && parsedBasePrice >= 0
+      ? Math.round(parsedBasePrice)
+      : 0
 
   const handleCategoryChange = (nextCatSlug: string) => {
     setCategorySlug(nextCatSlug)
@@ -229,17 +425,47 @@ export function ProductFormModal({
     if (saving) return
 
     const trimmedName = name.trim()
-    const trimmedSku = sku.trim()
-    const trimmedSlug = (slug.trim() || slugifyArmenian(trimmedName)).trim()
-    const numericPrice = Number(price)
+    const trimmedSku = (
+      sku.trim() || `pm-${Date.now().toString(36).slice(-5)}${Math.floor(10 + Math.random() * 89)}`
+    ).trim()
+    const baseSlug = slugifyArmenian(trimmedName)
+    const trimmedSlug = (
+      isEdit && slug.trim()
+        ? slug.trim()
+        : `${baseSlug}-${trimmedSku.replace(/^pm-/, '')}`
+    ).trim()
+    const numericBasePrice = Number(price)
+    const numericDiscount = discountPercent.trim() !== '' ? Number(discountPercent) : 0
 
-    if (!trimmedName || !trimmedSku || !trimmedSlug) {
-      setError('Անվանումը, կոդը (SKU) և հասցեն (slug) պարտադիր են')
+    if (!trimmedName) {
+      setError('Ապրանքի անվանումը պարտադիր է')
       return
     }
-    if (!Number.isFinite(numericPrice) || numericPrice < 0) {
+    if (!Number.isFinite(numericBasePrice) || numericBasePrice < 0) {
       setError('Մուտքագրեք վավեր գին')
       return
+    }
+    if (
+      discountPercent.trim() !== '' &&
+      (!Number.isFinite(numericDiscount) || numericDiscount < 0 || numericDiscount >= 100)
+    ) {
+      setError('Զեղչը պետք է լինի 0-ից 99% սահմաններում')
+      return
+    }
+    const finalOldPrice =
+      numericDiscount > 0 ? Math.round(numericBasePrice) : null
+    const finalPrice =
+      numericDiscount > 0
+        ? Math.round(numericBasePrice * (1 - numericDiscount / 100))
+        : Math.round(numericBasePrice)
+    let serializedDiscountEndsAt: string | null = null
+    if (numericDiscount > 0 && discountEndsAt.trim()) {
+      const parsedEnd = new Date(discountEndsAt)
+      if (Number.isNaN(parsedEnd.getTime())) {
+        setError('Մուտքագրեք զեղչի գործողության վավեր ժամկետ')
+        return
+      }
+      serializedDiscountEndsAt = parsedEnd.toISOString()
     }
     if (!categorySlug) {
       setError('Ընտրեք կատեգորիան')
@@ -262,8 +488,8 @@ export function ProductFormModal({
       ? { type: badgeType, label: badgeLabel.trim() || badgeType }
       : null
     const specs = {
-      weight: specWeight.trim() || unit.trim(),
-      origin: specOrigin.trim() || 'Հայաստան',
+      weight: unit.trim() || '1 հատ',
+      origin: product?.specs?.origin || 'Հայաստան',
       shelfLife: specShelfLife.trim(),
       storage: specStorage.trim(),
       ...(specCalories.trim() ? { calories: specCalories.trim() } : {}),
@@ -273,15 +499,35 @@ export function ProductFormModal({
     setSaving(true)
 
     try {
-      if (imageFile) {
+      const finalSlides = await bakeCurrentSlideCrop()
+      const mainSlide = finalSlides.find((s) => s.role === 'main')
+      const gallerySlides = finalSlides.filter((s) => s.role === 'gallery')
+
+      const toDelete = [...deletedFileIds]
+      for (const gs of gallerySlides) {
+        if (gs.fileId && gs.newFile && !toDelete.includes(gs.fileId)) {
+          toDelete.push(gs.fileId)
+        }
+      }
+      if (toDelete.length > 0) {
+        await Promise.all(toDelete.map((id) => deleteAdminImage(id)))
+      }
+
+      const mainUpload = mainSlide?.newFile ?? null
+      const galleryUploads = gallerySlides
+        .map((s) => s.newFile)
+        .filter((f): f is File => Boolean(f))
+
+      if (mainUpload || galleryUploads.length > 0) {
         const fd = new FormData()
         fd.append('sku', trimmedSku)
         fd.append('slug', trimmedSlug)
         fd.append('name', trimmedName)
         fd.append('category', categorySlug)
         fd.append('subcategory', subcategories.length > 0 ? subcategorySlug : '')
-        fd.append('price', String(Math.round(numericPrice)))
-        fd.append('oldPrice', oldPrice.trim() ? String(Math.round(Number(oldPrice))) : '')
+        fd.append('price', String(finalPrice))
+        fd.append('oldPrice', finalOldPrice !== null ? String(finalOldPrice) : '')
+        fd.append('discountEndsAt', serializedDiscountEndsAt ?? '')
         fd.append('unit', unit.trim() || '1 հատ')
         fd.append('producer', producer.trim() || 'Plus-Minus')
         fd.append('stock', String(Math.max(0, parseInt(stock, 10) || 0)))
@@ -297,7 +543,14 @@ export function ProductFormModal({
         fd.append('isNew', String(isNew))
         fd.append('isTopSelling', String(isTopSelling))
         fd.append('isTrending', String(isTrending))
-        fd.append('product_img', imageFile)
+        fd.append('isDealOfTheDay', String(isDealOfTheDay))
+        fd.append('dealEndsAtHours', String(Math.max(1, parseInt(dealEndsAtHours, 10) || 24)))
+        if (mainUpload) {
+          fd.append('product_img', mainUpload)
+        }
+        for (const gFile of galleryUploads) {
+          fd.append('product_gallery', gFile)
+        }
 
         if (product) {
           await updateProduct(product.dbId, fd)
@@ -311,8 +564,9 @@ export function ProductFormModal({
           name: trimmedName,
           category: categorySlug,
           subcategory: subcategories.length > 0 ? subcategorySlug : '',
-          price: Math.round(numericPrice),
-          oldPrice: oldPrice.trim() ? Math.round(Number(oldPrice)) : null,
+          price: finalPrice,
+          oldPrice: finalOldPrice,
+          discountEndsAt: serializedDiscountEndsAt,
           unit: unit.trim() || '1 հատ',
           producer: producer.trim() || 'Plus-Minus',
           stock: Math.max(0, parseInt(stock, 10) || 0),
@@ -328,6 +582,8 @@ export function ProductFormModal({
           isNew,
           isTopSelling,
           isTrending,
+          isDealOfTheDay,
+          dealEndsAtHours: Math.max(1, parseInt(dealEndsAtHours, 10) || 24),
         }
 
         if (product) {
@@ -338,8 +594,9 @@ export function ProductFormModal({
       }
 
       showToast(
-        product ? 'Ապրանքը հաջողությամբ թարմացվեց' : 'Նոր ապրանքը ավելացվեց',
-        'Հաջողվեց',
+        product ? 'Հաջողությամբ թարմացվեց' : 'Հաջողությամբ ավելացվեց',
+        product ? 'Հաջողությամբ թարմացվեց' : 'Հաջողությամբ ավելացվեց',
+        product ? 'update' : 'success',
       )
       onSaved()
       onClose()
@@ -364,7 +621,7 @@ export function ProductFormModal({
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#374151] hover:bg-[#F9FAFB]"
+            className="rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#374151] hover:bg-[#F9FAFB]"
           >
             Չեղարկել
           </button>
@@ -372,7 +629,7 @@ export function ProductFormModal({
             type="submit"
             form="product-form"
             disabled={saving}
-            className="rounded-xl bg-[#3BB77E] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#249360] disabled:opacity-60"
+            className="rounded-lg bg-[#10B468] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0E9F5A] disabled:opacity-60"
           >
             {saving ? 'Պահպանվում է...' : isEdit ? 'Պահպանել փոփոխությունները' : 'Ստեղծել ապրանք'}
           </button>
@@ -391,37 +648,6 @@ export function ProductFormModal({
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
               placeholder="Օր․ «Մարիաննա» թթվասեր 20%"
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
-
-          <div>
-            <label className={ADMIN_LABEL_CLASS}>
-              Ապրանքի կոդ (SKU) *
-            </label>
-            <input
-              type="text"
-              required
-              value={sku}
-              onChange={(e) => setSku(e.target.value)}
-              placeholder="pm-301"
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
-
-          <div>
-            <label className={ADMIN_LABEL_CLASS}>
-              URL Slug *
-            </label>
-            <input
-              type="text"
-              required
-              value={slug}
-              onChange={(e) => {
-                setSlugTouched(true)
-                setSlug(e.target.value)
-              }}
-              placeholder="marianna-sour-cream"
               className={ADMIN_INPUT_CLASS}
             />
           </div>
@@ -475,24 +701,88 @@ export function ProductFormModal({
               required
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              placeholder="590"
+              placeholder="680"
               className={ADMIN_INPUT_CLASS}
             />
           </div>
 
           <div>
             <label className={ADMIN_LABEL_CLASS}>
-              Հին գին (֏, զեղչի համար)
+              Զեղչ (%)
             </label>
             <input
               type="number"
               min={0}
-              value={oldPrice}
-              onChange={(e) => setOldPrice(e.target.value)}
-              placeholder="680"
+              max={99}
+              value={discountPercent}
+              onChange={(e) => setDiscountPercent(e.target.value)}
+              placeholder="0"
               className={ADMIN_INPUT_CLASS}
             />
           </div>
+
+          {hasValidDiscount && calculatedOldPrice !== null && (
+            <>
+              <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#A8EDCC] bg-[#F3FDF8] px-3.5 py-2 text-xs">
+                <span className="font-medium text-[#374151]">
+                  Հին գին՝{' '}
+                  <span className="font-semibold text-[#6B7280] line-through">
+                    {calculatedOldPrice.toLocaleString('hy-AM')} ֏
+                  </span>
+                </span>
+                <span className="font-bold text-[#0E9F5A]">
+                  Զեղչված գին՝ {calculatedFinalPrice.toLocaleString('hy-AM')} ֏ (-
+                  {Math.round(parsedDiscount)}%)
+                </span>
+              </div>
+
+              <div className="sm:col-span-2 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-[#374151]">
+                    Զեղչի գործողության ժամկետ (մինչև)
+                  </label>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[
+                      { label: '24 ժամ', hours: 24 },
+                      { label: '3 օր', hours: 72 },
+                      { label: '7 օր', hours: 168 },
+                    ].map((preset) => (
+                      <button
+                        key={preset.hours}
+                        type="button"
+                        onClick={() => setDiscountEndsAt(addHoursAsLocalInput(preset.hours))}
+                        className="rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#374151] transition-colors hover:border-[#10B468] hover:text-[#0E9F5A]"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setDiscountEndsAt('')}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        !discountEndsAt
+                          ? 'border-[#10B468] bg-[#F3FDF8] text-[#0E9F5A]'
+                          : 'border-[#D1D5DB] bg-white text-[#6B7280] hover:text-[#1A2433]'
+                      }`}
+                    >
+                      Անժամկետ
+                    </button>
+                  </div>
+                </div>
+                <input
+                  type="datetime-local"
+                  value={discountEndsAt}
+                  onChange={(e) => setDiscountEndsAt(e.target.value)}
+                  className={`${ADMIN_INPUT_CLASS} mt-2 bg-white`}
+                />
+                <p className="mt-1.5 text-[11px] text-[#6B7280]">
+                  {discountEndsAt
+                    ? 'Ժամկետը լրանալուց հետո զեղչը ավտոմատ կանջատվի, և կգործի հիմնական գինը։'
+                    : 'Դատարկ թողնելու դեպքում զեղչը կգործի անժամկետ։'}
+                </p>
+              </div>
+            </>
+          )}
 
           <div>
             <label className={ADMIN_LABEL_CLASS}>
@@ -503,19 +793,6 @@ export function ProductFormModal({
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
               placeholder="400 գ"
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
-
-          <div>
-            <label className={ADMIN_LABEL_CLASS}>
-              Արտադրող
-            </label>
-            <input
-              type="text"
-              value={producer}
-              onChange={(e) => setProducer(e.target.value)}
-              placeholder="Մարիաննա"
               className={ADMIN_INPUT_CLASS}
             />
           </div>
@@ -533,8 +810,8 @@ export function ProductFormModal({
             />
           </div>
 
-          <div className="flex items-end pb-1.5">
-            <div className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 px-3.5 py-2.5">
+          <div className="sm:col-span-2">
+            <div className="w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]/70 px-3.5 py-2.5">
               <AdminCheckbox
                 variant="switch"
                 checked={isActive}
@@ -546,15 +823,107 @@ export function ProductFormModal({
           </div>
         </div>
 
-        <ImageUploadField
-          label="Ապրանքի նկար"
-          previewUrl={previewUrl}
-          imageUrl={imageUrl}
-          onImageUrlChange={setImageUrl}
-          onFileChange={setImageFile}
-          onClearFile={() => setImageFile(null)}
-          selectedFileName={imageFile?.name}
-        />
+        <div className="space-y-3">
+          <span className={ADMIN_LABEL_CLASS}>Ապրանքի նկարներ (սլայդ)</span>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <div className="min-w-0 flex-1">
+              <ImageCropEditor
+                label=""
+                aspectRatio={1}
+                outputWidth={800}
+                outputHeight={800}
+                maxFrameWidthClass="max-w-[290px]"
+                sourceUrl={activeSourceUrl}
+                onFileSelected={handleActiveFileSelected}
+                selectedFileName={activeSlide?.newFile?.name}
+                onTransformChange={setCropDirty}
+                exportRef={cropExportRef}
+              />
+            </div>
+
+            <div className="flex shrink-0 flex-row flex-wrap gap-2.5 sm:w-[80px] sm:flex-col">
+              {slides.map((s, idx) => {
+                const thumbSrc =
+                  s.previewUrl || s.existingUrl || (s.role === 'main' ? imageUrl : '')
+                const isSelected = s.key === activeSlide?.key
+                return (
+                  <div
+                    key={s.key}
+                    className={`group/thumb relative h-16 w-16 overflow-hidden rounded-lg border bg-[#F8FAFC] transition-all ${
+                      isSelected
+                        ? 'border-[#10B468] ring-2 ring-[#10B468]/25'
+                        : 'border-[#E5E7EB] hover:border-[#A8EDCC]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => void handleSelectSlide(s.key)}
+                      className="h-full w-full"
+                      title={s.role === 'main' ? 'Հիմնական նկար' : `Սլայդ ${idx + 1}`}
+                    >
+                      {thumbSrc ? (
+                        <img
+                          src={thumbSrc}
+                          alt={`Սլայդ ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-full w-full items-center justify-center text-[11px] font-bold text-[#94A3B8]">
+                          {idx + 1}
+                        </span>
+                      )}
+                    </button>
+                    {(s.role === 'gallery' || thumbSrc) && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleRemoveSlide(s)
+                        }}
+                        aria-label="Ջնջել նկարը"
+                        title="Ջնջել նկարը"
+                        className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-md bg-white/90 text-rose-600 opacity-0 shadow-xs transition-opacity group-hover/thumb:opacity-100 hover:bg-rose-50 max-sm:opacity-95"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+
+              <input
+                ref={addSlideInputRef}
+                type="file"
+                multiple
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                onChange={handleAddGallerySlides}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => addSlideInputRef.current?.click()}
+                title="Ավելացնել սլայդ նկար"
+                className="flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-[#A8EDCC] bg-[#F3FDF8] text-[#0E9F5A] transition-colors hover:bg-[#E6FCF1]"
+              >
+                <Plus className="h-4 w-4" />
+                <span className="text-[10px] font-bold">Սլայդ</span>
+              </button>
+            </div>
+          </div>
+
+          {activeSlide?.role === 'main' && (
+            <div>
+              <input
+                type="text"
+                inputMode="url"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                placeholder="Կամ տեղադրեք հիմնական նկարի հղում (https://... կամ /images/...)"
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+          )}
+        </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
@@ -622,67 +991,87 @@ export function ProductFormModal({
           <label className={ADMIN_LABEL_CLASS}>
             Նկարագրություն
           </label>
-          <textarea
-            rows={3}
+          <AdminRichTextEditor
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={setDescription}
             placeholder="Ապրանքի համառոտ նկարագրությունը..."
-            className={ADMIN_TEXTAREA_CLASS}
           />
         </div>
 
-        <div className="rounded-2xl border border-[#EEF2F6] bg-[#F8FAFC]/80 p-4">
-          <p className="mb-3 text-xs font-bold text-[#334155]">
-            Հատկանիշներ և բաժիններ
-          </p>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        <div className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC]/80 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold text-[#334155]">
+              Գլխավոր էջի բաժիններ (որտեղ ցուցադրվի ապրանքը)
+            </p>
+            <span className="text-[11px] font-medium text-[#64748B]">
+              «Թրենդային» և «Վերջերս ավելացված» բաժինները ավտոմատ են
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {[
-              { label: 'Հայտնի', checked: isPopular, set: setIsPopular },
-              { label: 'Առաջարկվող', checked: isFeatured, set: setIsFeatured },
-              { label: 'Նորույթ', checked: isNew, set: setIsNew },
-              { label: 'Ամենավաճառվող', checked: isTopSelling, set: setIsTopSelling },
-              { label: 'Թրենդային', checked: isTrending, set: setIsTrending },
+              {
+                label: 'Պահանջված ապրանքներ',
+                hint: 'Գլխավոր էջի «Պահանջված» բաժնում',
+                checked: isPopular,
+                set: setIsPopular,
+              },
+              {
+                label: 'Ընտրված / Առաջարկվող',
+                hint: '«Ընտրված» և «Հատուկ առաջարկներ» բաժնում',
+                checked: isFeatured,
+                set: setIsFeatured,
+              },
+              {
+                label: 'Ամենավաճառվող',
+                hint: '«Ամենավաճառվող» ապրանքների ցանկում',
+                checked: isTopSelling,
+                set: setIsTopSelling,
+              },
+              {
+                label: 'Օրվա առաջարկ',
+                hint: '«Օրվա առաջարկներ» հատուկ բաժնում',
+                checked: isDealOfTheDay,
+                set: setIsDealOfTheDay,
+              },
             ].map((flag) => (
-              <AdminCheckbox
+              <div
                 key={flag.label}
-                checked={flag.checked}
-                onChange={flag.set}
-                label={flag.label}
-                className={`rounded-xl border px-3 py-2 transition-colors ${
+                className={`rounded-lg border px-3 py-2.5 transition-colors ${
                   flag.checked
-                    ? 'border-[#BCE3C9] bg-[#F3FBF7]'
+                    ? 'border-[#A8EDCC] bg-[#F3FDF8]'
                     : 'border-[#E2E8F0] bg-white hover:border-[#CBD5E1]'
                 }`}
-              />
+              >
+                <AdminCheckbox
+                  checked={flag.checked}
+                  onChange={flag.set}
+                  label={flag.label}
+                />
+                <p className="mt-1 pl-6 text-[11px] text-[#64748B]">{flag.hint}</p>
+              </div>
             ))}
           </div>
+          {isDealOfTheDay && (
+            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-[#A8EDCC] bg-white px-3.5 py-2.5">
+              <label className="text-xs font-semibold text-[#334155]">
+                Օրվա առաջարկի տևողությունը (ժամ)՝
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={720}
+                value={dealEndsAtHours}
+                onChange={(e) => setDealEndsAtHours(e.target.value)}
+                className="w-24 rounded-lg border border-[#E2E8F0] px-2.5 py-1 text-xs font-semibold text-[#1A2433] outline-none focus:border-[#10B468]"
+              />
+              <span className="text-[11px] text-[#64748B]">
+                Կարող եք նաև խմբագրել «Զեղչեր և ակցիաներ → Օրվա առաջարկներ» բաժնում
+              </span>
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div>
-            <label className="mb-1.5 block text-[11px] font-semibold text-[#64748B]">
-              Քաշը
-            </label>
-            <input
-              type="text"
-              value={specWeight}
-              onChange={(e) => setSpecWeight(e.target.value)}
-              placeholder="400 գ"
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[11px] font-semibold text-[#64748B]">
-              Ծագման երկիր
-            </label>
-            <input
-              type="text"
-              value={specOrigin}
-              onChange={(e) => setSpecOrigin(e.target.value)}
-              placeholder="Հայաստան"
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-[11px] font-semibold text-[#64748B]">
               Պիտանելիություն
@@ -710,7 +1099,7 @@ export function ProductFormModal({
         </div>
 
         {error && (
-          <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-600">
+          <p className="rounded-lg bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-600">
             {error}
           </p>
         )}

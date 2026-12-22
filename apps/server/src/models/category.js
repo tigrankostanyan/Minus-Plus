@@ -17,25 +17,6 @@ module.exports = (con, DataTypes) => {
         type: DataTypes.STRING(150),
         allowNull: false,
       },
-      shortName: {
-        type: DataTypes.STRING(100),
-        allowNull: false,
-      },
-      bgClass: {
-        type: DataTypes.STRING(100),
-        allowNull: false,
-        defaultValue: "bg-emerald-50",
-      },
-      iconName: {
-        type: DataTypes.STRING(100),
-        allowNull: false,
-        defaultValue: "Package",
-      },
-      accentColor: {
-        type: DataTypes.STRING(50),
-        allowNull: false,
-        defaultValue: "#3BB77E",
-      },
       sortControl: {
         type: DataTypes.INTEGER,
         allowNull: false,

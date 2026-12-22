@@ -9,6 +9,7 @@ import { loadProductDetail } from '~/services/productService'
 import { shopStore } from '~/store/shopStore'
 import { buildCanonicalUrl } from '~/utils/canonical'
 import { serializeJsonLd } from '~/utils/safeHtml'
+import { stripHtmlTags } from '~/utils/html'
 
 export const Route = createFileRoute('/product/$productId')({
   staleTime: 0,
@@ -27,8 +28,9 @@ export const Route = createFileRoute('/product/$productId')({
     const title = product
       ? `${product.name} | Plus-Minus`
       : 'Ապրանքը չի գտնվել | Plus-Minus'
+    const plainDescription = product ? stripHtmlTags(product.description) : ''
     const description = product
-      ? `${product.description} Գինը՝ ${product.price} ֏ (${product.unit}) · Արտադրող՝ ${product.producer}։`
+      ? `${plainDescription} Գինը՝ ${product.price} ֏ (${product.unit}) · Արտադրող՝ ${product.producer}։`.trim()
       : 'Հնարավոր է ապրանքը տեղափոխվել է կամ հեռացվել տեսականուց։'
     const ogImage = product?.image ? buildCanonicalUrl(product.image) : undefined
 
@@ -117,7 +119,7 @@ function ProductDetailPage() {
     image: (product.gallery.length ? product.gallery : [product.image])
       .filter(Boolean)
       .map((url) => buildCanonicalUrl(url)),
-    description: product.description,
+    description: stripHtmlTags(product.description),
     sku: product.id,
     brand: {
       '@type': 'Brand',

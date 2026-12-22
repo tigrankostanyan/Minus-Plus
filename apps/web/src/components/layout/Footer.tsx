@@ -336,7 +336,11 @@ export const Footer = memo(function Footer({ categories }: { categories: Categor
               <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-[8px] bg-white/20 px-2.5 py-1 text-[11px] font-semibold backdrop-blur-xs">
                   <Truck className="h-3.5 w-3.5" />
-                  <span>35–50 րոպեում</span>
+                  <span>
+                    {contact?.deliveryDuration?.trim() ||
+                      contact?.workingHours?.deliveryDuration?.trim() ||
+                      '35-50 րոպե'}
+                  </span>
                 </span>
                 <span className="text-[11px] font-bold tracking-wider text-white/85 uppercase">
                   {contact?.companyName?.trim() || 'Plus-Minus'}

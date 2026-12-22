@@ -1,16 +1,16 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import {
   Bell,
   ChevronDown,
   ExternalLink,
+  FileText,
   LayoutGrid,
   LogOut,
   Mail,
   Menu,
   Package,
   Percent,
-  Search,
   Settings,
   Tag,
   Trash2,
@@ -20,12 +20,10 @@ import {
 import logoImg from '~/assets/logo.webp'
 import { StatusPill, formatAdminDate } from '~/components/admin/AdminUi'
 import { getOrderStatusTone } from '~/components/admin/OrderDetailModal'
-import { SearchValidationAlert } from '~/components/common/SearchValidationAlert'
 import { getOrderStatusLabel } from '~/constants/orders'
 import { useAdminAuth, useAdminLive } from '~/context/AdminAuthContext'
 import { useToastActions } from '~/context/ToastContext'
 import { useBodyScrollLock } from '~/hooks/useBodyScrollLock'
-import { useSearchValidation } from '~/hooks/useSearchValidation'
 import { getSiteLogoUrl } from '~/lib/media'
 import { getSiteSettings } from '~/services/adminApi'
 import {
@@ -34,7 +32,6 @@ import {
   useLiveSiteLogoUrl,
 } from '~/store/siteLogoStore'
 import { formatDram } from '~/utils/format'
-import { SEARCH_MAX_LENGTH } from '~/utils/searchValidation'
 
 const ROUTE_TITLES: Array<{ prefix: string; title: string; exact?: boolean }> = [
   { prefix: '/admin', title: 'Վահանակ', exact: true },
@@ -43,8 +40,10 @@ const ROUTE_TITLES: Array<{ prefix: string; title: string; exact?: boolean }> = 
   { prefix: '/admin/orders', title: 'Վաճառք և պատվերներ' },
   { prefix: '/admin/discounts', title: 'Զեղչեր և ակցիաներ' },
   { prefix: '/admin/customers', title: 'Հաճախորդներ' },
+  { prefix: '/admin/about', title: 'Մեր մասին' },
+  { prefix: '/admin/contact', title: 'Կոնտակտ և առաքում' },
   { prefix: '/admin/notifications', title: 'Ծանուցումներ' },
-  { prefix: '/admin/settings', title: 'Կարգավորումներ' },
+  { prefix: '/admin/settings', title: 'Անվտանգություն' },
 ]
 
 function resolvePageTitle(pathname: string): string {
@@ -107,17 +106,10 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       pathname.startsWith('/admin/categories') ||
       pathname === '/admin',
   )
-  const [quickSearch, setQuickSearch] = useState('')
-  const [quickShaking, setQuickShaking] = useState(false)
-  const quickSearchInputRef = useRef<HTMLInputElement>(null)
-  const {
-    error: quickSearchError,
-    shakeKey: quickSearchShakeKey,
-    clearError: clearQuickSearchError,
-    sanitizeChange: sanitizeQuickSearchChange,
-    sanitizeBlur: sanitizeQuickSearchBlur,
-    validateSubmit: validateQuickSearchSubmit,
-  } = useSearchValidation({ mode: 'default' })
+  const [pagesMenuOpen, setPagesMenuOpen] = useState(
+    () =>
+      pathname.startsWith('/admin/about') || pathname.startsWith('/admin/contact'),
+  )
   const liveLogoUrl = useLiveSiteLogoUrl()
   const [failedLogoSrc, setFailedLogoSrc] = useState<string | null>(null)
 
@@ -169,25 +161,6 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     }
   }, [notifPopoverOpen])
 
-  useEffect(() => {
-    if (quickSearchShakeKey === 0) return
-    setQuickShaking(true)
-    const timer = window.setTimeout(() => setQuickShaking(false), 340)
-    return () => window.clearTimeout(timer)
-  }, [quickSearchShakeKey])
-
-  const handleQuickSearch = (e: FormEvent) => {
-    e.preventDefault()
-    const q = validateQuickSearchSubmit(quickSearch, quickSearchInputRef)
-    if (!q) return
-    clearQuickSearchError()
-    setQuickSearch(q)
-    void navigate({
-      to: '/admin/products',
-      search: { q },
-    })
-  }
-
   const handleLogout = async () => {
     await logout()
     showToast('Դուք դուրս եկաք ադմին պանելից', 'Ելք', 'info')
@@ -196,25 +169,27 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 
   const isProductsGroupActive =
     pathname.startsWith('/admin/products') || pathname.startsWith('/admin/categories')
+  const isPagesGroupActive =
+    pathname.startsWith('/admin/about') || pathname.startsWith('/admin/contact')
 
   const navLinkClass = (active: boolean) =>
-    `relative flex items-center justify-between gap-2.5 rounded-xl px-4 py-2.5 text-[13.5px] outline-none transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#10B981]/35 active:scale-[0.985] ${
+    `relative flex items-center justify-between gap-2.5 rounded-lg px-4 py-2.5 text-[13.5px] outline-none transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#10B468]/35 active:scale-[0.985] ${
       active
-        ? 'bg-[#F0FDF7] font-bold text-[#059669]'
-        : 'font-medium text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+        ? 'bg-[#F0FDF7] font-bold text-[#0E9F5A]'
+        : 'font-medium text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#1A2433]'
     }`
 
   const subLinkClass = (active: boolean) =>
-    `relative block rounded-xl py-2 pr-3 pl-11 text-[13px] outline-none transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#10B981]/35 active:scale-[0.985] ${
+    `relative block rounded-lg py-2 pr-3 pl-11 text-[13px] outline-none transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#10B468]/35 active:scale-[0.985] ${
       active
-        ? 'bg-[#F0FDF7] font-bold text-[#059669]'
-        : 'font-medium text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+        ? 'bg-[#F0FDF7] font-bold text-[#0E9F5A]'
+        : 'font-medium text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#1A2433]'
     }`
 
   const activeBar = (
     <span
       aria-hidden="true"
-      className="absolute top-1/2 left-0 h-6 w-[4px] -translate-y-1/2 rounded-r-full bg-[#10B981]"
+      className="absolute top-1/2 left-0 h-6 w-[4px] -translate-y-1/2 rounded-r-full bg-[#10B468]"
     />
   )
 
@@ -238,7 +213,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          className="rounded-xl p-1.5 text-[#64748B] hover:bg-[#F1F5F9] lg:hidden"
+          className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#F1F5F9] lg:hidden"
           aria-label="Փակել մենյուն"
         >
           <X className="h-5 w-5" />
@@ -272,7 +247,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             </span>
             <ChevronDown
               className={`h-4 w-4 text-[#94A3B8] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                productsMenuOpen ? 'rotate-180 text-[#059669]' : ''
+                productsMenuOpen ? 'rotate-180 text-[#0E9F5A]' : ''
               }`}
             />
           </button>
@@ -316,7 +291,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             <span>Պատվերներ</span>
           </span>
           {unseenOrdersCount > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#10B981] px-1.5 text-[11px] font-bold text-white">
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-lg bg-[#10B468] px-1.5 text-[11px] font-bold text-white">
               {unseenOrdersCount}
             </span>
           )}
@@ -346,6 +321,53 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           </span>
         </Link>
 
+        <div>
+          <button
+            type="button"
+            aria-expanded={pagesMenuOpen}
+            onClick={() => setPagesMenuOpen((prev) => !prev)}
+            className={`w-full ${navLinkClass(isPagesGroupActive)}`}
+          >
+            {isPagesGroupActive && activeBar}
+            <span className="flex items-center gap-3">
+              <FileText className="h-[18px] w-[18px] shrink-0" />
+              <span>Էջեր</span>
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 text-[#94A3B8] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                pagesMenuOpen ? 'rotate-180 text-[#0E9F5A]' : ''
+              }`}
+            />
+          </button>
+
+          <div
+            className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              pagesMenuOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+            }`}
+          >
+            <div className="overflow-hidden">
+              <div className="mt-1 space-y-0.5 pt-0.5">
+                <Link
+                  to="/admin/about"
+                  tabIndex={pagesMenuOpen ? 0 : -1}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={subLinkClass(pathname.startsWith('/admin/about'))}
+                >
+                  Մեր մասին
+                </Link>
+                <Link
+                  to="/admin/contact"
+                  tabIndex={pagesMenuOpen ? 0 : -1}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={subLinkClass(pathname.startsWith('/admin/contact'))}
+                >
+                  Կոնտակտ և առաքում
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <Link
           to="/admin/notifications"
           onClick={() => setMobileMenuOpen(false)}
@@ -357,7 +379,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             <span>Ծանուցումներ</span>
           </span>
           {unreadNotificationsCount > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#10B981] px-1.5 text-[11px] font-bold text-white">
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-lg bg-[#10B468] px-1.5 text-[11px] font-bold text-white">
               {unreadNotificationsCount}
             </span>
           )}
@@ -381,7 +403,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#64748B] transition-colors hover:bg-[#F8FAFC] hover:text-[#059669]"
+          className="flex items-center justify-between rounded-lg px-3.5 py-2.5 text-xs font-semibold text-[#64748B] transition-colors hover:bg-[#F8FAFC] hover:text-[#0E9F5A]"
         >
           <span>Դիտել խանութը</span>
           <ExternalLink className="h-3.5 w-3.5" />
@@ -389,7 +411,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50"
+          className="flex w-full items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50"
         >
           <LogOut className="h-3.5 w-3.5" />
           <span>Դուրս գալ</span>
@@ -400,7 +422,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="admin-shell flex min-h-screen bg-[#F4F7FA] text-[#1E293B]">
-      <aside className="hidden w-[252px] shrink-0 border-r border-[#EEF2F6] bg-white shadow-[4px_0_24px_rgba(15,23,42,0.03)] lg:sticky lg:top-0 lg:block lg:h-screen">
+      <aside className="hidden w-[252px] shrink-0 border-r border-[#E5E7EB] bg-white shadow-[4px_0_24px_rgba(15,23,42,0.03)] lg:sticky lg:top-0 lg:block lg:h-screen">
         {sidebarContent}
       </aside>
 
@@ -416,13 +438,13 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             onClick={() => setMobileMenuOpen(false)}
             className={`fixed -inset-y-40 inset-x-0 touch-none transition-all duration-300 ease-out ${
               mobileMenuVisible
-                ? 'bg-[#0F172A]/40 opacity-100 backdrop-blur-[2px]'
-                : 'bg-[#0F172A]/0 opacity-0 backdrop-blur-none'
+                ? 'bg-[#1A2433]/40 opacity-100 backdrop-blur-[2px]'
+                : 'bg-[#1A2433]/0 opacity-0 backdrop-blur-none'
             }`}
           />
           <aside
             onClick={(e) => e.stopPropagation()}
-            className={`relative z-10 h-full w-[264px] overflow-y-auto overscroll-contain border-r border-[#EEF2F6] bg-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+            className={`relative z-10 h-full w-[264px] overflow-y-auto overscroll-contain border-r border-[#E5E7EB] bg-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
               mobileMenuVisible ? 'translate-x-0' : '-translate-x-full'
             }`}
           >
@@ -432,13 +454,13 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-4 border-b border-[#EEF2F6]/80 bg-[#F4F7FA]/[0.97] px-5 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-4 border-b border-[#E5E7EB]/80 bg-[#F4F7FA]/[0.97] px-5 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Բացել մենյուն"
-              className="rounded-xl bg-white p-2.5 text-[#475569] shadow-[0_2px_10px_rgba(15,23,42,0.05)] hover:text-[#0F172A] lg:hidden"
+              className="rounded-lg bg-white p-2.5 text-[#475569] shadow-[0_2px_10px_rgba(15,23,42,0.05)] hover:text-[#1A2433] lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -453,35 +475,6 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-3">
-            <form
-              onSubmit={handleQuickSearch}
-              className={`relative hidden md:block ${quickShaking ? 'search-shake' : ''}`}
-            >
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
-              <input
-                ref={quickSearchInputRef}
-                id="admin-quick-search"
-                name="q"
-                type="text"
-                maxLength={SEARCH_MAX_LENGTH}
-                aria-label="Փնտրել ապրանքներ"
-                aria-invalid={Boolean(quickSearchError)}
-                value={quickSearch}
-                onBlur={() => sanitizeQuickSearchBlur(quickSearch, setQuickSearch)}
-                onChange={(e) => sanitizeQuickSearchChange(e.target.value, setQuickSearch)}
-                placeholder="Փնտրել ապրանքներ..."
-                className={`w-60 rounded-2xl border bg-white py-2.5 pr-4 pl-10 text-xs font-medium text-[#1E293B] shadow-[0_2px_12px_rgba(15,23,42,0.04)] outline-none transition-all placeholder:text-[#94A3B8] lg:w-72 ${
-                  quickSearchError
-                    ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/15'
-                    : 'border-[#EEF2F6] focus:border-[#10B981]'
-                }`}
-              />
-              <SearchValidationAlert
-                message={quickSearchError}
-                className="right-0 left-auto w-max max-w-xs"
-              />
-            </form>
-
             <div ref={notifContainerRef} className="relative">
               <button
                 type="button"
@@ -489,15 +482,15 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 aria-label="Ծանուցումներ"
                 aria-expanded={notifPopoverOpen}
                 aria-haspopup="dialog"
-                className={`relative flex h-10 w-10 items-center justify-center rounded-full border bg-white shadow-[0_2px_10px_rgba(15,23,42,0.05)] transition-colors ${
+                className={`relative flex h-10 w-10 items-center justify-center rounded-lg border bg-white shadow-[0_2px_10px_rgba(15,23,42,0.05)] transition-colors ${
                   notifPopoverOpen
-                    ? 'border-[#10B981] text-[#059669]'
-                    : 'border-[#EEF2F6] text-[#475569] hover:text-[#059669]'
+                    ? 'border-[#10B468] text-[#0E9F5A]'
+                    : 'border-[#E5E7EB] text-[#475569] hover:text-[#0E9F5A]'
                 }`}
               >
                 <Bell className="h-[18px] w-[18px]" />
                 {unreadNotificationsCount > 0 && (
-                  <span className="absolute top-2 right-2.5 h-2 w-2 rounded-full bg-[#10B981] ring-2 ring-white" />
+                  <span className="absolute top-2 right-2.5 h-2 w-2 rounded-full bg-[#10B468] ring-2 ring-white" />
                 )}
               </button>
 
@@ -505,14 +498,14 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 <div
                   role="dialog"
                   aria-label="Ծանուցումների պատուհան"
-                  className="absolute right-0 z-50 mt-2.5 w-[320px] overflow-hidden rounded-2xl border border-[#EEF2F6] bg-white shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] sm:w-[370px]"
+                  className="absolute right-0 z-50 mt-2.5 w-[320px] overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] sm:w-[370px]"
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-[#F1F5F9] px-4 py-3">
                     <div className="flex items-center gap-2">
-                      <Bell className="h-4 w-4 text-[#10B981]" />
-                      <span className="text-xs font-extrabold text-[#0F172A]">Ծանուցումներ</span>
+                      <Bell className="h-4 w-4 text-[#10B468]" />
+                      <span className="text-xs font-extrabold text-[#1A2433]">Ծանուցումներ</span>
                       {popoverOrders.length > 0 && (
-                        <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#059669]">
+                        <span className="rounded-lg bg-[#E6FCF1] px-2 py-0.5 text-[10px] font-bold text-[#0E9F5A]">
                           {popoverOrders.length}
                         </span>
                       )}
@@ -559,7 +552,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                               className="min-w-0 flex-1 text-left"
                             >
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-xs font-bold text-[#0F172A]">
+                                <span className="text-xs font-bold text-[#1A2433]">
                                   #{o.orderNumber}
                                 </span>
                                 <StatusPill tone={getOrderStatusTone(o.status)}>
@@ -591,13 +584,13 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                           <Link
                             to="/admin/notifications"
                             onClick={() => setNotifPopoverOpen(false)}
-                            className="flex items-center justify-between gap-2 px-4 py-3 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#F8FAFC]"
+                            className="flex items-center justify-between gap-2 px-4 py-3 text-xs font-semibold text-[#1A2433] transition-colors hover:bg-[#F8FAFC]"
                           >
                             <span className="inline-flex items-center gap-2">
-                              <Mail className="h-3.5 w-3.5 text-[#10B981]" />
+                              <Mail className="h-3.5 w-3.5 text-[#10B468]" />
                               <span>Հաճախորդների հաղորդագրություններ</span>
                             </span>
-                            <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-bold text-[#059669]">
+                            <span className="rounded-lg bg-[#E6FCF1] px-2 py-0.5 text-[11px] font-bold text-[#0E9F5A]">
                               {badges.totalMessages}
                             </span>
                           </Link>
@@ -610,7 +603,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                     <Link
                       to="/admin/notifications"
                       onClick={() => setNotifPopoverOpen(false)}
-                      className="text-xs font-bold text-[#059669] hover:underline"
+                      className="text-xs font-bold text-[#0E9F5A] hover:underline"
                     >
                       Դիտել բոլոր ծանուցումները
                     </Link>
@@ -622,7 +615,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             <Link
               to="/admin/settings"
               title={user?.name || 'Ադմին'}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#10C971] to-[#059E56] text-xs font-extrabold text-white shadow-[0_6px_14px_-4px_rgba(16,185,129,0.5)] transition-transform hover:scale-105"
+              className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-[#1FD37F] to-[#0E9F5A] text-xs font-extrabold text-white shadow-[0_6px_14px_-4px_rgba(16,185,129,0.5)] transition-transform hover:scale-105"
             >
               {(user?.name || 'Ա').slice(0, 1).toUpperCase()}
             </Link>

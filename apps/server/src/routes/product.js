@@ -16,6 +16,13 @@ router.post(
   requireRole("admin"),
   ctrls.product.createProduct,
 );
+router.post(
+  "/bulk-delete",
+  security.csrfProtection,
+  authenticate,
+  requireRole("admin"),
+  ctrls.product.bulkDeleteProducts,
+);
 router.patch(
   "/reorder",
   security.csrfProtection,

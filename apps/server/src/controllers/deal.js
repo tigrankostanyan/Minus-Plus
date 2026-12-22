@@ -147,18 +147,30 @@ exports.getDeals = catchAsync(async (req, res) => {
 });
 
 exports.createDeal = catchAsync(async (req, res) => {
-  const { code, productId, name, producer, price, oldPrice, image, endsAtOffsetHours } = req.body || {};
-  if (!code || !productId || !name || !producer || price === undefined || oldPrice === undefined || (!image && !req.files?.deal_img)) {
+  const { code, productId, name, producer, price, oldPrice, image, endsAtOffsetHours, endsAt } = req.body || {};
+  if (!productId || price === undefined || oldPrice === undefined) {
     throw new AppError("Պարտադիր դաշտերը բացակայում են", 400);
   }
   const parsedPrice = Number(price);
   const parsedOldPrice = Number(oldPrice);
-  const parsedHours = endsAtOffsetHours !== undefined ? Number(endsAtOffsetHours) : 24;
+  let endsAtDate;
+  let parsedHours;
+  if (endsAt) {
+    const parsed = new Date(endsAt);
+    if (Number.isNaN(parsed.getTime())) {
+      throw new AppError("Անվավեր ավարտի ամսաթիվ", 400);
+    }
+    endsAtDate = parsed;
+    parsedHours = Math.max(1, Math.round((parsed.getTime() - Date.now()) / 3600_000));
+  } else {
+    parsedHours = endsAtOffsetHours !== undefined ? Number(endsAtOffsetHours) : 24;
+    if (!Number.isFinite(parsedHours) || parsedHours < 1) {
+      throw new AppError("Անվավեր տևողություն (նվազագույնը 1 ժամ)", 400);
+    }
+    endsAtDate = new Date(Date.now() + parsedHours * 3600 * 1000);
+  }
   if (!Number.isFinite(parsedPrice) || parsedPrice < 0 || !Number.isFinite(parsedOldPrice) || parsedOldPrice < 0) {
     throw new AppError("Անվավեր գին", 400);
-  }
-  if (!Number.isFinite(parsedHours) || parsedHours < 1) {
-    throw new AppError("Անվավեր տևողություն (նվազագույնը 1 ժամ)", 400);
   }
   const numericPid = Number(productId);
   const product = await Product.findOne({
@@ -166,19 +178,23 @@ exports.createDeal = catchAsync(async (req, res) => {
   });
   if (!product) throw new AppError("Ապրանքը չի գտնվել", 404);
 
+  const dealCode = code && String(code).trim()
+    ? String(code).trim()
+    : `deal-${product.sku}-${Date.now().toString(36).slice(-4)}`.slice(0, 64);
+
   const deal = await runInTransaction(async (t) => {
     const maxSort = await Deal.max("sortControl");
     const created = await Deal.create(
       {
-        code: String(code).trim(),
+        code: dealCode,
         productId: product.id,
-        name: String(name).trim(),
-        producer: String(producer).trim(),
+        name: name && String(name).trim() ? String(name).trim() : product.name,
+        producer: producer && String(producer).trim() ? String(producer).trim() : (product.producer || "Plus-Minus"),
         price: Math.round(parsedPrice),
         oldPrice: Math.round(parsedOldPrice),
         image: image ? String(image).trim() : "",
         endsAtOffsetHours: parsedHours,
-        endsAt: new Date(Date.now() + parsedHours * 3600 * 1000),
+        endsAt: endsAtDate,
         isActive: parseBool(req.body?.isActive) ?? true,
         sortControl: Number.isFinite(maxSort) ? maxSort + 1 : 1,
       },
@@ -242,7 +258,12 @@ exports.updateDeal = catchAsync(async (req, res) => {
       if (!Number.isFinite(op) || op < 0) throw new AppError("Անվավեր հին գին", 400);
       payload.oldPrice = Math.round(op);
     }
-    if (req.body?.endsAtOffsetHours !== undefined) {
+    if (req.body?.endsAt) {
+      const parsedEnd = new Date(req.body.endsAt);
+      if (Number.isNaN(parsedEnd.getTime())) throw new AppError("Անվավեր ավարտի ամսաթիվ", 400);
+      payload.endsAt = parsedEnd;
+      payload.endsAtOffsetHours = Math.max(1, Math.round((parsedEnd.getTime() - Date.now()) / 3600_000));
+    } else if (req.body?.endsAtOffsetHours !== undefined) {
       const h = Number(req.body.endsAtOffsetHours);
       if (!Number.isFinite(h) || h < 1) throw new AppError("Անվավեր տևողություն", 400);
       payload.endsAtOffsetHours = h;

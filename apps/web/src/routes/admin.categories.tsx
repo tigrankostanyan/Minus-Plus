@@ -23,8 +23,8 @@ import {
 } from '~/components/admin/AdminUi'
 import { CategoryFormModal } from '~/components/admin/CategoryFormModal'
 import { ProductFormModal } from '~/components/admin/ProductFormModal'
-import { CategoryIcon } from '~/components/common/CategoryIcon'
 import { SearchValidationAlert } from '~/components/common/SearchValidationAlert'
+import { getCategoryImageUrl } from '~/lib/media'
 import { useAdminAuth } from '~/context/AdminAuthContext'
 import { useToastActions } from '~/context/ToastContext'
 import { useSearchValidation } from '~/hooks/useSearchValidation'
@@ -241,12 +241,16 @@ function AdminCategoriesPage() {
     return categories.filter(
       (cat) =>
         cat.name.toLowerCase().includes(q) ||
-        cat.shortName.toLowerCase().includes(q) ||
         cat.slug.toLowerCase().includes(q) ||
         cat.subcategories.some(
           (sub) =>
             sub.name.toLowerCase().includes(q) ||
-            sub.slug.toLowerCase().includes(q),
+            sub.slug.toLowerCase().includes(q) ||
+            (sub.subcategories ?? []).some(
+              (child) =>
+                child.name.toLowerCase().includes(q) ||
+                child.slug.toLowerCase().includes(q),
+            ),
         ),
     )
   }, [categories, rootSearchQuery])
@@ -261,21 +265,36 @@ function AdminCategoriesPage() {
         { label: activeCategory.name },
       ]
     }
+    if (activeSubMatch?.parentSub) {
+      const parentSub = activeSubMatch.parentSub
+      return [
+        { label: 'Կատեգորիաներ', onClick: goRoot },
+        { label: activeCategory.name, onClick: () => goCategory(activeCategory.slug) },
+        {
+          label: parentSub.name,
+          onClick: () => goSubcategory(activeCategory.slug, parentSub.slug),
+        },
+        { label: activeSubcategory.name },
+      ]
+    }
     return [
       { label: 'Կատեգորիաներ', onClick: goRoot },
       { label: activeCategory.name, onClick: () => goCategory(activeCategory.slug) },
       { label: activeSubcategory.name },
     ]
-  }, [activeCategory, activeSubcategory, goRoot, goCategory])
+  }, [activeCategory, activeSubcategory, activeSubMatch, goRoot, goCategory, goSubcategory])
 
   const handleConfirmDeleteCategory = async () => {
     if (!deleteCategoryTarget || deletingCategory) return
     setDeletingCategory(true)
+    const deletedId = deleteCategoryTarget.dbId
     const deletedSlug = deleteCategoryTarget.slug
     try {
-      await deleteCategory(deleteCategoryTarget.dbId)
-      showToast(`«${deleteCategoryTarget.name}» կատեգորիան ջնջվեց`)
+      await deleteCategory(deletedId)
+      showToast('Հաջողությամբ ջնջվեց', 'Հաջողությամբ ջնջվեց', 'delete')
       setDeleteCategoryTarget(null)
+      setDeletingCategory(false)
+      setCategories((prev) => prev.filter((c) => c.dbId !== deletedId))
       if (activeCategory?.slug === deletedSlug) {
         goRoot()
       }
@@ -308,10 +327,13 @@ function AdminCategoriesPage() {
   const handleConfirmDeleteProduct = async () => {
     if (!deleteProductTarget || deletingProduct) return
     setDeletingProduct(true)
+    const deletedId = deleteProductTarget.dbId
     try {
-      await deleteProduct(deleteProductTarget.dbId)
-      showToast(`«${deleteProductTarget.name}» ապրանքը ջնջվեց`)
+      await deleteProduct(deletedId)
+      showToast('Հաջողությամբ ջնջվեց', 'Հաջողությամբ ջնջվեց', 'delete')
       setDeleteProductTarget(null)
+      setDeletingProduct(false)
+      setScopedProducts((prev) => prev.filter((item) => item.dbId !== deletedId))
       await Promise.all([loadScopedProducts(false), loadCategories(false)])
       void refreshBadges()
     } catch (err) {
@@ -333,18 +355,20 @@ function AdminCategoriesPage() {
   return (
     <AdminPageReveal loading={loading} label="Բեռնվում են կատեգորիաները...">
       <div className="space-y-5">
-      <div className="rounded-[22px] border border-[#EEF2F6] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+      <div className="rounded-xl border border-[#E5E7EB] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] bg-[#F8FAFC]/60 px-6 py-3">
           <div className="flex flex-wrap items-center gap-2.5">
             {activeCategory && (
               <button
                 type="button"
                 onClick={() =>
-                  activeSubcategory
-                    ? goCategory(activeCategory.slug)
-                    : goRoot()
+                  activeSubMatch?.parentSub
+                    ? goSubcategory(activeCategory.slug, activeSubMatch.parentSub.slug)
+                    : activeSubcategory
+                      ? goCategory(activeCategory.slug)
+                      : goRoot()
                 }
-                className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#334155] transition-colors hover:bg-[#F8FAFC] hover:text-[#059669]"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#334155] transition-colors hover:bg-[#F8FAFC] hover:text-[#0E9F5A]"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>Հետ</span>
@@ -360,7 +384,7 @@ function AdminCategoriesPage() {
               <h2 className="text-base font-extrabold text-[#1E293B]">
                 Կատեգորիաներ
               </h2>
-              <span className="rounded-full bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-bold text-[#475569]">
+              <span className="rounded-lg bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-bold text-[#475569]">
                 {filteredRootCategories.length}
               </span>
             </div>
@@ -383,10 +407,10 @@ function AdminCategoriesPage() {
                     rootSearchValidation.sanitizeChange(e.target.value, setRootSearchQuery)
                   }
                   placeholder="Փնտրել կատեգորիա..."
-                  className={`w-44 rounded-xl border bg-[#F8FAFC] py-2 pr-3 pl-8 text-xs text-[#1E293B] outline-none transition-colors focus:bg-white sm:w-56 ${
+                  className={`w-44 rounded-lg border bg-[#F8FAFC] py-2 pr-3 pl-8 text-xs text-[#1E293B] outline-none transition-colors focus:bg-white sm:w-56 ${
                     rootSearchValidation.error
                       ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/15'
-                      : 'border-[#E2E8F0] focus:border-[#10B981]'
+                      : 'border-[#E2E8F0] focus:border-[#10B468]'
                   }`}
                 />
                 <SearchValidationAlert
@@ -401,7 +425,7 @@ function AdminCategoriesPage() {
                   setEditingCategory(null)
                   setCategoryFormOpen(true)
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#10C971] to-[#059E56] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(16,185,129,0.45)] transition-all hover:brightness-105"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#1FD37F] to-[#0E9F5A] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(16,185,129,0.45)] transition-all hover:brightness-105"
               >
                 <Plus className="h-4 w-4" />
                 <span>Ավելացնել</span>
@@ -412,13 +436,26 @@ function AdminCategoriesPage() {
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F1F5F9] px-6 py-4">
             <div className="flex items-center gap-3.5">
               <div
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${activeCategory.bgClass || 'bg-emerald-50'}`}
+                className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F8FAFC]"
               >
-                <CategoryIcon
-                  iconName={activeCategory.iconName}
-                  color={activeCategory.accentColor}
-                  className="h-5 w-5"
-                />
+                {(() => {
+                  const activeImg =
+                    getCategoryImageUrl(activeCategory.files, 'small') ||
+                    getCategoryImageUrl(activeCategory.files, 'large')
+                  if (activeImg) {
+                    const isCutout = /\.(jpe?g)$/i.test(activeImg)
+                    return (
+                      <img
+                        src={activeImg}
+                        alt={activeCategory.name}
+                        className={`h-full w-full ${
+                          isCutout ? 'object-contain p-1 mix-blend-multiply' : 'object-cover'
+                        }`}
+                      />
+                    )
+                  }
+                  return <Package className="h-5 w-5 text-[#10B468]" />
+                })()}
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -445,7 +482,7 @@ function AdminCategoriesPage() {
                     setEditingCategory(activeCategory)
                     setCategoryFormOpen(true)
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#334155] transition-colors hover:bg-[#F8FAFC]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#334155] transition-colors hover:bg-[#F8FAFC]"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   <span>Խմբագրել կատեգորիան</span>
@@ -457,7 +494,7 @@ function AdminCategoriesPage() {
                   setEditingProduct(null)
                   setProductFormOpen(true)
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#10C971] to-[#059E56] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(16,185,129,0.45)] transition-all hover:brightness-105"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#1FD37F] to-[#0E9F5A] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(16,185,129,0.45)] transition-all hover:brightness-105"
               >
                 <Plus className="h-4 w-4" />
                 <span>Ավելացնել ապրանք</span>
@@ -467,7 +504,7 @@ function AdminCategoriesPage() {
         )}
 
         {showProductsToolbar && (
-          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#EFEFF2] bg-[#FAFAFB] px-6 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E5E7EB] bg-[#FAFAFB] px-6 py-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
@@ -492,10 +529,10 @@ function AdminCategoriesPage() {
                     })
                   }}
                   placeholder="Փնտրել այս բաժնում..."
-                  className={`w-48 rounded-xl border bg-white py-1.5 pr-3 pl-8 text-xs text-[#1E293B] outline-none sm:w-60 ${
+                  className={`w-48 rounded-lg border bg-white py-1.5 pr-3 pl-8 text-xs text-[#1E293B] outline-none sm:w-60 ${
                     productSearchValidation.error
                       ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/15'
-                      : 'border-[#E2E8F0] focus:border-[#10B981]'
+                      : 'border-[#E2E8F0] focus:border-[#10B468]'
                   }`}
                 />
                 <SearchValidationAlert
@@ -532,7 +569,7 @@ function AdminCategoriesPage() {
 
         {loading ? (
           <div className="flex min-h-[280px] items-center justify-center">
-            <Loader2 className="h-7 w-7 animate-spin text-[#10B981]" />
+            <Loader2 className="h-7 w-7 animate-spin text-[#10B468]" />
           </div>
         ) : !activeCategory ? (
           /* LEVEL 1: Root Category Cards Grid */
@@ -546,7 +583,7 @@ function AdminCategoriesPage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {filteredRootCategories.map((cat) => {
                 const subCount = cat.subcategories.length
                 const prodCount = cat.itemCount
@@ -563,65 +600,53 @@ function AdminCategoriesPage() {
                         goCategory(cat.slug)
                       }
                     }}
-                    className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-[#EEF2F6] bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-[#BCE3C9] hover:shadow-[0_12px_28px_-10px_rgba(16,185,129,0.2)] focus:border-[#10B981] focus:outline-none"
+                    className="group flex cursor-pointer flex-col justify-between rounded-xl border border-[#E5E7EB] bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-[#A8EDCC] hover:shadow-[0_12px_28px_-10px_rgba(16,185,129,0.2)] focus:border-[#10B468] focus:outline-none"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-3">
                         <div
-                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${cat.bgClass || 'bg-emerald-50'}`}
+                          className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F8FAFC]"
                         >
-                          <CategoryIcon
-                            iconName={cat.iconName}
-                            color={cat.accentColor}
-                            className="h-6 w-6"
-                          />
+                          {(() => {
+                            const catImg =
+                              getCategoryImageUrl(cat.files, 'small') ||
+                              getCategoryImageUrl(cat.files, 'large')
+                            if (catImg) {
+                              const isCutout = /\.(jpe?g)$/i.test(catImg)
+                              return (
+                                <img
+                                  src={catImg}
+                                  alt={cat.name}
+                                  className={`h-full w-full ${
+                                    isCutout
+                                      ? 'object-contain p-1.5 mix-blend-multiply'
+                                      : 'object-cover'
+                                  }`}
+                                />
+                              )
+                            }
+                            return <Package className="h-8 w-8 text-[#10B468]" />
+                          })()}
                         </div>
                         <StatusPill tone={cat.isActive ? 'emerald' : 'amber'}>
                           {cat.isActive ? 'Ակտիվ' : 'Անջատված'}
                         </StatusPill>
                       </div>
 
-                      <div className="mt-4">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="truncate text-sm font-extrabold text-[#0F172A] transition-colors group-hover:text-[#059669]">
-                            {cat.name}
-                          </h3>
-                          <ChevronRight className="h-4 w-4 shrink-0 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-[#059669]" />
-                        </div>
-                        <p className="mt-0.5 text-[11px] font-medium text-[#64748B]">
-                          /{cat.slug}
-                        </p>
+                      <div className="mt-3.5 flex items-center justify-between gap-2">
+                        <h3 className="truncate text-sm font-extrabold text-[#1A2433] transition-colors group-hover:text-[#0E9F5A]">
+                          {cat.name}
+                        </h3>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-[#0E9F5A]" />
                       </div>
 
-                      <div className="mt-3 inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-[#F8FAFC] px-2.5 py-1.5 text-[11px] font-semibold text-[#334155]">
-                        <Layers className="h-3.5 w-3.5 text-[#10B981]" />
+                      <div className="mt-2.5 inline-flex flex-wrap items-center gap-1.5 rounded-lg bg-[#F8FAFC] px-2.5 py-1.5 text-[11px] font-semibold text-[#334155]">
+                        <Layers className="h-3.5 w-3.5 text-[#10B468]" />
                         <span>
-                          {subCount} ենթակատեգորիա, {prodCount} ապրանք
+                          {subCount > 0
+                            ? `${subCount} ենթակատեգորիա · ${prodCount} ապրանք`
+                            : `${prodCount} ապրանք`}
                         </span>
-                      </div>
-
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {subCount === 0 ? (
-                          <span className="text-[11px] text-[#94A3B8]">
-                            Առանց ենթակատեգորիայի · սեղմեք ապրանքները տեսնելու համար
-                          </span>
-                        ) : (
-                          <>
-                            {cat.subcategories.slice(0, 3).map((sub) => (
-                              <span
-                                key={sub.slug}
-                                className="rounded-lg bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-medium text-[#475569]"
-                              >
-                                {sub.name}
-                              </span>
-                            ))}
-                            {subCount > 3 && (
-                              <span className="rounded-lg bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#059669]">
-                                +{subCount - 3}
-                              </span>
-                            )}
-                          </>
-                        )}
                       </div>
                     </div>
 
@@ -633,7 +658,7 @@ function AdminCategoriesPage() {
                           setEditingCategory(cat)
                           setCategoryFormOpen(true)
                         }}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#249360] hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#0E9F5A] hover:underline"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                         <span>Խմբագրել</span>
@@ -668,19 +693,14 @@ function AdminCategoriesPage() {
                     key={sub.slug}
                     type="button"
                     onClick={() => goSubcategory(activeCategory.slug, sub.slug)}
-                    className="group flex items-center justify-between gap-4 rounded-2xl border border-[#EEF2F6] bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[#BCE3C9] hover:shadow-[0_10px_24px_-10px_rgba(16,185,129,0.2)]"
+                    className="group flex items-center justify-between gap-4 rounded-xl border border-[#E5E7EB] bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[#A8EDCC] hover:shadow-[0_10px_24px_-10px_rgba(16,185,129,0.2)]"
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
-                      <div
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${activeCategory.bgClass || 'bg-emerald-50'}`}
-                      >
-                        <FolderOpen
-                          className="h-5 w-5"
-                          style={{ color: activeCategory.accentColor || '#10B981' }}
-                        />
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#E6FCF1] text-[#10B468]">
+                        <FolderOpen className="h-5 w-5" />
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-[#0F172A] transition-colors group-hover:text-[#059669]">
+                        <p className="truncate text-sm font-bold text-[#1A2433] transition-colors group-hover:text-[#0E9F5A]">
                           {sub.name}
                         </p>
                         <p className="mt-0.5 text-[11px] text-[#64748B]">
@@ -690,11 +710,11 @@ function AdminCategoriesPage() {
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F1F5F9] px-2.5 py-1 text-[11px] font-bold text-[#334155]">
-                        <Package className="h-3 w-3 text-[#10B981]" />
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-[#F1F5F9] px-2.5 py-1 text-[11px] font-bold text-[#334155]">
+                        <Package className="h-3 w-3 text-[#10B468]" />
                         {subProdCount} ապրանք
                       </span>
-                      <ChevronRight className="h-4 w-4 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-[#059669]" />
+                      <ChevronRight className="h-4 w-4 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-[#0E9F5A]" />
                     </div>
                   </button>
                 )
@@ -702,7 +722,7 @@ function AdminCategoriesPage() {
             </div>
 
             {scopedTotal > 0 && (
-              <div className="overflow-hidden rounded-2xl border border-[#EEF2F6]">
+              <div className="overflow-hidden rounded-xl border border-[#E5E7EB]">
                 <div className="border-b border-[#F1F5F9] bg-[#F8FAFC] px-5 py-3">
                   <h3 className="text-xs font-bold text-[#334155]">
                     Անմիջականորեն կատեգորիային պատկանող ապրանքներ ({scopedTotal})
@@ -737,10 +757,10 @@ function AdminCategoriesPage() {
                     key={child.slug}
                     type="button"
                     onClick={() => goSubcategory(activeCategory.slug, child.slug)}
-                    className="group flex items-center justify-between gap-3 rounded-2xl border border-[#EEF2F6] bg-white p-3.5 text-left transition-all hover:-translate-y-0.5 hover:border-[#BCE3C9] hover:shadow-[0_10px_24px_-10px_rgba(16,185,129,0.2)]"
+                    className="group flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-white p-3.5 text-left transition-all hover:-translate-y-0.5 hover:border-[#A8EDCC] hover:shadow-[0_10px_24px_-10px_rgba(16,185,129,0.2)]"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-[#0F172A] group-hover:text-[#059669]">
+                      <p className="truncate text-sm font-bold text-[#1A2433] group-hover:text-[#0E9F5A]">
                         {child.name}
                       </p>
                       <p className="mt-0.5 text-[11px] text-[#64748B]">
@@ -748,11 +768,11 @@ function AdminCategoriesPage() {
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F1F5F9] px-2.5 py-1 text-[11px] font-bold text-[#334155]">
-                        <Package className="h-3 w-3 text-[#10B981]" />
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-[#F1F5F9] px-2.5 py-1 text-[11px] font-bold text-[#334155]">
+                        <Package className="h-3 w-3 text-[#10B468]" />
                         {child.itemCount}
                       </span>
-                      <ChevronRight className="h-4 w-4 text-[#94A3B8] group-hover:text-[#059669]" />
+                      <ChevronRight className="h-4 w-4 text-[#94A3B8] group-hover:text-[#0E9F5A]" />
                     </div>
                   </button>
                 ))}

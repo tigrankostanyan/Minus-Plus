@@ -21,10 +21,10 @@ import { useSearchValidation } from '~/hooks/useSearchValidation'
 import { SEARCH_MAX_LENGTH, normalizeSearchQuery } from '~/utils/searchValidation'
 
 export const ADMIN_INPUT_CLASS =
-  'w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-[13.5px] text-[#0F172A] placeholder:font-normal placeholder:text-[#94A3B8]/65 outline-none transition-all hover:border-[#CBD5E1] focus:border-[#10B981] focus:ring-3 focus:ring-[#10B981]/12 disabled:cursor-not-allowed disabled:bg-[#F8FAFC] disabled:text-[#94A3B8]'
+  'w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-[13.5px] text-[#1A2433] placeholder:font-normal placeholder:text-[#94A3B8]/65 outline-none transition-all hover:border-[#CBD5E1] focus:border-[#10B468] focus:ring-3 focus:ring-[#10B468]/12 disabled:cursor-not-allowed disabled:bg-[#F8FAFC] disabled:text-[#94A3B8]'
 
 export const ADMIN_TEXTAREA_CLASS =
-  'w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#0F172A] placeholder:font-normal placeholder:text-[#94A3B8]/65 outline-none transition-all hover:border-[#CBD5E1] focus:border-[#10B981] focus:ring-3 focus:ring-[#10B981]/12'
+  'w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#1A2433] placeholder:font-normal placeholder:text-[#94A3B8]/65 outline-none transition-all hover:border-[#CBD5E1] focus:border-[#10B468] focus:ring-3 focus:ring-[#10B468]/12'
 
 export const ADMIN_LABEL_CLASS = 'mb-1.5 block text-xs font-semibold text-[#475569]'
 
@@ -241,8 +241,8 @@ export function AdminSelect({
 
   const sizeClass =
     size === 'sm'
-      ? 'rounded-xl px-3 py-1.5 text-xs font-medium'
-      : 'rounded-xl px-3.5 py-2.5 text-[13.5px] font-medium'
+      ? 'rounded-lg px-3 py-1.5 text-xs font-medium'
+      : 'rounded-lg px-3.5 py-2.5 text-[13.5px] font-medium'
 
   return (
     <div className={`relative ${className}`}>
@@ -258,20 +258,20 @@ export function AdminSelect({
         }}
         className={`flex w-full items-center justify-between gap-2 border bg-white text-left outline-none transition-all ${sizeClass} ${
           open
-            ? 'border-[#10B981] ring-3 ring-[#10B981]/12'
+            ? 'border-[#10B468] ring-3 ring-[#10B468]/12'
             : 'border-[#E2E8F0] hover:border-[#CBD5E1]'
         } disabled:cursor-not-allowed disabled:bg-[#F8FAFC] disabled:text-[#94A3B8]`}
       >
         <span
           className={`min-w-0 truncate ${
-            selected || selectedLabel ? 'text-[#0F172A]' : 'font-normal text-[#94A3B8]/70'
+            selected || selectedLabel ? 'text-[#1A2433]' : 'font-normal text-[#94A3B8]/70'
           }`}
         >
           {selected ? selected.label : selectedLabel || placeholder}
         </span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 text-[#94A3B8] transition-transform duration-200 ${
-            open ? 'rotate-180 text-[#10B981]' : ''
+            open ? 'rotate-180 text-[#10B468]' : ''
           }`}
         />
       </button>
@@ -295,7 +295,7 @@ export function AdminSelect({
                 zIndex: 130,
               } as CSSProperties
             }
-            className={`overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white p-1.5 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.22)] ${popoverTransitionClass(visible, popoverStyle.bottom !== undefined)}`}
+            className={`overflow-hidden rounded-xl border border-[#E2E8F0] bg-white p-1.5 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.22)] ${popoverTransitionClass(visible, popoverStyle.bottom !== undefined)}`}
           >
             {searchable && (
               <div className="mb-1.5 border-b border-[#F1F5F9] px-1 pb-1.5">
@@ -320,10 +320,10 @@ export function AdminSelect({
                       })
                     }}
                     placeholder="Փնտրել..."
-                    className={`w-full rounded-xl border bg-[#F8FAFC] py-1.5 pr-2.5 pl-8 text-xs text-[#0F172A] placeholder:text-[#94A3B8]/70 outline-none focus:bg-white ${
+                    className={`w-full rounded-lg border bg-[#F8FAFC] py-1.5 pr-2.5 pl-8 text-xs text-[#1A2433] placeholder:text-[#94A3B8]/70 outline-none focus:bg-white ${
                       searchError
                         ? 'border-rose-400 focus:border-rose-500'
-                        : 'border-[#E2E8F0] focus:border-[#10B981]'
+                        : 'border-[#E2E8F0] focus:border-[#10B468]'
                     }`}
                   />
                 </div>
@@ -365,10 +365,10 @@ export function AdminSelect({
                         onChange(opt.value)
                         setOpen(false)
                       }}
-                      className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs transition-colors ${
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors ${
                         isSelected
-                          ? 'bg-[#ECFDF5] font-semibold text-[#059669]'
-                          : 'font-medium text-[#334155] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+                          ? 'bg-[#E6FCF1] font-semibold text-[#0E9F5A]'
+                          : 'font-medium text-[#334155] hover:bg-[#F8FAFC] hover:text-[#1A2433]'
                       }`}
                     >
                       <span className="min-w-0 flex-1 truncate">{opt.label}</span>
@@ -378,7 +378,7 @@ export function AdminSelect({
                         </span>
                       )}
                       {isSelected && (
-                        <Check className="h-3.5 w-3.5 shrink-0 text-[#059669]" />
+                        <Check className="h-3.5 w-3.5 shrink-0 text-[#0E9F5A]" />
                       )}
                     </button>
                   )
@@ -431,7 +431,7 @@ export function AdminCheckbox({
         <span
           className={`relative inline-flex h-[22px] w-10 shrink-0 items-center rounded-full border transition-colors duration-200 ${
             checked
-              ? 'border-[#10B981] bg-[#10B981]'
+              ? 'border-[#10B468] bg-[#10B468]'
               : 'border-[#CBD5E1] bg-[#E2E8F0] group-hover:bg-[#CBD5E1]'
           }`}
         >
@@ -445,8 +445,8 @@ export function AdminCheckbox({
         <span
           className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[6px] border transition-all duration-150 ${
             checked
-              ? 'border-[#10B981] bg-[#10B981] text-white shadow-[0_2px_6px_-1px_rgba(16,185,129,0.45)]'
-              : 'border-[#CBD5E1] bg-white group-hover:border-[#10B981]'
+              ? 'border-[#10B468] bg-[#10B468] text-white shadow-[0_2px_6px_-1px_rgba(16,185,129,0.45)]'
+              : 'border-[#CBD5E1] bg-white group-hover:border-[#10B468]'
           }`}
         >
           <Check
@@ -478,9 +478,9 @@ export function AdminCheckbox({
 /* ─────────────────────────── AdminColorPicker ─────────────────────────── */
 
 const DEFAULT_COLOR_PRESETS = [
-  '#3BB77E',
-  '#10B981',
-  '#059669',
+  '#10B468',
+  '#10B468',
+  '#0E9F5A',
   '#0EA5E9',
   '#2563EB',
   '#8B5CF6',
@@ -571,15 +571,15 @@ export function AdminColorPicker({
         aria-label={ariaLabel}
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`flex h-10 w-12 shrink-0 items-center justify-center rounded-xl border bg-white p-1.5 transition-all ${
+        className={`flex h-10 w-12 shrink-0 items-center justify-center rounded-lg border bg-white p-1.5 transition-all ${
           open
-            ? 'border-[#10B981] ring-3 ring-[#10B981]/12'
+            ? 'border-[#10B468] ring-3 ring-[#10B468]/12'
             : 'border-[#E2E8F0] hover:border-[#CBD5E1]'
         }`}
       >
         <span
           className="h-full w-full rounded-lg border border-black/10"
-          style={{ backgroundColor: value || '#3BB77E' }}
+          style={{ backgroundColor: value || '#10B468' }}
         />
       </button>
 
@@ -587,7 +587,7 @@ export function AdminColorPicker({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="#3BB77E"
+        placeholder="#10B468"
         className={ADMIN_INPUT_CLASS}
       />
 
@@ -609,7 +609,7 @@ export function AdminColorPicker({
                 zIndex: 130,
               } as CSSProperties
             }
-            className={`rounded-2xl border border-[#E2E8F0] bg-white p-3 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.22)] ${popoverTransitionClass(visible, popoverStyle.bottom !== undefined)}`}
+            className={`rounded-xl border border-[#E2E8F0] bg-white p-3 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.22)] ${popoverTransitionClass(visible, popoverStyle.bottom !== undefined)}`}
           >
             <p className="mb-2 text-[11px] font-semibold text-[#64748B]">
               Գույների պալիտրա
@@ -628,7 +628,7 @@ export function AdminColorPicker({
                     }}
                     className={`flex h-6 w-6 items-center justify-center rounded-lg border transition-transform hover:scale-110 ${
                       selected
-                        ? 'border-[#0F172A] ring-2 ring-[#10B981]/40'
+                        ? 'border-[#1A2433] ring-2 ring-[#10B468]/40'
                         : 'border-black/10'
                     }`}
                     style={{ backgroundColor: hex }}
@@ -801,15 +801,15 @@ export function AdminDatePicker({
         aria-label={ariaLabel}
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`flex w-full items-center justify-between gap-2 rounded-xl border bg-white px-3.5 py-2.5 text-left text-[13.5px] outline-none transition-all ${
+        className={`flex w-full items-center justify-between gap-2 rounded-lg border bg-white px-3.5 py-2.5 text-left text-[13.5px] outline-none transition-all ${
           open
-            ? 'border-[#10B981] ring-3 ring-[#10B981]/12'
+            ? 'border-[#10B468] ring-3 ring-[#10B468]/12'
             : 'border-[#E2E8F0] hover:border-[#CBD5E1]'
         } ${displayText ? 'pr-9' : ''}`}
       >
         <span
           className={`min-w-0 truncate ${
-            displayText ? 'font-medium text-[#0F172A]' : 'font-normal text-[#94A3B8]/65'
+            displayText ? 'font-medium text-[#1A2433]' : 'font-normal text-[#94A3B8]/65'
           }`}
         >
           {displayText || placeholder}
@@ -846,25 +846,25 @@ export function AdminDatePicker({
                 zIndex: 130,
               } as CSSProperties
             }
-            className={`rounded-2xl border border-[#E2E8F0] bg-white p-3.5 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.22)] ${popoverTransitionClass(visible, popoverStyle.bottom !== undefined)}`}
+            className={`rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.22)] ${popoverTransitionClass(visible, popoverStyle.bottom !== undefined)}`}
           >
             <div className="mb-3 flex items-center justify-between">
               <button
                 type="button"
                 onClick={goPrevMonth}
                 aria-label="Նախորդ ամիս"
-                className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#1A2433]"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="text-xs font-bold text-[#0F172A]">
+              <span className="text-xs font-bold text-[#1A2433]">
                 {HY_MONTHS[viewMonth]} {viewYear}
               </span>
               <button
                 type="button"
                 onClick={goNextMonth}
                 aria-label="Հաջորդ ամիս"
-                className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#1A2433]"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -901,11 +901,11 @@ export function AdminDatePicker({
                       onChange(formatYmd(viewYear, viewMonth, day))
                       setOpen(false)
                     }}
-                    className={`flex h-8 w-full items-center justify-center rounded-xl text-xs transition-colors ${
+                    className={`flex h-8 w-full items-center justify-center rounded-lg text-xs transition-colors ${
                       isSelected
-                        ? 'bg-[#10B981] font-bold text-white shadow-xs'
+                        ? 'bg-[#10B468] font-bold text-white shadow-xs'
                         : isToday
-                          ? 'bg-[#ECFDF5] font-bold text-[#059669]'
+                          ? 'bg-[#E6FCF1] font-bold text-[#0E9F5A]'
                           : 'font-medium text-[#334155] hover:bg-[#F1F5F9]'
                     }`}
                   >
@@ -928,7 +928,7 @@ export function AdminDatePicker({
                   )
                   setOpen(false)
                 }}
-                className="text-[11px] font-semibold text-[#059669] hover:underline"
+                className="text-[11px] font-semibold text-[#0E9F5A] hover:underline"
               >
                 Այսօր
               </button>
@@ -938,7 +938,7 @@ export function AdminDatePicker({
                   onChange('')
                   setOpen(false)
                 }}
-                className="text-[11px] font-semibold text-[#64748B] hover:text-[#0F172A]"
+                className="text-[11px] font-semibold text-[#64748B] hover:text-[#1A2433]"
               >
                 Մաքրել
               </button>

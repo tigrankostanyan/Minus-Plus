@@ -8,7 +8,7 @@ import { ADMIN_INPUT_CLASS } from './AdminFormControls'
 export type PillTone = 'emerald' | 'amber' | 'sky' | 'rose' | 'slate'
 
 const PILL_STYLES: Record<PillTone, string> = {
-  emerald: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]/80',
+  emerald: 'bg-[#E6FCF1] text-[#0E9F5A] border-[#A7F3D0]/80',
   amber: 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]/80',
   sky: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]/80',
   rose: 'bg-[#FFF1F2] text-[#E11D48] border-[#FECDD3]/80',
@@ -24,7 +24,7 @@ export function StatusPill({
 }) {
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${PILL_STYLES[tone]}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold ${PILL_STYLES[tone]}`}
     >
       {children}
     </span>
@@ -45,24 +45,24 @@ export function KpiCard({
   tone?: 'emerald' | 'sky' | 'amber' | 'violet'
 }) {
   const iconBg = {
-    emerald: 'bg-[#ECFDF5] text-[#249360]',
+    emerald: 'bg-[#E6FCF1] text-[#0E9F5A]',
     sky: 'bg-[#EFF6FF] text-[#2563EB]',
     amber: 'bg-[#FFFBEB] text-[#D97706]',
     violet: 'bg-[#F5F3FF] text-[#7C3AED]',
   }[tone]
 
   return (
-    <div className="rounded-[22px] border border-[#EEF2F6] bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition-shadow hover:shadow-[0_12px_34px_rgba(15,23,42,0.07)]">
+    <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] transition-shadow hover:shadow-[0_12px_34px_rgba(15,23,42,0.07)]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-medium text-[#64748B]">{label}</p>
-          <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F172A]">
+          <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#1A2433]">
             {value}
           </p>
           {hint && <p className="mt-1 text-xs text-[#64748B]">{hint}</p>}
         </div>
         <div
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${iconBg}`}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconBg}`}
         >
           {icon}
         </div>
@@ -95,7 +95,7 @@ export function AdminBreadcrumbs({
               <button
                 type="button"
                 onClick={item.onClick}
-                className="rounded-lg px-1.5 py-0.5 font-medium text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#059669]"
+                className="rounded-lg px-1.5 py-0.5 font-medium text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#0E9F5A]"
               >
                 {item.label}
               </button>
@@ -103,7 +103,7 @@ export function AdminBreadcrumbs({
               <span
                 aria-current={isLast ? 'page' : undefined}
                 className={`px-1 py-0.5 ${
-                  isLast ? 'font-bold text-[#0F172A]' : 'font-medium text-[#64748B]'
+                  isLast ? 'font-bold text-[#1A2433]' : 'font-medium text-[#64748B]'
                 }`}
               >
                 {item.label}
@@ -141,12 +141,12 @@ export function AdminPagination({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF2F6] px-6 py-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] px-6 py-4">
       <button
         type="button"
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#334155] transition-colors hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-45"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#334155] transition-colors hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-45"
       >
         <ChevronLeft className="h-3.5 w-3.5" />
         <span>Նախորդ</span>
@@ -163,10 +163,10 @@ export function AdminPagination({
               key={item}
               type="button"
               onClick={() => onPageChange(item)}
-              className={`h-8 min-w-[32px] rounded-xl px-2 text-xs font-semibold transition-colors ${
+              className={`h-8 min-w-[32px] rounded-lg px-2 text-xs font-semibold transition-colors ${
                 item === page
-                  ? 'bg-[#10B981] text-white shadow-xs'
-                  : 'text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+                  ? 'bg-[#10B468] text-white shadow-xs'
+                  : 'text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#1A2433]'
               }`}
             >
               {item}
@@ -179,7 +179,7 @@ export function AdminPagination({
         type="button"
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#334155] transition-colors hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-45"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#334155] transition-colors hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-45"
       >
         <span>Հաջորդ</span>
         <ChevronRight className="h-3.5 w-3.5" />
@@ -226,7 +226,7 @@ export function AdminModal({
       }
     }
     setVisible(false)
-    const timer = setTimeout(() => setMounted(false), 440)
+    const timer = setTimeout(() => setMounted(false), 180)
     return () => clearTimeout(timer)
   }, [open])
 
@@ -248,15 +248,15 @@ export function AdminModal({
   return createPortal(
     <div
       data-lenis-prevent
-      className={`fixed inset-0 z-[100] transition-opacity duration-[420ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+      className={`fixed inset-0 z-[100] transition-opacity duration-150 ease-out ${
         visible ? 'opacity-100' : 'pointer-events-none opacity-0'
       }`}
     >
       <div
         aria-hidden="true"
         onClick={handleClose}
-        className={`fixed -inset-y-40 inset-x-0 touch-none transition-opacity duration-[420ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
-          visible ? 'bg-[#0F172A]/45 backdrop-blur-[4px]' : 'bg-[#0F172A]/0'
+        className={`fixed -inset-y-40 inset-x-0 touch-none transition-opacity duration-150 ease-out ${
+          visible ? 'bg-[#1A2433]/45 backdrop-blur-[4px]' : 'bg-[#1A2433]/0'
         }`}
       />
       <div
@@ -272,15 +272,15 @@ export function AdminModal({
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
-          className={`flex max-h-full w-full ${maxWidth} flex-col overflow-hidden rounded-[24px] border border-[#E2E8F0]/90 bg-white shadow-[0_24px_70px_-16px_rgba(15,23,42,0.28)] transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.4,0,0.2,1)] sm:max-h-[88dvh] ${
+          className={`flex max-h-full w-full ${maxWidth} flex-col overflow-hidden rounded-xl border border-[#E2E8F0]/90 bg-white shadow-[0_24px_70px_-16px_rgba(15,23,42,0.28)] transition-[transform,opacity] duration-150 ease-out sm:max-h-[88dvh] ${
             visible
               ? 'translate-y-0 scale-100 opacity-100'
-              : 'translate-y-3 scale-[0.97] opacity-0'
+              : 'translate-y-2 scale-[0.98] opacity-0'
           }`}
         >
           <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#F1F5F9] px-6 py-4.5">
             <div className="min-w-0">
-              <h3 className="text-base font-bold text-[#0F172A] sm:text-lg">{title}</h3>
+              <h3 className="text-base font-bold text-[#1A2433] sm:text-lg">{title}</h3>
               {subtitle && (
                 <p className="mt-0.5 text-xs text-[#64748B]">{subtitle}</p>
               )}
@@ -290,7 +290,7 @@ export function AdminModal({
               disabled={disableClose}
               onClick={handleClose}
               aria-label="Փակել"
-              className="shrink-0 rounded-xl p-1.5 text-[#94A3B8] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A] disabled:pointer-events-none disabled:opacity-40"
+              className="shrink-0 rounded-lg p-1.5 text-[#94A3B8] transition-colors hover:bg-[#F1F5F9] hover:text-[#1A2433] disabled:pointer-events-none disabled:opacity-40"
             >
               <X className="h-5 w-5" />
             </button>
@@ -329,35 +329,44 @@ export function ConfirmDialog({
   confirmLabel?: string
   loading?: boolean
 }) {
+  // Keep last open content so closing animation never flashes empty "«»" text
+  const snapshotRef = useRef({ title, description, confirmLabel })
+  if (open) {
+    snapshotRef.current = { title, description, confirmLabel }
+  }
+  const shown = open ? { title, description, confirmLabel } : snapshotRef.current
+  const isBusy = open && loading
+
   return (
     <AdminModal
       open={open}
       onClose={onClose}
-      title={title}
+      disableClose={isBusy}
+      title={shown.title}
       maxWidth="max-w-md"
       footer={
         <>
           <button
             type="button"
             onClick={onClose}
-            disabled={loading}
-            className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#374151] transition-colors hover:bg-[#F9FAFB]"
+            disabled={isBusy}
+            className="rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#374151] transition-colors hover:bg-[#F9FAFB]"
           >
             Չեղարկել
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-rose-700 disabled:opacity-60"
+            disabled={isBusy}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-rose-700 disabled:opacity-60"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            <span>{loading ? 'Կատարվում է...' : confirmLabel}</span>
+            <span>{isBusy ? 'Կատարվում է...' : shown.confirmLabel}</span>
           </button>
         </>
       }
     >
-      <p className="text-sm leading-relaxed text-[#4B5563]">{description}</p>
+      <p className="text-sm leading-relaxed text-[#4B5563]">{shown.description}</p>
     </AdminModal>
   )
 }
@@ -396,7 +405,7 @@ export function ImageUploadField({
     <div className="space-y-2">
       <span className="block text-xs font-semibold text-[#374151]">{label}</span>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F9FAFB]">
+        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#F9FAFB]">
           {previewUrl ? (
             <img
               src={previewUrl}
@@ -411,7 +420,7 @@ export function ImageUploadField({
           <div className="flex flex-wrap items-center gap-2">
             <label
               htmlFor={inputId}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#BCE3C9] bg-[#F3FBF7] px-3 py-1.5 text-xs font-semibold text-[#249360] transition-colors hover:bg-[#DEF9EC]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#A8EDCC] bg-[#F3FDF8] px-3 py-1.5 text-xs font-semibold text-[#0E9F5A] transition-colors hover:bg-[#E6FCF1]"
             >
               <ImagePlus className="h-3.5 w-3.5" />
               <span>Ընտրել նկար համակարգչից</span>
