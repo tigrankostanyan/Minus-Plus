@@ -1,35 +1,22 @@
-const {
-  USERS_ALL_KEY,
-  USERS_TTL,
-  MAX_ALL_USERS,
-} = require("../constants/cache");
+const { USERS_TTL, MAX_ALL_USERS } = require("../constants/cache");
 const cache = require("../utils/cache");
-const redis = require("../utils/redisClient");
 const AppError = require("../utils/appError");
 const dbCon = require("../utils/db");
-const Files = require("../controllers/File");
-const { sessionKey, revokeAllUserSessions } = require("../lib/session");
+const { revokeAllUserSessions } = require("../lib/session");
 const { notifyAdminForceLogout } = require("../lib/sse");
 const { rollbackQuietly } = require("../utils/transaction");
-const { throwIfUploadFailed } = require("../utils/upload");
 const repo = require("../repositories/userRepository");
 const DB = require("../models");
 const { Sequelize } = DB;
 const { filterUserBody } = require("../utils/fieldFilter");
 const { escapeLike } = require("../utils/sqlEscape");
-
-function usersCacheKey(excludeRoles = []) {
-  const suffix = excludeRoles.length ? [...excludeRoles].sort().join(",") : "all";
-  return `${USERS_ALL_KEY}:${suffix}`;
-}
-
-async function invalidateUsersCache() {
-  await Promise.all([
-    cache.del(USERS_ALL_KEY),
-    cache.del(`${USERS_ALL_KEY}:all`),
-    cache.del(`${USERS_ALL_KEY}:admin`),
-  ]);
-}
+const {
+  usersCacheKey,
+  invalidateUsersCache,
+  validateUserEmailChange,
+  replaceUserAvatar,
+  hardDeleteUsers,
+} = require("./user.helpers");
 
 async function getAll({ excludeRoles = [] } = {}) {
   const cacheKey = usersCacheKey(excludeRoles);
@@ -98,23 +85,7 @@ async function countByRole(role) {
 async function updateUser(id, body, files) {
   const user = await repo.findById(id);
   if (!user) throw new AppError("User not found.", 404);
-  if (
-    user.role === "admin" &&
-    body.email !== undefined &&
-    String(body.email).trim().toLowerCase() !== String(user.email || "").toLowerCase()
-  ) {
-    throw new AppError(
-      "Ադմինի էլ․ հասցեն հնարավոր է փոխել միայն հաստատման կոդի միջոցով։",
-      403,
-      "EMAIL_CHANGE_VERIFICATION_REQUIRED",
-    );
-  }
-  if (body.email && body.email !== user.email) {
-    const existingUsers = await repo.findAll({ where: { email: body.email } });
-    if (existingUsers.length > 0) {
-      throw new AppError("Այս էլ․ հասցեն արդեն գրանցված է համակարգում։", 400);
-    }
-  }
+  await validateUserEmailChange(user, body.email);
   const prevRole = user.role;
   const prevEmail = user.email;
   const safeBody = filterUserBody(body, true);
@@ -124,11 +95,7 @@ async function updateUser(id, body, files) {
     await revokeAllUserSessions(user.id, "admin_action");
     notifyAdminForceLogout(user.id);
   }
-  if (files?.user_img) {
-    const img = await new Files(user, files.user_img).replace("user_img");
-    throwIfUploadFailed(img);
-    await user.createFile(img.table);
-  }
+  await replaceUserAvatar(user, files);
   await invalidateUsersCache();
   return user;
 }
@@ -136,31 +103,11 @@ async function updateUser(id, body, files) {
 async function updateMe(currentUserId, body, files) {
   const user = await repo.findById(currentUserId);
   if (!user) throw new AppError("User not found.", 404);
-  if (
-    user.role === "admin" &&
-    body.email !== undefined &&
-    String(body.email).trim().toLowerCase() !== String(user.email).toLowerCase()
-  ) {
-    throw new AppError(
-      "Ադմինի էլ․ հասցեն հնարավոր է փոխել միայն հաստատման կոդի միջոցով։",
-      403,
-      "EMAIL_CHANGE_VERIFICATION_REQUIRED",
-    );
-  }
-  if (body.email && body.email !== user.email) {
-    const existingUsers = await repo.findAll({ where: { email: body.email } });
-    if (existingUsers.length > 0) {
-      throw new AppError("Այս էլ․ հասցեն արդեն գրանցված է համակարգում։", 400);
-    }
-  }
+  await validateUserEmailChange(user, body.email);
   const safeBody = filterUserBody(body, false);
   Object.assign(user, safeBody);
   await repo.save(user);
-  if (files?.user_img) {
-    const img = await new Files(user, files.user_img).replace("user_img");
-    throwIfUploadFailed(img);
-    await user.createFile(img.table);
-  }
+  await replaceUserAvatar(user, files);
   await invalidateUsersCache();
   return user;
 }
@@ -200,83 +147,6 @@ async function reorder(userIds) {
     await rollbackQuietly(t);
     throw new AppError("Reorder failed", 500);
   }
-}
-
-async function hardDeleteUsers(rawIds, { requireAllFound = false } = {}) {
-  const uniqueIds = [
-    ...new Set(rawIds.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0)),
-  ];
-  if (uniqueIds.length === 0) {
-    throw new AppError("Անհրաժեշտ է ընտրել առնվազն մեկ օգտվող։", 400);
-  }
-
-  const {
-    User,
-    OAuthSession,
-    Order,
-    File,
-  } = DB.models;
-
-  const users = await User.scope("withDeleted").findAll({
-    where: { id: uniqueIds },
-    attributes: ["id", "role"],
-  });
-
-  if (requireAllFound && users.length === 0) {
-    throw new AppError("User not found.", 404);
-  }
-  if (users.length === 0) {
-    return { deletedIds: [], deletedCount: 0 };
-  }
-
-  if (users.some((u) => u.role === "admin")) {
-    throw new AppError("Ադմինիստրատորի հաշիվը հնարավոր չէ հեռացնել։", 403);
-  }
-
-  const targetIds = users.map((u) => u.id);
-
-  // Collect session hashes before deleting rows.
-  const activeSessions = await OAuthSession.findAll({
-    where: { userId: targetIds },
-    attributes: ["sessionTokenHash", "previousTokenHash"],
-  });
-
-  const t = await dbCon.con.transaction();
-  try {
-    await OAuthSession.destroy({ where: { userId: targetIds }, transaction: t });
-    if (Order) {
-      await Order.update({ userId: null }, { where: { userId: targetIds }, transaction: t });
-    }
-    await File.destroy({
-      where: { row_id: targetIds, name_used: "user_img" },
-      individualHooks: true,
-      transaction: t,
-    });
-    await User.scope("withDeleted").destroy({
-      where: { id: targetIds },
-      transaction: t,
-    });
-    await t.commit();
-  } catch (err) {
-    await rollbackQuietly(t);
-    throw err;
-  }
-
-  // Purge Redis session entries and immediately kick active browser sessions over SSE.
-  for (const s of activeSessions) {
-    if (s.sessionTokenHash) {
-      await redis.del(sessionKey(s.sessionTokenHash)).catch(() => {});
-    }
-    if (s.previousTokenHash) {
-      await redis.del(sessionKey(s.previousTokenHash)).catch(() => {});
-    }
-  }
-  for (const uid of targetIds) {
-    notifyAdminForceLogout(uid);
-  }
-
-  await invalidateUsersCache();
-  return { deletedIds: targetIds, deletedCount: targetIds.length };
 }
 
 async function deleteUser(id) {

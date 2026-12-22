@@ -1,14 +1,11 @@
 const AppError = require("../utils/appError");
 const cache = require("../utils/cache");
-const dbCon = require("../utils/db");
 const { normalizeReorderIds } = require("../utils/reorder");
 const { runInTransaction } = require("../utils/transaction");
-const { serializeFiles } = require("../utils/fileDto");
 const { throwIfUploadFailed } = require("../utils/upload");
 const Files = require("../controllers/File");
 const repo = require("../repositories/categoryRepository");
 const DB = require("../models");
-const { Subcategory, File } = DB.models;
 const {
   CATEGORIES_ALL_KEY,
   CATEGORIES_LOOKUP_KEY,
@@ -18,6 +15,14 @@ const {
   PRODUCTS_HOME_KEY,
   PRODUCTS_VERSION_KEY,
 } = require("../constants/cache");
+const {
+  buildSubcategoryTree,
+  serializeCategory,
+  parseBoolField,
+  parseSubcategoriesField,
+  createSubcategoriesForCategory,
+  syncSubcategoriesForCategory,
+} = require("./category.helpers");
 
 let _inFlightCategories = null;
 let _inFlightLookup = null;
@@ -33,53 +38,6 @@ async function invalidateCategoryAndProductCaches() {
       ? cache.set(PRODUCTS_VERSION_KEY, String(Date.now()), 86400)
       : Promise.resolve(),
   ]);
-}
-
-function buildSubcategoryTree(rawSubs, categoryId, getDirectCount) {
-  const subs = Array.isArray(rawSubs) ? rawSubs : [];
-  const childrenByParentId = new Map();
-  const topLevel = [];
-
-  for (const sub of subs) {
-    if (sub.parentId != null) {
-      const list = childrenByParentId.get(sub.parentId) || [];
-      list.push(sub);
-      childrenByParentId.set(sub.parentId, list);
-    } else {
-      topLevel.push(sub);
-    }
-  }
-
-  return topLevel.map((sub) => {
-    const directCount = getDirectCount(sub.id);
-    const rawChildren = childrenByParentId.get(sub.id) || [];
-    if (rawChildren.length === 0) {
-      return {
-        dbId: sub.id,
-        parentId: categoryId,
-        slug: sub.slug,
-        name: sub.name,
-        itemCount: directCount,
-      };
-    }
-    const children = rawChildren.map((child) => ({
-      dbId: child.id,
-      parentId: sub.id,
-      slug: child.slug,
-      name: child.name,
-      itemCount: getDirectCount(child.id),
-    }));
-    const totalCount =
-      directCount + children.reduce((sum, child) => sum + child.itemCount, 0);
-    return {
-      dbId: sub.id,
-      parentId: categoryId,
-      slug: sub.slug,
-      name: sub.name,
-      itemCount: totalCount,
-      subcategories: children,
-    };
-  });
 }
 
 async function getLookup() {
@@ -115,54 +73,6 @@ async function getLookup() {
   })();
 
   return _inFlightLookup;
-}
-
-function serializeCategory(cat, counts = null) {
-  const plain = cat.get ? cat.get({ plain: true }) : cat;
-  if (counts && counts.categoryCounts && counts.subcategoryCounts) {
-    const subcategories = buildSubcategoryTree(
-      plain.subcategories,
-      plain.id,
-      (subId) => counts.subcategoryCounts.get(subId) || 0,
-    );
-
-    return {
-      dbId: plain.id,
-      parentId: null,
-      slug: plain.slug,
-      name: plain.name,
-      itemCount: counts.categoryCounts.get(plain.id) || 0,
-      isActive: plain.isActive,
-      sortControl: plain.sortControl,
-      files: serializeFiles(plain.files),
-      subcategories,
-    };
-  }
-
-  const activeProducts = Array.isArray(plain.products) ? plain.products : [];
-  const subCounts = new Map();
-  for (const p of activeProducts) {
-    if (p.subcategoryId != null) {
-      subCounts.set(p.subcategoryId, (subCounts.get(p.subcategoryId) || 0) + 1);
-    }
-  }
-  const subcategories = buildSubcategoryTree(
-    plain.subcategories,
-    plain.id,
-    (subId) => subCounts.get(subId) || 0,
-  );
-
-  return {
-    dbId: plain.id,
-    parentId: null,
-    slug: plain.slug,
-    name: plain.name,
-    itemCount: activeProducts.length,
-    isActive: plain.isActive,
-    sortControl: plain.sortControl,
-    files: serializeFiles(plain.files),
-    subcategories,
-  };
 }
 
 async function list({ includeInactive = false } = {}) {
@@ -216,28 +126,6 @@ async function getByIdOrSlug(idOrSlug, { includeInactive = false } = {}) {
   return serializeCategory(row);
 }
 
-function parseBoolField(val) {
-  if (typeof val === "boolean") return val;
-  if (val === "true" || val === "1") return true;
-  if (val === "false" || val === "0") return false;
-  return undefined;
-}
-
-function parseSubcategoriesField(raw) {
-  if (Array.isArray(raw)) return raw;
-  if (typeof raw === "string") {
-    const trimmed = raw.trim();
-    if (!trimmed) return undefined;
-    try {
-      const parsed = JSON.parse(trimmed);
-      return Array.isArray(parsed) ? parsed : undefined;
-    } catch {
-      throw new AppError("Ենթակատեգորիաների տվյալների սխալ ձևաչափ", 400);
-    }
-  }
-  return undefined;
-}
-
 async function create(body, files = null) {
   const slug = typeof body?.slug === "string" ? body.slug.trim() : "";
   const name = typeof body?.name === "string" ? body.name.trim() : "";
@@ -271,36 +159,7 @@ async function create(body, files = null) {
       t,
     );
 
-    if (Array.isArray(parsedSubcategories) && parsedSubcategories.length > 0) {
-      for (let idx = 0; idx < parsedSubcategories.length; idx++) {
-        const sub = parsedSubcategories[idx];
-        if (!sub?.slug || !sub?.name) continue;
-        const createdSub = await Subcategory.create(
-          {
-            categoryId: cat.id,
-            parentId: null,
-            slug: String(sub.slug).trim(),
-            name: String(sub.name).trim(),
-            sortControl: idx + 1,
-          },
-          { transaction: t },
-        );
-        if (Array.isArray(sub.subcategories) && sub.subcategories.length > 0) {
-          await Subcategory.bulkCreate(
-            sub.subcategories
-              .filter((child) => child?.slug && child?.name)
-              .map((child, cIdx) => ({
-                categoryId: cat.id,
-                parentId: createdSub.id,
-                slug: String(child.slug).trim(),
-                name: String(child.name).trim(),
-                sortControl: cIdx + 1,
-              })),
-            { transaction: t },
-          );
-        }
-      }
-    }
+    await createSubcategoriesForCategory(cat.id, parsedSubcategories, t);
 
     if (files?.category_img) {
       await cat.reload({ include: [{ association: "files" }], transaction: t });
@@ -350,74 +209,7 @@ async function update(id, body, files = null) {
     }
 
     if (Array.isArray(parsedSubcategories)) {
-      const keptSlugs = new Set();
-      const upsertSub = async (sub, parentId, sortOrder) => {
-        if (!sub?.slug || !sub?.name) return null;
-        const slugStr = String(sub.slug).trim();
-        keptSlugs.add(slugStr);
-        let record = await Subcategory.findOne({
-          where: { slug: slugStr },
-          transaction: t,
-        });
-        if (!record) {
-          record = await Subcategory.create(
-            {
-              categoryId: cat.id,
-              parentId,
-              slug: slugStr,
-              name: String(sub.name).trim(),
-              sortControl: sortOrder,
-            },
-            { transaction: t },
-          );
-        } else if (record.categoryId !== cat.id) {
-          throw new AppError(
-            `«${slugStr}» slug-ով ենթակատեգորիան արդեն պատկանում է այլ բաժնի`,
-            409,
-          );
-        } else {
-          await record.update(
-            {
-              parentId,
-              name: String(sub.name).trim(),
-              sortControl: sortOrder,
-            },
-            { transaction: t },
-          );
-        }
-        return record;
-      };
-
-      for (let i = 0; i < parsedSubcategories.length; i++) {
-        const sub = parsedSubcategories[i];
-        const parentRecord = await upsertSub(sub, null, i + 1);
-        if (parentRecord && Array.isArray(sub.subcategories)) {
-          for (let j = 0; j < sub.subcategories.length; j++) {
-            await upsertSub(sub.subcategories[j], parentRecord.id, j + 1);
-          }
-        }
-      }
-
-      const existingSubs = await Subcategory.findAll({
-        where: { categoryId: cat.id },
-        transaction: t,
-      });
-      // Delete removed leaf subcategories first, then removed parent subcategories
-      const toRemove = existingSubs.filter((s) => !keptSlugs.has(s.slug));
-      toRemove.sort((a, b) => (b.parentId != null ? 1 : 0) - (a.parentId != null ? 1 : 0));
-      for (const existingSub of toRemove) {
-        const attachedProducts = await DB.models.Product.count({
-          where: { subcategoryId: existingSub.id },
-          transaction: t,
-        });
-        const hasRemainingChildren = await Subcategory.count({
-          where: { parentId: existingSub.id },
-          transaction: t,
-        });
-        if (attachedProducts === 0 && hasRemainingChildren === 0) {
-          await existingSub.destroy({ transaction: t });
-        }
-      }
+      await syncSubcategoriesForCategory(cat.id, parsedSubcategories, t);
     }
 
     await t.commit();

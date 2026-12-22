@@ -1,0 +1,148 @@
+const cache = require("../../utils/cache");
+const { runInTransaction } = require("../../utils/transaction");
+const {
+  isPiiEncryptionEnabled,
+  extractOrderSearchTokens,
+} = require("../../lib/piiCrypto");
+const { broadcastAdminOrderEvent } = require("../../lib/sse");
+const repo = require("../../repositories/orderRepository");
+const DB = require("../../models");
+const { Order, OrderItem } = DB.models;
+const { PRODUCTS_VERSION_KEY, DEALS_ALL_KEY } = require("../../constants/cache");
+const { ORDER_STATUS, ORDER_CACHE_BUMP_THROTTLE_MS } = require("./constants");
+const { getDeliveryRules, resolveDeliveryDistrict } = require("./delivery");
+const {
+  generateUniqueOrderNumber,
+  findByIdempotencyKey,
+  markIdempotentReplay,
+  assertIdempotencyPayloadMatches,
+} = require("./idempotency");
+const {
+  validateCheckoutInput,
+  parseOrderLocation,
+  resolveAndLockOrderItems,
+} = require("./checkoutPricing");
+
+let _lastOrderCacheVersionBumpAt = 0;
+
+async function createOrder(body) {
+  const idempotencyKey =
+    typeof body?.idempotencyKey === "string"
+      ? body.idempotencyKey.trim().slice(0, 64)
+      : null;
+
+  if (idempotencyKey) {
+    const existing = await findByIdempotencyKey(idempotencyKey);
+    if (existing) {
+      assertIdempotencyPayloadMatches(existing, body);
+      return markIdempotentReplay(existing);
+    }
+  }
+
+  const {
+    customerName,
+    phone,
+    address,
+    rawDeliveryDistrict,
+    payment,
+    notes,
+    rawItems,
+  } = validateCheckoutInput(body);
+
+  const deliveryRules = await getDeliveryRules();
+  const { freeThreshold, deliveryFee: baseDeliveryFee } = deliveryRules;
+  const deliveryDistrict = resolveDeliveryDistrict(rawDeliveryDistrict, deliveryRules);
+
+  let created;
+  try {
+    created = await runInTransaction(async (t) => {
+      const { subtotal, itemCount, preparedItems } = await resolveAndLockOrderItems(rawItems, t);
+
+      const deliveryFee = subtotal >= freeThreshold || subtotal === 0 ? 0 : baseDeliveryFee;
+      const total = subtotal + deliveryFee;
+
+      const orderNumber = await generateUniqueOrderNumber(t);
+      const location = parseOrderLocation(body);
+      const shouldSyncSearchTokens =
+        isPiiEncryptionEnabled() && typeof repo.syncOrderSearchTokens === "function";
+      const searchTokens = shouldSyncSearchTokens
+        ? extractOrderSearchTokens({
+            orderNumber,
+            customerName,
+            phone,
+            address,
+            deliveryDistrict,
+            locationResolvedAddress: location.locationResolvedAddress,
+          })
+        : [];
+
+      const order = await Order.create(
+        {
+          orderNumber,
+          userId: null, // storefront customers are anonymous
+          customerName,
+          phone,
+          address,
+          deliveryDistrict,
+          ...(shouldSyncSearchTokens ? { searchTokenVersion: 1 } : {}),
+          ...location,
+          paymentMethod: payment,
+          paymentStatus: "pending",
+          promoCode: null,
+          subtotal,
+          discountAmount: 0,
+          deliveryFee,
+          total,
+          itemCount,
+          status: ORDER_STATUS.PENDING_APPROVAL,
+          deliveryTimeframe: null,
+          statusHistory: [{ status: ORDER_STATUS.PENDING_APPROVAL, at: new Date().toISOString() }],
+          idempotencyKey,
+          trackingToken: null,
+          notes,
+        },
+        { transaction: t },
+      );
+
+      if (shouldSyncSearchTokens && searchTokens.length > 0) {
+        await repo.syncOrderSearchTokens(order.id, searchTokens, t);
+      }
+
+      await OrderItem.bulkCreate(
+        preparedItems.map((item) => ({ ...item, orderId: order.id })),
+        { transaction: t },
+      );
+
+      await t.commit();
+      return order;
+    });
+  } catch (err) {
+    // Replay the existing order if a concurrent submit wins the idempotencyKey unique constraint.
+    if (err?.name === "SequelizeUniqueConstraintError" && idempotencyKey) {
+      const existing = await findByIdempotencyKey(idempotencyKey);
+      if (existing) {
+        assertIdempotencyPayloadMatches(existing, body);
+        return markIdempotentReplay(existing);
+      }
+    }
+    throw err;
+  }
+
+  // Throttle catalog version bumps during checkout spikes; cart hydration reads fresh DB.
+  const nowMs = Date.now();
+  const shouldBumpVersion = nowMs - _lastOrderCacheVersionBumpAt >= ORDER_CACHE_BUMP_THROTTLE_MS;
+  const cacheTasks = [cache.del(DEALS_ALL_KEY)];
+  if (shouldBumpVersion && typeof cache.set === "function") {
+    _lastOrderCacheVersionBumpAt = nowMs;
+    cacheTasks.push(cache.set(PRODUCTS_VERSION_KEY, String(nowMs), 86400));
+  }
+  await Promise.all(cacheTasks);
+
+  const fullOrder = await repo.findById(created.id);
+  broadcastAdminOrderEvent("order_created", fullOrder);
+  return fullOrder;
+}
+
+module.exports = {
+  createOrder,
+};
