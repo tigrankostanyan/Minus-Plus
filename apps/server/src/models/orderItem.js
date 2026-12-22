@@ -40,6 +40,10 @@ module.exports = (con, DataTypes) => {
         type: DataTypes.INTEGER,
         allowNull: false,
       },
+      stockUnits: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+      },
       lineTotal: {
         type: DataTypes.INTEGER,
         allowNull: false,

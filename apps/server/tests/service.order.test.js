@@ -12,6 +12,7 @@ const mockBroadcastAdminOrderEvent = jest.fn();
 
 const mockOrderModel = {
   findOne: jest.fn(),
+  findAll: jest.fn(),
   findByPk: jest.fn(),
   create: jest.fn(),
 };
@@ -402,5 +403,150 @@ describe("orderService.updateStatus (state machine & delivery timeframe)", () =>
         ],
       }),
     ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  test("BUG-05: stores deducted stockUnits on order creation and restores exact value on cancellation even if product unit/packs changed", async () => {
+    // At order time: base unit is 500 գ, customer buys 2 × 1 կգ => 4 stockUnits deducted (5 -> 1)
+    const cheese = makeProduct({
+      id: 5,
+      sku: "pm-5",
+      name: "Պանիր",
+      price: 2000,
+      unit: "500 գ",
+      packOptions: ["500 գ", "1 կգ"],
+      stock: 5,
+    });
+    mockOrderModel.findOne.mockResolvedValue(null);
+    mockProductModel.findAll
+      .mockResolvedValueOnce([cheese])
+      .mockResolvedValueOnce([cheese]);
+    mockOrderModel.create.mockImplementation(async (data) => ({ id: 55, ...data }));
+    mockRepo.findById.mockResolvedValueOnce({ id: 55, status: "PENDING_APPROVAL" });
+
+    await orderService.createOrder({
+      ...baseOrderBody,
+      items: [{ productId: "pm-5", selectedPack: "1 կգ", quantity: 2 }],
+    });
+
+    expect(mockOrderItemModel.bulkCreate).toHaveBeenCalledWith(
+      [expect.objectContaining({ productId: 5, quantity: 2, stockUnits: 4 })],
+      expect.any(Object),
+    );
+    expect(cheese.stock).toBe(1);
+
+    // Admin later changes product unit from 500 գ to 1 կգ and removes 500 գ pack
+    cheese.unit = "1 կգ";
+    cheese.packOptions = ["1 կգ"];
+
+    const order = {
+      id: 55,
+      status: "CONFIRMED",
+      paymentStatus: "pending",
+      statusHistory: [],
+      update: jest.fn(async function (vals) {
+        Object.assign(this, vals);
+        return this;
+      }),
+    };
+    mockOrderModel.findByPk.mockResolvedValueOnce(order);
+    mockOrderItemModel.findAll.mockResolvedValueOnce([
+      { productId: 5, quantity: 2, selectedPack: "1 կգ", stockUnits: 4 },
+    ]);
+    mockProductModel.findAll.mockResolvedValueOnce([cheese]);
+    mockRepo.findById.mockResolvedValueOnce(order);
+
+    await orderService.updateStatus(55, { status: "CANCELLED" }, 7);
+    // Must restore exact stored stockUnits (4), NOT recalculated 2!
+    expect(cheese.update).toHaveBeenLastCalledWith({ stock: 5 }, expect.any(Object));
+  });
+
+  test("BUG-07: validates Armenian phone and deliveryDistrict against allowed Contact districts", async () => {
+    mockContactModel.findOne.mockResolvedValue({
+      freeDeliveryThreshold: 10000,
+      deliveryFee: 800,
+      deliveryDistricts: ["Ք․ Արթիկ", "Հառիճ", "Նահապետավան"],
+    });
+
+    // Rejects invalid / fake phone numbers
+    await expect(
+      orderService.createOrder({ ...baseOrderBody, phone: "099999999" }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      orderService.createOrder({ ...baseOrderBody, phone: "1234567" }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    // Rejects unsupported delivery district
+    await expect(
+      orderService.createOrder({ ...baseOrderBody, deliveryDistrict: "Անհայտ Գյուղ" }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    // Accepts allowed delivery district
+    const p1 = makeProduct({ id: 1, sku: "pm-1", stock: 10 });
+    mockOrderModel.findOne.mockResolvedValue(null);
+    mockProductModel.findAll
+      .mockResolvedValueOnce([p1])
+      .mockResolvedValueOnce([p1]);
+    mockOrderModel.create.mockImplementation(async (data) => ({ id: 88, ...data }));
+    mockRepo.findById.mockResolvedValueOnce({ id: 88, deliveryDistrict: "Հառիճ" });
+
+    const created = await orderService.createOrder({
+      ...baseOrderBody,
+      phone: "+374 91 234567",
+      deliveryDistrict: "Հառիճ",
+    });
+    expect(created.deliveryDistrict).toBe("Հառիճ");
+  });
+
+  test("BUG-09: listOrders searches encrypted address and partial phone when PII encryption is enabled", async () => {
+    const prevKey = process.env.PII_ENCRYPTION_KEY;
+    process.env.PII_ENCRYPTION_KEY = "a".repeat(64);
+    try {
+      const candidateRows = [
+        {
+          id: 101,
+          orderNumber: "PM-1001",
+          customerName: "Արամ",
+          phone: "091234567",
+          address: "Աբովյան փողոց 15",
+          deliveryDistrict: "Ք․ Արթիկ",
+          locationResolvedAddress: null,
+        },
+        {
+          id: 102,
+          orderNumber: "PM-1002",
+          customerName: "Անի",
+          phone: "094888777",
+          address: "Շիրակի 22",
+          deliveryDistrict: "Հառիճ",
+          locationResolvedAddress: null,
+        },
+      ];
+      mockOrderModel.findAll.mockResolvedValueOnce(candidateRows);
+      mockRepo.findAndCountAll.mockResolvedValueOnce({
+        count: 1,
+        rows: [candidateRows[0]],
+      });
+
+      const byAddr = await orderService.listOrders({ q: "Աբովյան", page: 1, limit: 20 });
+      expect(byAddr.total).toBe(1);
+      expect(byAddr.orders).toHaveLength(1);
+      expect(byAddr.orders[0].id).toBe(101);
+      expect(mockRepo.findAndCountAll).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: [101] } }),
+      );
+
+      mockOrderModel.findAll.mockResolvedValueOnce(candidateRows);
+      mockRepo.findAndCountAll.mockResolvedValueOnce({
+        count: 1,
+        rows: [candidateRows[1]],
+      });
+
+      const byPartialPhone = await orderService.listOrders({ q: "8887", page: 1, limit: 20 });
+      expect(byPartialPhone.total).toBe(1);
+      expect(byPartialPhone.orders[0].id).toBe(102);
+    } finally {
+      if (prevKey === undefined) delete process.env.PII_ENCRYPTION_KEY;
+      else process.env.PII_ENCRYPTION_KEY = prevKey;
+    }
   });
 });

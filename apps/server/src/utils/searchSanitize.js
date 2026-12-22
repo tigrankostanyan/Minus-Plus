@@ -9,6 +9,7 @@ function sanitizeSearchQuery(raw, { mode = "default", maxLength = 100 } = {}) {
   if (typeof raw !== "string") return "";
 
   let cleaned = raw
+    .normalize("NFKC")
     .replace(EMOJI_STRIP_RE, "")
     .replace(/\s/g, " ")
     .replace(CONTROL_INVISIBLE_RE, "");

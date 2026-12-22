@@ -60,13 +60,25 @@ export interface TurnstileWidgetProps {
   siteKey: string
   resetKey?: number
   onToken: (token: string | null) => void
+  onExpire?: () => void
+  onError?: () => void
 }
 
-export function TurnstileWidget({ siteKey, resetKey = 0, onToken }: TurnstileWidgetProps) {
+export function TurnstileWidget({
+  siteKey,
+  resetKey = 0,
+  onToken,
+  onExpire,
+  onError,
+}: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetIdRef = useRef<string | null>(null)
   const onTokenRef = useRef(onToken)
   onTokenRef.current = onToken
+  const onExpireRef = useRef(onExpire)
+  onExpireRef.current = onExpire
+  const onErrorRef = useRef(onError)
+  onErrorRef.current = onError
   const [loadFailed, setLoadFailed] = useState(false)
 
   useEffect(() => {
@@ -85,14 +97,21 @@ export function TurnstileWidget({ siteKey, resetKey = 0, onToken }: TurnstileWid
           sitekey: siteKey,
           theme: 'light',
           callback: (token: string) => onTokenRef.current(token),
-          'expired-callback': () => onTokenRef.current(null),
-          'error-callback': () => onTokenRef.current(null),
+          'expired-callback': () => {
+            if (onExpireRef.current) onExpireRef.current()
+            else onTokenRef.current(null)
+          },
+          'error-callback': () => {
+            if (onErrorRef.current) onErrorRef.current()
+            else onTokenRef.current(null)
+          },
         })
       })
       .catch(() => {
         if (!cancelled) {
           setLoadFailed(true)
-          onTokenRef.current(null)
+          if (onErrorRef.current) onErrorRef.current()
+          else onTokenRef.current(null)
         }
       })
 

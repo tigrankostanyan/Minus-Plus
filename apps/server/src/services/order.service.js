@@ -5,8 +5,9 @@ const { runInTransaction } = require("../utils/transaction");
 const { escapeLikeSearch } = require("../utils/sqlEscape");
 const { sanitizeSearchQuery } = require("../utils/searchSanitize");
 const { getDefaultPack, getPackPrice, getPackStockUnits } = require("../utils/packPrice");
-const { normalizeArmenianPhone } = require("../utils/phone");
-const { blindIndex } = require("../lib/piiCrypto");
+const { resolveRegularPrice } = require("../utils/pricing");
+const { normalizeArmenianPhone, isValidArmenianPhone } = require("../utils/phone");
+const { blindIndex, isPiiEncryptionEnabled } = require("../lib/piiCrypto");
 const repo = require("../repositories/orderRepository");
 const DB = require("../models");
 const { Order, OrderItem, Product, Contact, Deal } = DB.models;
@@ -104,11 +105,17 @@ async function findByIdempotencyKey(idempotencyKey) {
 
 async function getDeliveryRules() {
   const contact = await Contact.findOne({
-    attributes: ["freeDeliveryThreshold", "deliveryFee"],
+    attributes: ["freeDeliveryThreshold", "deliveryFee", "deliveryDistricts"],
   });
+  const deliveryDistricts = Array.isArray(contact?.deliveryDistricts)
+    ? contact.deliveryDistricts
+        .map((d) => String(d ?? "").trim())
+        .filter(Boolean)
+    : [];
   return {
     freeThreshold: Number(contact?.freeDeliveryThreshold ?? 10000),
     deliveryFee: Number(contact?.deliveryFee ?? 800),
+    deliveryDistricts,
   };
 }
 
@@ -214,8 +221,11 @@ async function createOrder(body) {
   const customerName = String(body?.customerName ?? body?.full_name ?? "").trim();
   const phone = String(body?.phone ?? body?.phone_number ?? "").trim().replace(/\s+/g, "");
   const address = String(body?.address ?? "").trim();
-  const deliveryDistrict =
-    String(body?.deliveryDistrict || "Ք․ Արթիկ").trim().slice(0, 100) || "Ք․ Արթիկ";
+  const rawDeliveryDistrict =
+    typeof body?.deliveryDistrict === "string"
+      ? body.deliveryDistrict.trim().slice(0, 100)
+      : "";
+  let deliveryDistrict = rawDeliveryDistrict || "Ք․ Արթիկ";
   const rawPayment = body?.payment ?? body?.payment_method;
   let payment = "cash";
   if (rawPayment !== undefined && rawPayment !== null && String(rawPayment).trim() !== "") {
@@ -232,8 +242,14 @@ async function createOrder(body) {
   if (!customerName || customerName.length < 2 || customerName.length > 150) {
     throw new AppError("Անուն Ազգանունը պարտադիր է (2-150 նիշ)", 400);
   }
-  if (phone.replace(/\D/g, "").length < 8 || phone.length > 50) {
-    throw new AppError("Մուտքագրեք վավեր հեռախոսահամար (առնվազն 8 թվանշան)", 400);
+  if (
+    phone.length > 50 ||
+    !isValidArmenianPhone(phone, { allowEmpty: false })
+  ) {
+    throw new AppError(
+      "Մուտքագրեք վավեր հեռախոսահամար (օր.՝ 091234567 կամ +374 91 234567)",
+      400,
+    );
   }
   if (!address || address.length < 4 || address.length > 500) {
     throw new AppError("Առաքման հասցեն պարտադիր է (առնվազն 4 նիշ)", 400);
@@ -245,7 +261,19 @@ async function createOrder(body) {
     throw new AppError(`Պատվերում ապրանքների առավելագույն քանակը ${MAX_ORDER_ITEMS} է`, 400);
   }
 
-  const { freeThreshold, deliveryFee: baseDeliveryFee } = await getDeliveryRules();
+  const {
+    freeThreshold,
+    deliveryFee: baseDeliveryFee,
+    deliveryDistricts,
+  } = await getDeliveryRules();
+
+  if (deliveryDistricts.length > 0) {
+    if (!rawDeliveryDistrict) {
+      deliveryDistrict = deliveryDistricts[0];
+    } else if (!deliveryDistricts.includes(rawDeliveryDistrict)) {
+      throw new AppError("Առաքման նշված բնակավայրը չի սպասարկվում", 400);
+    }
+  }
 
   let created;
   try {
@@ -368,6 +396,7 @@ async function createOrder(body) {
         product,
         packOptions,
         selectedPack,
+        stockUnits,
       });
     }
 
@@ -394,17 +423,13 @@ async function createOrder(body) {
     let itemCount = 0;
     const preparedItems = [];
 
-    for (const { reqItem, product, packOptions, selectedPack } of resolvedWithPacks) {
+    for (const { reqItem, product, packOptions, selectedPack, stockUnits } of resolvedWithPacks) {
       const dealPrice = dealByProductId.get(product.id);
-      const isDiscountExpired =
-        product.discountEndsAt && new Date(product.discountEndsAt).getTime() <= Date.now();
-      const effectiveProductPrice =
-        isDiscountExpired && product.oldPrice && Number(product.oldPrice) > Number(product.price)
-          ? Number(product.oldPrice)
-          : Number(product.price);
+      // Same resolver as the storefront: regular price (expiry-aware), lowered only by an active deal.
+      const effectiveProductPrice = resolveRegularPrice(product).price;
       const basePrice =
-        dealPrice !== undefined && dealPrice < effectiveProductPrice
-          ? dealPrice
+        dealPrice !== undefined && Math.round(dealPrice) < effectiveProductPrice
+          ? Math.round(dealPrice)
           : effectiveProductPrice;
       const unitPrice = getPackPrice(basePrice, product.unit, packOptions, selectedPack);
       const lineTotal = unitPrice * reqItem.qty;
@@ -419,6 +444,7 @@ async function createOrder(body) {
         selectedPack: String(selectedPack || product.unit).slice(0, 100),
         unitPrice,
         quantity: reqItem.qty,
+        stockUnits,
         lineTotal,
       });
     }
@@ -530,6 +556,74 @@ async function listOrders(query = {}) {
     where.paymentStatus = query.paymentStatus;
   }
   const q = sanitizeSearchQuery(query.q, { mode: "contact", maxLength: 100 });
+  if (q && isPiiEncryptionEnabled()) {
+    // When PII encryption is active, phone and address are AES-256-GCM ciphertext
+    // in MySQL so SQL LIKE cannot match them. Load only searchable columns for
+    // orders matching the non-search filters, decrypt via model getters, filter
+    // in memory, and then hydrate only the requested page.
+    const candidates = await Order.findAll({
+      where,
+      attributes: [
+        "id",
+        "orderNumber",
+        "customerName",
+        "phone",
+        "address",
+        "deliveryDistrict",
+        "locationResolvedAddress",
+        "createdAt",
+      ],
+      order: [["createdAt", "DESC"]],
+    });
+
+    const needle = q.toLowerCase();
+    const phoneDigitsNeedle = q.replace(/\D/g, "");
+    const normalizedPhoneNeedle = normalizeArmenianPhone(q);
+
+    const matchedIds = [];
+    for (const row of candidates) {
+      const orderNum = String(row.orderNumber || "").toLowerCase();
+      const custName = String(row.customerName || "").toLowerCase();
+      const dist = String(row.deliveryDistrict || "").toLowerCase();
+      const addr = String(row.address || "").toLowerCase();
+      const resolvedAddr = String(row.locationResolvedAddress || "").toLowerCase();
+      const rawPhone = String(row.phone || "");
+      const phoneLower = rawPhone.toLowerCase();
+      const phoneDigits = rawPhone.replace(/\D/g, "");
+      const normalizedRowPhone = normalizeArmenianPhone(rawPhone);
+
+      const textMatch =
+        orderNum.includes(needle) ||
+        custName.includes(needle) ||
+        dist.includes(needle) ||
+        addr.includes(needle) ||
+        resolvedAddr.includes(needle) ||
+        phoneLower.includes(needle);
+
+      const phoneMatch =
+        (normalizedPhoneNeedle && normalizedRowPhone === normalizedPhoneNeedle) ||
+        (phoneDigitsNeedle.length >= 3 &&
+          (phoneDigits.includes(phoneDigitsNeedle) ||
+            (normalizedRowPhone && normalizedRowPhone.includes(phoneDigitsNeedle))));
+
+      if (textMatch || phoneMatch) {
+        matchedIds.push(row.id);
+      }
+    }
+
+    const total = matchedIds.length;
+    const pageIds = matchedIds.slice(offset, offset + limit);
+    if (pageIds.length === 0) {
+      return { orders: [], total, page, limit };
+    }
+    const { rows } = await repo.findAndCountAll({
+      where: { id: pageIds },
+      limit: pageIds.length,
+      offset: 0,
+    });
+    return { orders: rows, total, page, limit };
+  }
+
   if (q) {
     const pattern = escapeLikeSearch(q);
     const orConditions = [
@@ -577,12 +671,17 @@ async function restoreOrderInventory(items, t) {
       const packOptions = Array.isArray(product.packOptions) ? product.packOptions : [];
       let addStockUnits = 0;
       for (const item of productItems) {
-        addStockUnits += getPackStockUnits(
-          item.quantity,
-          product.unit,
-          packOptions,
-          item.selectedPack,
-        );
+        const storedUnits = Number(item.stockUnits);
+        if (Number.isInteger(storedUnits) && storedUnits > 0) {
+          addStockUnits += storedUnits;
+        } else {
+          addStockUnits += getPackStockUnits(
+            item.quantity,
+            product.unit,
+            packOptions,
+            item.selectedPack,
+          );
+        }
       }
       if (addStockUnits > 0) {
         await product.update({ stock: product.stock + addStockUnits }, { transaction: t });

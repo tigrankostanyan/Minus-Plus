@@ -1,21 +1,85 @@
+const PACK_MEASURE_RE =
+  /(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*(կգ|գլան|գ|մլ|մ|լ|հատ|կապ|փաթեթ)(?![\p{L}\d])/iu;
+
 function parsePackMeasure(label) {
   if (typeof label !== "string") return { value: 0, unitGroup: "other" };
-  const match = label.trim().match(/(\d+(?:[.,]\d+)?)\s*(կգ|գ|մլ|լ|հատ)/i);
+  const match = label.trim().match(PACK_MEASURE_RE);
   if (!match) return { value: 0, unitGroup: "other" };
 
-  const rawValue = Number.parseFloat(match[1].replace(",", "."));
-  if (!Number.isFinite(rawValue) || rawValue <= 0) {
+  const multiplier = match[1] ? Number.parseInt(match[1], 10) : 1;
+  const rawValue = Number.parseFloat(match[2].replace(",", "."));
+  if (
+    !Number.isFinite(multiplier) ||
+    multiplier <= 0 ||
+    !Number.isFinite(rawValue) ||
+    rawValue <= 0
+  ) {
     return { value: 0, unitGroup: "other" };
   }
 
-  const unit = match[2].toLowerCase();
-  if (unit === "կգ") return { value: rawValue * 1000, unitGroup: "mass" };
-  if (unit === "գ") return { value: rawValue, unitGroup: "mass" };
-  if (unit === "լ") return { value: rawValue * 1000, unitGroup: "vol" };
-  if (unit === "մլ") return { value: rawValue, unitGroup: "vol" };
-  if (unit === "հատ") return { value: rawValue, unitGroup: "count" };
+  const total = multiplier * rawValue;
+  const unit = match[3].toLowerCase();
+  if (unit === "կգ") return { value: total * 1000, unitGroup: "mass" };
+  if (unit === "գ") return { value: total, unitGroup: "mass" };
+  if (unit === "լ") return { value: total * 1000, unitGroup: "vol" };
+  if (unit === "մլ") return { value: total, unitGroup: "vol" };
+  if (unit === "հատ") return { value: total, unitGroup: "count" };
+  if (unit === "գլան") return { value: total, unitGroup: "roll" };
+  if (unit === "մ") return { value: total, unitGroup: "length" };
+  if (unit === "կապ") return { value: total, unitGroup: "bunch" };
+  if (unit === "փաթեթ") return { value: total, unitGroup: "packet" };
 
   return { value: 0, unitGroup: "other" };
+}
+
+function getNormalizedTrailingUnit(label) {
+  const match = String(label || "")
+    .trim()
+    .match(/^\d+(?:[.,]\d+)?\s*(.+)$/u);
+  return match ? match[1].trim().toLowerCase() : "";
+}
+
+function arePacksCompatible(baseUnit, candidatePack) {
+  const cleanBase = String(baseUnit || "").trim();
+  const cleanCandidate = String(candidatePack || "").trim();
+  if (!cleanCandidate) return false;
+  if (!cleanBase || cleanCandidate === cleanBase) return true;
+
+  const baseMeasure = parsePackMeasure(cleanBase);
+  const candidateMeasure = parsePackMeasure(cleanCandidate);
+
+  if (baseMeasure.unitGroup !== "other") {
+    return (
+      candidateMeasure.value > 0 &&
+      candidateMeasure.unitGroup === baseMeasure.unitGroup
+    );
+  }
+
+  const baseTrailing = getNormalizedTrailingUnit(cleanBase);
+  const candidateTrailing = getNormalizedTrailingUnit(cleanCandidate);
+  return Boolean(baseTrailing && candidateTrailing && baseTrailing === candidateTrailing);
+}
+
+function filterCompatiblePackOptions(baseUnit, packOptions) {
+  const cleanBase = String(baseUnit || "").trim();
+  const list = Array.isArray(packOptions) ? packOptions : [];
+  const seen = new Set();
+  const result = [];
+
+  for (const raw of list) {
+    const clean = typeof raw === "string" ? raw.trim() : "";
+    if (!clean || seen.has(clean)) continue;
+    if (!cleanBase || arePacksCompatible(cleanBase, clean)) {
+      seen.add(clean);
+      result.push(clean);
+    }
+  }
+
+  if (cleanBase && !seen.has(cleanBase)) {
+    result.unshift(cleanBase);
+  }
+
+  return result;
 }
 
 function getDefaultPack(product) {
@@ -63,6 +127,8 @@ function getPackPrice(basePrice, baseUnit, packOptions, selectedPack) {
 
 module.exports = {
   parsePackMeasure,
+  arePacksCompatible,
+  filterCompatiblePackOptions,
   getDefaultPack,
   getPackMultiplier,
   getPackStockUnits,

@@ -4,7 +4,7 @@ import { Heart, Minus, Plus, ShoppingCart } from 'lucide-react'
 import {
   useCartPackQuantity,
   useIsWishlisted,
-  useProductCartStockUnits,
+  useMaxAddablePackQuantity,
   useProductStock,
   useShopActions,
 } from '~/hooks/useShopStore'
@@ -60,11 +60,11 @@ function ProductCardAction({
 }) {
   const defaultPack = getDefaultPack(product)
   const packQuantity = useCartPackQuantity(product.id, defaultPack)
-  const totalQuantity = useProductCartStockUnits(product)
+  const maxAddable = useMaxAddablePackQuantity(product, defaultPack)
   const { addToCart, updateQuantity } = useShopActions()
   const outOfStock = liveStock <= 0
   const inCart = packQuantity > 0 && !outOfStock
-  const atStockCap = totalQuantity >= liveStock && !outOfStock
+  const atStockCap = maxAddable <= 0 && !outOfStock
 
   if (outOfStock) {
     return (
@@ -90,7 +90,7 @@ function ProductCardAction({
         </span>
         <button
           type="button"
-          disabled={totalQuantity >= liveStock}
+          disabled={atStockCap}
           onClick={() => updateQuantity(product.id, packQuantity + 1, defaultPack)}
           aria-label="Ավելացնել քանակը"
           className="flex h-7 w-8 items-center justify-center rounded-[6px] transition-colors hover:bg-[#D8F3E5] disabled:cursor-not-allowed disabled:opacity-40"

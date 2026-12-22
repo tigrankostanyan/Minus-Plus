@@ -9,7 +9,7 @@ import {
 import type { CartItem, Product } from '~/types/shop'
 import type { CartTotals } from '~/utils/cartHelpers'
 import { getEffectiveStock } from '~/utils/stockStorage'
-import { getStoredCartStockUnits } from '~/utils/cartHelpers'
+import { getMaxAddablePackQuantity, getStoredCartStockUnits } from '~/utils/cartHelpers'
 
 // Selectors must return primitives or cached fields on ShopSnapshot so snapshots stay referentially stable
 export function useShopSelector<T>(selector: (snapshot: ShopSnapshot) => T): T {
@@ -31,6 +31,18 @@ export function useProductCartQuantity(productId: string): number {
 /** Stock units (base packs) consumed by this product across ALL pack sizes in the cart. */
 export function useProductCartStockUnits(product: Product): number {
   return useShopSelector((s) => getStoredCartStockUnits(s.cartEntries, product))
+}
+
+/** Maximum additional quantity of `selectedPack` that can be added to the cart. */
+export function useMaxAddablePackQuantity(product: Product, selectedPack?: string): number {
+  return useShopSelector((s) =>
+    getMaxAddablePackQuantity(
+      s.cartEntries,
+      product,
+      getEffectiveStock(product.id, product.stock, s.stockOverrides),
+      selectedPack,
+    ),
+  )
 }
 
 export function useCartPackQuantity(productId: string, selectedPack?: string): number {

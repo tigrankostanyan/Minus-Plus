@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useReducer, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -39,6 +39,11 @@ import {
   type PersistedIdempotencyEntry,
 } from '~/utils/idempotency'
 import { TurnstileWidget } from '~/components/cart/TurnstileWidget'
+import {
+  INITIAL_TURNSTILE_STATE,
+  resolveTurnstileCheckoutConfig,
+  turnstileReducer,
+} from '~/utils/turnstile'
 import { isValidArmenianPhone, PHONE_ERROR_MESSAGE } from '~/utils/phone'
 import { getSafeMapsUrl } from '~/utils/safeHtml'
 import { getEffectiveStock } from '~/utils/stockStorage'
@@ -100,13 +105,20 @@ type PendingOrderPayload = {
   total: number
 }
 
+const TURNSTILE_REQUIRED_ERROR = 'Խնդրում ենք անցնել անվտանգության ստուգումը։'
+const TURNSTILE_EXPIRED_ERROR = 'Անվտանգության ստուգման ժամկետը լրացել է։ Խնդրում ենք կրկին հաստատել։'
+const TURNSTILE_MISCONFIGURED_ERROR =
+  'Անվտանգության ստուգումը ժամանակավորապես անհասանելի է։ Խնդրում ենք փորձել ավելի ուշ։'
+
 function CheckoutModalContent({
+  open,
   onClose,
   submitting,
   onSubmittingChange,
   onOrderCompleted,
   idempotencyKeyRef,
 }: {
+  open: boolean
   onClose: () => void
   submitting: boolean
   onSubmittingChange: (next: boolean) => void
@@ -117,19 +129,20 @@ function CheckoutModalContent({
   const { cartSubtotal, deliveryFee, cartTotal } = useCartTotals()
   const deliveryDistrict = useDeliveryDistrict()
   const deviceLoc = useDeviceLocation()
-  const { contact, turnstileSiteKey } = useStoreConfig()
-  const effectiveTurnstileSiteKey =
-    (
-      turnstileSiteKey ||
-      (import.meta.env?.VITE_TURNSTILE_SITE_KEY as string | undefined) ||
-      ''
-    ).trim() || null
+  const { contact, turnstileEnabled, turnstileSiteKey } = useStoreConfig()
+  const turnstileConfig = resolveTurnstileCheckoutConfig({
+    turnstileEnabled,
+    turnstileSiteKey,
+    envSiteKey: import.meta.env?.VITE_TURNSTILE_SITE_KEY as string | undefined,
+  })
   const stockOverrides = useShopSelector((s) => s.stockOverrides)
   const { placeOrder } = useShopActions()
 
   const [step, setStep] = useState<'form' | 'confirm' | 'done'>('form')
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
-  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
+  const [turnstileState, dispatchTurnstile] = useReducer(
+    turnstileReducer,
+    INITIAL_TURNSTILE_STATE,
+  )
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState(
@@ -157,6 +170,12 @@ function CheckoutModalContent({
       locationAbortRef.current?.abort()
     }
   }, [])
+
+  useEffect(() => {
+    if (!open) {
+      dispatchTurnstile({ type: 'LEAVE_CONFIRM' })
+    }
+  }, [open])
 
   const clearFieldError = (field: CheckoutField) => {
     setFieldErrors((prev) => {
@@ -263,18 +282,27 @@ function CheckoutModalContent({
       total: cartTotal,
     })
     setError(null)
+    dispatchTurnstile({ type: 'ENTER_CONFIRM' })
     setStep('confirm')
   }
 
   const handleInstantPlaceOrder = async () => {
     if (submitting || submittingRef.current) return
     if (!pendingOrder) {
+      dispatchTurnstile({ type: 'LEAVE_CONFIRM' })
       setStep('form')
       return
     }
 
-    if (effectiveTurnstileSiteKey && !turnstileToken) {
-      setError('Խնդրում ենք անցնել անվտանգության ստուգումը։')
+    if (turnstileConfig.misconfigured) {
+      setError(TURNSTILE_MISCONFIGURED_ERROR)
+      return
+    }
+
+    if (turnstileConfig.required && !turnstileState.token) {
+      setError(
+        turnstileState.status === 'expired' ? TURNSTILE_EXPIRED_ERROR : TURNSTILE_REQUIRED_ERROR,
+      )
       return
     }
 
@@ -312,23 +340,21 @@ function CheckoutModalContent({
         ...(pendingOrder.notes ? { notes: pendingOrder.notes } : {}),
         ...(pendingOrder.location ? { location: pendingOrder.location } : {}),
         ...(website ? { website } : {}),
-        ...(turnstileToken ? { turnstileToken } : {}),
+        ...(turnstileState.token ? { turnstileToken: turnstileState.token } : {}),
         items: pendingOrder.items,
       })
 
       if (!apiRes) {
         setError('Չհաջողվեց կապ հաստատել սերվերի հետ։ Խնդրում ենք կրկին փորձել։')
-        if (effectiveTurnstileSiteKey) {
-          setTurnstileToken(null)
-          setTurnstileResetKey((k) => k + 1)
+        if (turnstileConfig.required) {
+          dispatchTurnstile({ type: 'SUBMIT_FAILED' })
         }
         return
       }
       if (!apiRes.ok) {
         setError(apiRes.message)
-        if (effectiveTurnstileSiteKey) {
-          setTurnstileToken(null)
-          setTurnstileResetKey((k) => k + 1)
+        if (turnstileConfig.required) {
+          dispatchTurnstile({ type: 'SUBMIT_FAILED' })
         }
         await shopStore.syncCartFromServer({ force: true })
         const latest = shopStore.getSnapshot()
@@ -338,6 +364,7 @@ function CheckoutModalContent({
         )
         if (refreshedItems.length === 0) {
           setPendingOrder(null)
+          dispatchTurnstile({ type: 'LEAVE_CONFIRM' })
           setStep('form')
         } else {
           setPendingOrder((prev) =>
@@ -373,12 +400,16 @@ function CheckoutModalContent({
 
       idempotencyKeyRef.current = null
       writePersistedIdempotency(null)
+      dispatchTurnstile({ type: 'LEAVE_CONFIRM' })
       setPendingOrder(null)
       setSubmittedOrder(order)
       setStep('done')
       onOrderCompleted()
     } catch {
       setError('Տեղի ունեցավ սխալ։ Խնդրում ենք կրկին փորձել։')
+      if (turnstileConfig.required) {
+        dispatchTurnstile({ type: 'SUBMIT_FAILED' })
+      }
     } finally {
       submittingRef.current = false
       onSubmittingChange(false)
@@ -550,12 +581,39 @@ function CheckoutModalContent({
               </div>
             </div>
 
-            {effectiveTurnstileSiteKey && (
+            {turnstileConfig.siteKey && (
               <TurnstileWidget
-                siteKey={effectiveTurnstileSiteKey}
-                resetKey={turnstileResetKey}
-                onToken={setTurnstileToken}
+                siteKey={turnstileConfig.siteKey}
+                resetKey={turnstileState.resetKey}
+                onToken={(token) => {
+                  if (token) {
+                    dispatchTurnstile({ type: 'TOKEN_RECEIVED', token })
+                    setError((prev) =>
+                      prev === TURNSTILE_REQUIRED_ERROR || prev === TURNSTILE_EXPIRED_ERROR
+                        ? null
+                        : prev,
+                    )
+                  } else {
+                    dispatchTurnstile({ type: 'WIDGET_ERROR' })
+                  }
+                }}
+                onExpire={() => {
+                  dispatchTurnstile({ type: 'TOKEN_EXPIRED' })
+                  setError(TURNSTILE_EXPIRED_ERROR)
+                }}
+                onError={() => {
+                  dispatchTurnstile({ type: 'WIDGET_ERROR' })
+                }}
               />
+            )}
+
+            {turnstileConfig.misconfigured && !error && (
+              <p
+                role="alert"
+                className="rounded-[8px] bg-amber-50 px-3 py-2 text-center text-xs font-semibold text-amber-800"
+              >
+                {TURNSTILE_MISCONFIGURED_ERROR}
+              </p>
             )}
 
             {error && (
@@ -572,6 +630,7 @@ function CheckoutModalContent({
                 type="button"
                 disabled={submitting}
                 onClick={() => {
+                  dispatchTurnstile({ type: 'LEAVE_CONFIRM' })
                   setStep('form')
                   setError(null)
                 }}
@@ -800,12 +859,39 @@ function CheckoutModalContent({
               />
             </div>
 
-            {effectiveTurnstileSiteKey && (
+            {turnstileConfig.siteKey && (
               <TurnstileWidget
-                siteKey={effectiveTurnstileSiteKey}
-                resetKey={turnstileResetKey}
-                onToken={setTurnstileToken}
+                siteKey={turnstileConfig.siteKey}
+                resetKey={turnstileState.resetKey}
+                onToken={(token) => {
+                  if (token) {
+                    dispatchTurnstile({ type: 'TOKEN_RECEIVED', token })
+                    setError((prev) =>
+                      prev === TURNSTILE_REQUIRED_ERROR || prev === TURNSTILE_EXPIRED_ERROR
+                        ? null
+                        : prev,
+                    )
+                  } else {
+                    dispatchTurnstile({ type: 'WIDGET_ERROR' })
+                  }
+                }}
+                onExpire={() => {
+                  dispatchTurnstile({ type: 'TOKEN_EXPIRED' })
+                  setError(TURNSTILE_EXPIRED_ERROR)
+                }}
+                onError={() => {
+                  dispatchTurnstile({ type: 'WIDGET_ERROR' })
+                }}
               />
+            )}
+
+            {turnstileConfig.misconfigured && !error && (
+              <p
+                role="alert"
+                className="rounded-[8px] bg-amber-50 px-3 py-2 text-center text-xs font-semibold text-amber-800"
+              >
+                {TURNSTILE_MISCONFIGURED_ERROR}
+              </p>
             )}
 
             {error && (
@@ -862,6 +948,7 @@ export function CheckoutModal({ open, onClose }: CheckoutModalProps) {
     >
       <CheckoutModalContent
         key={sessionKey}
+        open={open}
         onClose={onClose}
         submitting={submitting}
         onSubmittingChange={setSubmitting}

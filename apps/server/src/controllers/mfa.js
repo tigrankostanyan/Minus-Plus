@@ -428,15 +428,18 @@ exports.challenge = catchAsync(async (req, res, next) => {
         lock: t.LOCK.UPDATE,
       });
       if (!lockedUser || lockedUser.disabledAt || lockedUser.deleted || !lockedUser.mfaEnabledAt) {
+        await t.rollback();
         return { verified: false, reason: "invalid_recovery_code" };
       }
       const hashes = parseRecoveryHashes(lockedUser);
       const match = totp.verifyRecoveryCode(recoveryCode, hashes);
       if (!match.valid) {
+        await t.rollback();
         return { verified: false, reason: "invalid_recovery_code" };
       }
       const jtiCheck = await consumeChallengeJti();
       if (!jtiCheck.ok) {
+        await t.rollback();
         return { verified: false, jtiErr: jtiCheck.err };
       }
       hashes.splice(match.index, 1);

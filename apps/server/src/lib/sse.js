@@ -90,6 +90,54 @@ function clientCount() {
   return sseClients.size + adminOrderClients.size;
 }
 
+// How often open admin streams re-confirm their session (ms).
+const REVALIDATE_INTERVAL_MS = 60_000;
+let revalidateTimer = null;
+
+function _closeEntry(entry, reason) {
+  adminOrderClients.delete(entry);
+  try {
+    if (entry.res && !entry.res.writableEnded) {
+      entry.res.write(`data: ${JSON.stringify({ event: 'session_revoked', reason })}\n\n`);
+      entry.res.end();
+    }
+  } catch (_) { /* ignore if already closed */ }
+}
+
+// Re-checks every open admin stream and closes those whose session expired,
+// was invalidated, or whose user lost admin rights.
+async function revalidateAdminClients() {
+  const { revalidateSession } = require('./session');
+  for (const entry of [...adminOrderClients]) {
+    if (!entry.res || entry.res.writableEnded) {
+      adminOrderClients.delete(entry);
+      continue;
+    }
+    const result = await revalidateSession({
+      sessionId: entry.sessionId,
+      userId: entry.userId,
+      roles: ['admin'],
+    });
+    if (!result.ok) _closeEntry(entry, result.reason);
+  }
+  if (adminOrderClients.size === 0) _stopRevalidation();
+}
+
+function _ensureRevalidation() {
+  if (revalidateTimer) return;
+  revalidateTimer = setInterval(() => {
+    revalidateAdminClients().catch(() => {});
+  }, REVALIDATE_INTERVAL_MS);
+  if (revalidateTimer.unref) revalidateTimer.unref();
+}
+
+function _stopRevalidation() {
+  if (revalidateTimer) {
+    clearInterval(revalidateTimer);
+    revalidateTimer = null;
+  }
+}
+
 function registerAdminOrderClient(userId, res, req) {
   if (!userId) return;
 
@@ -104,7 +152,7 @@ function registerAdminOrderClient(userId, res, req) {
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
-  const entry = { userId: String(userId), res };
+  const entry = { userId: String(userId), res, sessionId: req.oauthSession?._id };
   adminOrderClients.add(entry);
 
   try {
@@ -116,6 +164,7 @@ function registerAdminOrderClient(userId, res, req) {
 
   const cleanup = () => {
     adminOrderClients.delete(entry);
+    if (adminOrderClients.size === 0) _stopRevalidation();
   };
   req.on('close', cleanup);
   req.on('aborted', cleanup);
@@ -123,6 +172,7 @@ function registerAdminOrderClient(userId, res, req) {
   res.on('close', cleanup);
 
   _ensureHeartbeat();
+  _ensureRevalidation();
 }
 
 function broadcastAdminOrderEvent(event, order) {
@@ -200,6 +250,7 @@ function _ensureHeartbeat() {
 }
 
 function closeAllClients() {
+  _stopRevalidation();
   if (heartbeatTimer) {
     clearInterval(heartbeatTimer);
     heartbeatTimer = null;
@@ -227,4 +278,6 @@ module.exports = {
   notifyAdminForceLogout,
   clientCount,
   closeAllClients,
+  revalidateAdminClients,
+  REVALIDATE_INTERVAL_MS,
 };

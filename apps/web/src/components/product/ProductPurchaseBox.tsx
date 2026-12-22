@@ -5,8 +5,8 @@ import { QuantityStepper } from '~/components/common/QuantityStepper'
 import {
   useCartPackQuantity,
   useIsWishlisted,
+  useMaxAddablePackQuantity,
   useProductCartQuantity,
-  useProductCartStockUnits,
   useProductStock,
   useShopActions,
 } from '~/hooks/useShopStore'
@@ -17,7 +17,6 @@ import {
   formatDescriptionForPack,
   formatDram,
   getDefaultPack,
-  getMaxPackQuantity,
   getPackPrice,
 } from '~/utils/format'
 import { sanitizeRichTextHtml } from '~/utils/html'
@@ -85,16 +84,13 @@ export function ProductPurchaseBox({
 
   const liveStock = useProductStock(product.id, product.stock)
   const inCartTotalQty = useProductCartQuantity(product.id)
-  const inCartUnits = useProductCartStockUnits(product)
   const inCartPackQty = useCartPackQuantity(product.id, selectedPack)
-  const { addToCart } = useShopActions()
-
-  const maxAddable = getMaxPackQuantity(
-    liveStock - inCartUnits,
-    product.unit,
-    compatiblePackOptions,
+  const maxAddable = useMaxAddablePackQuantity(
+    { ...product, packOptions: compatiblePackOptions },
     selectedPack,
   )
+  const { addToCart } = useShopActions()
+
   const effectiveQuantity = maxAddable <= 0 ? 1 : Math.min(quantity, maxAddable)
 
   const unitPrice = getPackPrice(

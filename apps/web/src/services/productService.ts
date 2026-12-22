@@ -749,12 +749,15 @@ export async function loadRootLayoutData() {
     fetchContact(),
     fetchSiteSettings(),
   ])
+  const turnstileEnabled =
+    typeof siteSettings?.turnstileEnabled === 'boolean' ? siteSettings.turnstileEnabled : null
   return {
     categories,
     contact,
     logoUrl: getSiteLogoUrl(siteSettings),
+    turnstileEnabled,
     turnstileSiteKey:
-      siteSettings?.turnstileEnabled && typeof siteSettings.turnstileSiteKey === 'string'
+      turnstileEnabled === true && typeof siteSettings?.turnstileSiteKey === 'string'
         ? siteSettings.turnstileSiteKey.trim() || null
         : null,
   }

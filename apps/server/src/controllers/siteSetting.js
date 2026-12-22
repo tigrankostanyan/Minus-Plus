@@ -35,6 +35,17 @@ async function loadSiteSetting(t, includeFiles = true) {
   return setting;
 }
 
+const { getTurnstileConfig } = require("../lib/turnstile");
+
+function attachPublicSecurityConfig(plain) {
+  const turnstile = getTurnstileConfig();
+  return {
+    ...plain,
+    turnstileEnabled: turnstile.enabled,
+    turnstileSiteKey: turnstile.siteKey,
+  };
+}
+
 exports.getSiteSettings = catchAsync(async (req, res) => {
   const cached = await cache.get(CACHE_KEY);
   if (cached) {
@@ -42,7 +53,7 @@ exports.getSiteSettings = catchAsync(async (req, res) => {
       status: "success",
       fromCache: true,
       time: `${Date.now() - req.time} ms`,
-      data: cached,
+      data: attachPublicSecurityConfig(cached),
     });
   }
   const setting = await loadSiteSetting(null);
@@ -53,7 +64,7 @@ exports.getSiteSettings = catchAsync(async (req, res) => {
     status: "success",
     fromCache: false,
     time: `${Date.now() - req.time} ms`,
-    data: plain,
+    data: attachPublicSecurityConfig(plain),
   });
 });
 

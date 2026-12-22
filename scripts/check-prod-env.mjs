@@ -101,6 +101,14 @@ for (const item of recommendedKeys) {
   }
 }
 
+const hasTurnstileSecret = !looksPlaceholder(env.TURNSTILE_SECRET_KEY)
+const hasTurnstileSiteKey = !looksPlaceholder(env.TURNSTILE_SITE_KEY || env.VITE_TURNSTILE_SITE_KEY)
+if (hasTurnstileSecret && !hasTurnstileSiteKey) {
+  errors.push('TURNSTILE_SECRET_KEY is configured without TURNSTILE_SITE_KEY (or VITE_TURNSTILE_SITE_KEY)')
+} else if (!hasTurnstileSecret && hasTurnstileSiteKey) {
+  warnings.push('TURNSTILE_SITE_KEY is configured without TURNSTILE_SECRET_KEY')
+}
+
 for (const urlKey of ['CLIENT_URL', 'SITE_URL', 'SERVER_URL', 'ADMIN_URL', 'FRONTEND_URL']) {
   if (env[urlKey] && !env[urlKey].startsWith('https://')) {
     warnings.push(`${urlKey} (${env[urlKey]}) is not HTTPS`)

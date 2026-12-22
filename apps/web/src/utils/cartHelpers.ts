@@ -166,21 +166,16 @@ export function getStoredCartQuantity(entries: StoredCartItem[], productId: stri
   return entries.reduce((sum, entry) => (entry.id === productId ? sum + entry.quantity : sum), 0)
 }
 
-export function addProductToStoredCart(
+/** Maximum additional quantity of `selectedPack` that can be added given current cart entries and `liveStock`. */
+export function getMaxAddablePackQuantity(
   entries: StoredCartItem[],
   product: Product,
-  quantity: number,
-  stockOverrides: Record<string, number>,
+  liveStock: number,
   selectedPack?: string,
-): AddProductResult {
+): number {
+  if (!Number.isFinite(liveStock) || liveStock <= 0) return 0
   const defaultPack = getDefaultPack(product)
   const pack = resolveEntryPack(product, selectedPack)
-  const liveStock = getEffectiveStock(product.id, product.stock, stockOverrides)
-  if (liveStock <= 0) {
-    return { nextEntries: entries, status: 'out-of-stock', liveStock, addedQty: 0, pack }
-  }
-
-  const normalizedQty = Math.max(1, Math.floor(quantity))
   const idx = entries.findIndex((entry) => matchesCartEntry(entry, product.id, pack, defaultPack))
   const existingQty = idx === -1 ? 0 : entries[idx].quantity
   const otherEntriesUnits =
@@ -196,11 +191,30 @@ export function addProductToStoredCart(
     product.packOptions,
     pack,
   )
-  const available = Math.max(0, maxTotalForPack - existingQty)
+  return Math.max(0, maxTotalForPack - existingQty)
+}
+
+export function addProductToStoredCart(
+  entries: StoredCartItem[],
+  product: Product,
+  quantity: number,
+  stockOverrides: Record<string, number>,
+  selectedPack?: string,
+): AddProductResult {
+  const defaultPack = getDefaultPack(product)
+  const pack = resolveEntryPack(product, selectedPack)
+  const liveStock = getEffectiveStock(product.id, product.stock, stockOverrides)
+  if (liveStock <= 0) {
+    return { nextEntries: entries, status: 'out-of-stock', liveStock, addedQty: 0, pack }
+  }
+
+  const normalizedQty = Math.max(1, Math.floor(quantity))
+  const available = getMaxAddablePackQuantity(entries, product, liveStock, pack)
   if (available <= 0) {
     return { nextEntries: entries, status: 'at-cap', liveStock, addedQty: 0, pack }
   }
 
+  const idx = entries.findIndex((entry) => matchesCartEntry(entry, product.id, pack, defaultPack))
   const addQty = Math.min(normalizedQty, available)
   if (idx === -1 && entries.length >= MAX_CART_LINES) {
     return { nextEntries: entries, status: 'cart-full', liveStock, addedQty: 0, pack }

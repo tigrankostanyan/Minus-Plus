@@ -13,9 +13,15 @@ const { rollbackQuietly, runInTransaction } = require("../src/utils/transaction"
 const AppError = require("../src/utils/appError");
 
 function makeTxn() {
-  const t = { commit: jest.fn(), rollback: jest.fn() };
-  t.commit.mockResolvedValue(undefined);
-  t.rollback.mockResolvedValue(undefined);
+  const t = {
+    finished: undefined,
+    commit: jest.fn(async () => {
+      t.finished = "commit";
+    }),
+    rollback: jest.fn(async () => {
+      t.finished = "rollback";
+    }),
+  };
   return t;
 }
 
@@ -29,17 +35,39 @@ describe("rollbackQuietly", () => {
 });
 
 describe("runInTransaction", () => {
-  it("passes the transaction to work and returns its value", async () => {
+  it("passes the transaction to work, keeps committed transactions committed, and returns value", async () => {
     const t = makeTxn();
     dbCon.con.transaction.mockResolvedValue(t);
     let receivedTx;
     const result = await runInTransaction(async (tx) => {
       receivedTx = tx;
+      await tx.commit();
       return 42;
     });
     expect(result).toBe(42);
-    // runInTransaction does not commit — the caller is responsible.
     expect(receivedTx).toBe(t);
+    expect(t.commit).toHaveBeenCalledTimes(1);
+    expect(t.rollback).not.toHaveBeenCalled();
+  });
+
+  it("SEC-03: rolls back automatically when work returns early without commit or rollback", async () => {
+    const t = makeTxn();
+    dbCon.con.transaction.mockResolvedValue(t);
+    const result = await runInTransaction(async () => ({ verified: false }));
+    expect(result).toEqual({ verified: false });
+    expect(t.commit).not.toHaveBeenCalled();
+    expect(t.rollback).toHaveBeenCalledTimes(1);
+  });
+
+  it("SEC-03: does not double-rollback when work already rolled back before returning", async () => {
+    const t = makeTxn();
+    dbCon.con.transaction.mockResolvedValue(t);
+    const result = await runInTransaction(async (tx) => {
+      await tx.rollback();
+      return { verified: false };
+    });
+    expect(result).toEqual({ verified: false });
+    expect(t.rollback).toHaveBeenCalledTimes(1);
   });
 
   it("rolls back and re-throws AppError", async () => {
@@ -47,7 +75,7 @@ describe("runInTransaction", () => {
     dbCon.con.transaction.mockResolvedValue(t);
     const err = new AppError("bad input", 400);
     await expect(runInTransaction(async () => { throw err; })).rejects.toBe(err);
-    expect(t.rollback).toHaveBeenCalled();
+    expect(t.rollback).toHaveBeenCalledTimes(1);
   });
 
   it("rolls back and wraps unknown errors as 500", async () => {
@@ -56,6 +84,6 @@ describe("runInTransaction", () => {
     await expect(
       runInTransaction(async () => { throw new Error("db crash"); })
     ).rejects.toMatchObject({ statusCode: 500 });
-    expect(t.rollback).toHaveBeenCalled();
+    expect(t.rollback).toHaveBeenCalledTimes(1);
   });
 });

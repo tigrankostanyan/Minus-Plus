@@ -3,7 +3,7 @@ import { Plus, ShoppingCart } from 'lucide-react'
 import { QuantityStepper } from '~/components/common/QuantityStepper'
 import {
   useCartPackQuantity,
-  useProductCartStockUnits,
+  useMaxAddablePackQuantity,
   useProductStock,
   useShopActions,
 } from '~/hooks/useShopStore'
@@ -34,10 +34,10 @@ export const ProductCartControl = memo(function ProductCartControl({
 }: ProductCartControlProps) {
   const defaultPack = getDefaultPack(product)
   const quantity = useCartPackQuantity(product.id, defaultPack)
-  const totalQuantity = useProductCartStockUnits(product)
   const liveStock = useProductStock(product.id, product.stock)
+  const maxAddable = useMaxAddablePackQuantity(product, defaultPack)
   const { addToCart, updateQuantity } = useShopActions()
-  const atStockCap = totalQuantity >= liveStock
+  const atStockCap = maxAddable <= 0
 
   if (liveStock <= 0) {
     if (variant === 'card-pill') {

@@ -2,15 +2,16 @@
 
 const { logSecurityEvent, EVENT } = require("../utils/securityLogger");
 const { addRiskScore } = require("./deception");
+const { getTurnstileConfig } = require("../lib/turnstile");
 
 async function verifyTurnstile(token, remoteIp) {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
-  if (!secret) return true;
+  const { enabled, secretKey } = getTurnstileConfig();
+  if (!enabled) return true;
   if (typeof token !== "string" || !token.trim()) return false;
 
   try {
     const form = new URLSearchParams({
-      secret,
+      secret: secretKey,
       response: token.trim(),
       ...(remoteIp ? { remoteip: remoteIp } : {}),
     });
@@ -54,8 +55,10 @@ async function checkoutGuard(req, res, next) {
     });
   }
 
-  if (process.env.TURNSTILE_SECRET_KEY) {
-    const ok = await verifyTurnstile(req.body?.turnstileToken, req.ip);
+  const turnstileConfig = getTurnstileConfig();
+  if (turnstileConfig.enabled) {
+    const token = req.body?.turnstileToken ?? req.body?.["cf-turnstile-response"];
+    const ok = await verifyTurnstile(token, req.ip);
     if (!ok) {
       logSecurityEvent(
         EVENT.BOT_DETECTED,

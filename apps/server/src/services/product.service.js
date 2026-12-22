@@ -18,6 +18,10 @@ const { escapeLikeSearch } = require("../utils/sqlEscape");
 const { sanitizeSearchQuery } = require("../utils/searchSanitize");
 const { sanitizeMediaUrl } = require("../security/sanitize");
 const {
+  arePacksCompatible,
+  filterCompatiblePackOptions,
+} = require("../utils/packPrice");
+const {
   validateProductBadge,
   validateProductSpecs,
   validateProductStringArray,
@@ -106,6 +110,27 @@ function resolveEffectivePricing(plain) {
   };
 }
 
+function parseStockValue(raw) {
+  if (typeof raw === "number") {
+    if (!Number.isFinite(raw) || !Number.isInteger(raw) || raw < 0) {
+      throw new AppError("Պահեստի մնացորդը պետք է լինի ամբողջ թիվ", 400);
+    }
+    return Math.min(1_000_000, raw);
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!/^\d+$/.test(trimmed)) {
+      throw new AppError("Պահեստի մնացորդը պետք է լինի ամբողջ թիվ", 400);
+    }
+    const num = Number(trimmed);
+    if (!Number.isSafeInteger(num) || num < 0) {
+      throw new AppError("Պահեստի մնացորդը պետք է լինի ամբողջ թիվ", 400);
+    }
+    return Math.min(1_000_000, num);
+  }
+  throw new AppError("Պահեստի մնացորդը պետք է լինի ամբողջ թիվ", 400);
+}
+
 function parseDiscountEndsAt(raw) {
   if (raw === undefined) return undefined;
   if (raw === null || raw === "") return null;
@@ -150,7 +175,7 @@ function serializeProduct(row) {
       shelfLife: "",
       storage: "",
     },
-    packOptions: Array.isArray(plain.packOptions) ? plain.packOptions : [],
+    packOptions: filterCompatiblePackOptions(plain.unit, plain.packOptions),
     tags: Array.isArray(plain.tags) ? plain.tags : [],
     isPopular: Boolean(plain.isPopular),
     isFeatured: Boolean(plain.isFeatured),
@@ -214,7 +239,7 @@ function serializeProductCard(row) {
     image: mainUrl,
     gallery: mergedGallery,
     ...(plain.badge ? { badge: plain.badge } : {}),
-    packOptions: Array.isArray(plain.packOptions) ? plain.packOptions : [],
+    packOptions: filterCompatiblePackOptions(plain.unit, plain.packOptions),
     tags: Array.isArray(plain.tags) ? plain.tags : [],
     isPopular: Boolean(plain.isPopular),
     isFeatured: Boolean(plain.isFeatured),
@@ -276,6 +301,9 @@ function buildFulltextBooleanQuery(rawQuery) {
     .filter((t) => t.length >= 2)
     .slice(0, 6);
   if (tokens.length === 0) return null;
+  // InnoDB ignores tokens shorter than innodb_ft_min_token_size (3), which makes
+  // a required "+QA" match nothing. Fall back to LIKE for such queries.
+  if (cleaned.split(/\s+/).some((t) => t.length > 0 && t.length < 3)) return null;
   return tokens.map((t) => `+${t}`).join(" ");
 }
 
@@ -438,7 +466,7 @@ function buildDbQuery(
           where,
           andClauses,
           include,
-          order: buildSortOrder(query.sort),
+          order: buildQueryOrder(query.sort, query.tab, normalizedQuery),
           empty: false,
           deferredSearchUnion: {
             ftExpr,
@@ -450,12 +478,19 @@ function buildDbQuery(
       }
       andClauses.push(ftExpr);
     } else {
-      const pattern = escapeLikeSearch(normalizedQuery);
-      const orTerms = [
-        { name: { [Op.like]: pattern } },
-        { producer: { [Op.like]: pattern } },
-        { sku: { [Op.like]: pattern } },
-      ];
+      // Every word must match name/producer/sku (case-insensitive via collation).
+      const words = normalizedQuery.split(" ").filter(Boolean).slice(0, 6);
+      const wordClauses = words.map((w) => {
+        const wp = escapeLikeSearch(w);
+        return {
+          [Op.or]: [
+            { name: { [Op.like]: wp } },
+            { producer: { [Op.like]: wp } },
+            { sku: { [Op.like]: wp } },
+          ],
+        };
+      });
+      const orTerms = [{ [Op.and]: wordClauses }];
       if (matchedCatIds.length > 0) {
         orTerms.push({ categoryId: { [Op.in]: matchedCatIds } });
       }
@@ -483,28 +518,20 @@ function buildDbQuery(
     where[Op.and] = andClauses;
   }
 
-  let order;
-  if (query.sort === "price-asc") {
-    order = [
-      ["price", "ASC"],
-      ["id", "ASC"],
-    ];
-  } else if (query.sort === "price-desc") {
-    order = [
-      ["price", "DESC"],
-      ["id", "DESC"],
-    ];
-  } else {
-    order = [
-      ["isPopular", "DESC"],
-      ["id", "DESC"],
-    ];
-  }
+  const order = buildQueryOrder(query.sort, query.tab, normalizedQuery);
 
   return { where, include, order, empty: false };
 }
 
-function buildSortOrder(sort) {
+function buildSearchRelevanceOrder(normalizedQuery) {
+  if (!normalizedQuery) return null;
+  const escapedPattern = DB.con.escape(escapeLikeSearch(normalizedQuery.toLowerCase()));
+  return DB.Sequelize.literal(
+    `CASE WHEN LOWER(\`products\`.\`name\`) LIKE ${escapedPattern} THEN 0 WHEN LOWER(\`products\`.\`producer\`) LIKE ${escapedPattern} OR LOWER(\`products\`.\`sku\`) LIKE ${escapedPattern} THEN 1 ELSE 2 END`,
+  );
+}
+
+function buildSortOrder(sort, tab) {
   if (sort === "price-asc") {
     return [
       ["price", "ASC"],
@@ -517,10 +544,27 @@ function buildSortOrder(sort) {
       ["id", "DESC"],
     ];
   }
+  if (tab === "new") {
+    return [
+      ["createdAt", "DESC"],
+      ["id", "DESC"],
+    ];
+  }
   return [
     ["isPopular", "DESC"],
     ["id", "DESC"],
   ];
+}
+
+function buildQueryOrder(sort, tab, normalizedQuery) {
+  const baseOrder = buildSortOrder(sort, tab);
+  if (normalizedQuery && sort !== "price-asc" && sort !== "price-desc") {
+    const relevanceExpr = buildSearchRelevanceOrder(normalizedQuery);
+    if (relevanceExpr) {
+      return [[relevanceExpr, "ASC"], ...baseOrder];
+    }
+  }
+  return baseOrder;
 }
 
 async function runPaginatedQuery(query, { includeInactive, page, limit, offset, serializer, slim = false }) {
@@ -1085,7 +1129,7 @@ async function create(body, reqFiles = null) {
   }
   const stock =
     body.stock !== undefined
-      ? Math.min(1_000_000, Math.max(0, parseInt(body.stock, 10) || 0))
+      ? parseStockValue(body.stock)
       : 0;
   const badge = validateProductBadge(body.badge);
   const specs = validateProductSpecs(body.specs);
@@ -1094,6 +1138,13 @@ async function create(body, reqFiles = null) {
     maxItems: 20,
     maxItemLen: 100,
   });
+  const unit = String(body.unit || "1 հատ").trim().slice(0, 100);
+  if (packOptions.some((opt) => !arePacksCompatible(unit, opt))) {
+    throw new AppError(
+      "Փաթեթավորման տարբերակները պետք է համապատասխանեն ապրանքի չափման միավորին",
+      400,
+    );
+  }
   const tags = validateProductStringArray(body.tags, {
     fieldName: "tags",
     maxItems: 30,
@@ -1125,7 +1176,7 @@ async function create(body, reqFiles = null) {
           body.oldPrice !== undefined && body.oldPrice !== null && body.oldPrice !== ""
             ? parseDiscountEndsAt(body.discountEndsAt) ?? null
             : null,
-        unit: String(body.unit || "1 հատ").trim().slice(0, 100),
+        unit,
         producer: String(body.producer || "Plus-Minus").trim().slice(0, 150),
         stock,
         image: body.image ? String(body.image).trim().slice(0, 500) : null,
@@ -1207,7 +1258,7 @@ async function update(idOrSlug, body, reqFiles = null) {
     payload.discountEndsAt = parseDiscountEndsAt(body.discountEndsAt);
   }
   if (body.stock !== undefined) {
-    payload.stock = Math.min(1_000_000, Math.max(0, parseInt(body.stock, 10) || 0));
+    payload.stock = parseStockValue(body.stock);
   }
   if (body.gallery !== undefined) {
     payload.gallery = sanitizeGalleryField(body.gallery);
@@ -1219,11 +1270,21 @@ async function update(idOrSlug, body, reqFiles = null) {
     payload.specs = validateProductSpecs(body.specs);
   }
   if (body.packOptions !== undefined) {
-    payload.packOptions = validateProductStringArray(body.packOptions, {
+    const nextPackOptions = validateProductStringArray(body.packOptions, {
       fieldName: "packOptions",
       maxItems: 20,
       maxItemLen: 100,
     });
+    const effectiveUnit = payload.unit !== undefined ? payload.unit : product.unit;
+    if (nextPackOptions.some((opt) => !arePacksCompatible(effectiveUnit, opt))) {
+      throw new AppError(
+        "Փաթեթավորման տարբերակները պետք է համապատասխանեն ապրանքի չափման միավորին",
+        400,
+      );
+    }
+    payload.packOptions = nextPackOptions;
+  } else if (payload.unit !== undefined) {
+    payload.packOptions = filterCompatiblePackOptions(payload.unit, product.packOptions);
   }
   if (body.tags !== undefined) {
     payload.tags = validateProductStringArray(body.tags, {
@@ -1345,7 +1406,7 @@ async function syncProductDeal(product, body, t) {
 async function updateStock(idOrSlug, stock) {
   const product = await repo.findByIdentifier(idOrSlug);
   if (!product) throw new AppError("Ապրանքը չի գտնվել", 404);
-  const nextStock = Math.max(0, parseInt(stock, 10) || 0);
+  const nextStock = parseStockValue(stock);
   await product.update({ stock: nextStock });
   await invalidateProductCaches();
   const full = await repo.findById(product.id);

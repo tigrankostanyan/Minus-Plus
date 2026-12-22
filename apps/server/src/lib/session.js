@@ -172,6 +172,35 @@ async function invalidateSession(tokenHash, reason = 'suspicious') {
   await redis.del(sessionKey(tokenHash)).catch(() => { });
 }
 
+// Re-checks a live session (e.g. behind an open SSE stream): the session row
+// must still exist, be valid and unexpired (including idle timeout), and the
+// user must still exist, be enabled and hold one of the allowed roles.
+// Fails closed on lookup errors.
+async function revalidateSession({ sessionId, userId, roles }) {
+  try {
+    if (!sessionId) return { ok: false, reason: 'missing_session' };
+    const row = await getOAuthSession().findByPk(sessionId);
+    if (!row) return { ok: false, reason: 'session_not_found' };
+    if (String(row.userId) !== String(userId)) return { ok: false, reason: 'user_mismatch' };
+    if (!row.isValid) return { ok: false, reason: 'session_invalidated' };
+    if (new Date() > new Date(row.expiresAt)) return { ok: false, reason: 'session_expired' };
+    if (
+      row.lastUsedAt &&
+      Date.now() - new Date(row.lastUsedAt).getTime() > IDLE_TIMEOUT_MS
+    ) {
+      return { ok: false, reason: 'session_idle_expired' };
+    }
+    const user = await require('../models').models.User.findByPk(userId);
+    if (!user) return { ok: false, reason: 'user_not_found' };
+    if (user.disabledAt || user.deleted) return { ok: false, reason: 'account_suspended' };
+    if (roles && !roles.includes(user.role)) return { ok: false, reason: 'role_lost' };
+    return { ok: true };
+  } catch (err) {
+    console.error('[session] revalidation failed:', err?.message || err);
+    return { ok: false, reason: 'revalidation_error' };
+  }
+}
+
 // Deletes old rows; run daily.
 async function cleanupSessions() {
   const { Op } = require('sequelize');
@@ -381,6 +410,7 @@ module.exports = {
   getSessionFromCookies,
   verifySessionBinding,
   invalidateSession,
+  revalidateSession,
   cleanupSessions,
   revokeAllUserSessions,
   updateSessionActivity,

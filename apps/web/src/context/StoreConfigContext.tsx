@@ -7,6 +7,7 @@ export interface StoreConfigValue {
   contact: StoreContact | null
   about?: AboutInfo | null
   logoUrl?: string | null
+  turnstileEnabled?: boolean | null
   turnstileSiteKey?: string | null
 }
 
@@ -15,6 +16,7 @@ const StoreConfigContext = createContext<StoreConfigValue>({
   contact: null,
   about: null,
   logoUrl: null,
+  turnstileEnabled: null,
   turnstileSiteKey: null,
 })
 

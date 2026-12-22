@@ -18,7 +18,10 @@ function isValidArmenianPhone(input, { allowEmpty = true } = {}) {
   if (!normalized) {
     return allowEmpty && !String(input ?? "").replace(/[^\d]/g, "");
   }
-  return /^0\d{8}$/.test(normalized);
+  if (!/^0[1-9]\d{7}$/.test(normalized)) return false;
+  // Reject obviously fake numbers such as 011111111 or 099999999.
+  if (/^(\d)\1+$/.test(normalized.slice(1))) return false;
+  return true;
 }
 module.exports = {
   normalizeArmenianPhone,
