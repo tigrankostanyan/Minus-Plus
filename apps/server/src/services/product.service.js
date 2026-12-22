@@ -1324,7 +1324,7 @@ async function update(idOrSlug, body, reqFiles = null) {
       if (OrderItemModel && typeof OrderItemModel.findAll === "function") {
         const legacyItems = await OrderItemModel.findAll({
           where: { productId: product.id, stockUnits: null },
-          attributes: ["id", "quantity", "selectedPack", "stockUnits"],
+          attributes: ["id", "quantity", "selectedPack", "stockUnits", "stockUnitsStatus"],
           transaction: t,
         });
         const snapshotProduct = {
@@ -1332,6 +1332,8 @@ async function update(idOrSlug, body, reqFiles = null) {
           packOptions: product.packOptions,
         };
         for (const item of legacyItems || []) {
+          // BUG-11: never auto-fill quantities that are awaiting manual review.
+          if (item.stockUnitsStatus === "needs_review") continue;
           const computedUnits = computeLegacyOrderItemStockUnits(item, snapshotProduct);
           if (computedUnits > 0) {
             if (typeof item.update === "function") {

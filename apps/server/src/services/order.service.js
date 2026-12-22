@@ -972,9 +972,7 @@ async function getById(id) {
 
 async function restoreOrderInventory(items, t) {
   // BUG-11: never restore stock from unverified legacy quantities.
-  const unresolved = items.filter(
-    (i) => i.stockUnitsStatus === "needs_review" && !(Number(i.stockUnits) > 0),
-  );
+  const unresolved = items.filter((i) => i.stockUnitsStatus === "needs_review");
   if (unresolved.length > 0) {
     throw new AppError(
       `Պատվերի ապրանքների քանակները պահանջում են ձեռքով ստուգում (order item ids: ${unresolved
