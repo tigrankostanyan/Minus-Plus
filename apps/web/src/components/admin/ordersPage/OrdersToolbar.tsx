@@ -1,11 +1,8 @@
-import { Search } from 'lucide-react'
 import { AdminSelect } from '~/components/admin/AdminFormControls'
-import { SearchValidationAlert } from '~/components/common/SearchValidationAlert'
-import { SEARCH_MAX_LENGTH } from '~/utils/searchValidation'
 
 const STATUS_TABS: Array<{ value: string; label: string }> = [
   { value: 'all', label: 'Բոլորը' },
-  { value: 'PENDING_APPROVAL', label: 'Սպասում է հաստատման' },
+  { value: 'PENDING_APPROVAL', label: 'Սպասում է' },
   { value: 'CONFIRMED', label: 'Հաստատված' },
   { value: 'CANCELLED', label: 'Չեղարկված' },
 ]
@@ -13,28 +10,20 @@ const STATUS_TABS: Array<{ value: string; label: string }> = [
 interface OrdersToolbarProps {
   statusFilter: string
   paymentFilter: string
-  searchQuery: string
-  searchError: string | null
   sseConnected: boolean
   reviewCount: number
   onStatusChange: (status: string) => void
   onPaymentChange: (payment: string) => void
-  onSearchChange: (raw: string) => void
-  onSearchBlur: () => void
   onOpenReview: () => void
 }
 
 export function OrdersToolbar({
   statusFilter,
   paymentFilter,
-  searchQuery,
-  searchError,
   sseConnected,
   reviewCount,
   onStatusChange,
   onPaymentChange,
-  onSearchChange,
-  onSearchBlur,
   onOpenReview,
 }: OrdersToolbarProps) {
   return (
@@ -97,31 +86,6 @@ export function OrdersToolbar({
               { value: 'cash', label: 'Կանխիկ' },
               { value: 'card', label: 'Քարտով' },
             ]}
-          />
-        </div>
-
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
-          <input
-            id="admin-orders-search"
-            name="q"
-            type="text"
-            maxLength={SEARCH_MAX_LENGTH}
-            aria-label="Փնտրել պատվերներ"
-            aria-invalid={Boolean(searchError)}
-            value={searchQuery}
-            onBlur={onSearchBlur}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Համար, անուն, հեռախոս..."
-            className={`w-48 rounded-lg border bg-[#F8FAFC] py-2 pr-3 pl-8 text-xs text-[#1E293B] outline-none focus:bg-white sm:w-56 ${
-              searchError
-                ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/15'
-                : 'border-[#E2E8F0] focus:border-[#10B468]'
-            }`}
-          />
-          <SearchValidationAlert
-            message={searchError}
-            className="right-0 left-auto w-max max-w-xs"
           />
         </div>
       </div>

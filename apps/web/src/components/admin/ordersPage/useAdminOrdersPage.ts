@@ -3,7 +3,6 @@ import { useOrdersLiveSync } from '~/components/admin/ordersPage/useOrdersLiveSy
 import { getOrderStatusLabel } from '~/constants/orders'
 import { useAdminAuth } from '~/context/AdminAuthContext'
 import { useToastActions } from '~/context/ToastContext'
-import { useSearchValidation } from '~/hooks/useSearchValidation'
 import {
   deleteOrder,
   getAdminOrders,
@@ -12,7 +11,6 @@ import {
   type AdminOrder,
   type OrderStatus,
 } from '~/services/adminApi'
-import { normalizeSearchQuery } from '~/utils/searchValidation'
 
 const PAGE_SIZE = 15
 
@@ -25,11 +23,9 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
   const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState('all')
   const [paymentFilter, setPaymentFilter] = useState('all')
-  const [searchQuery, setSearchQuery] = useState('')
   const [loading, setLoading] = useState(true)
 
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null)
-  const [drawerOrder, setDrawerOrder] = useState<AdminOrder | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<AdminOrder | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
@@ -39,12 +35,6 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
   const abortRef = useRef<AbortController | null>(null)
   const ordersRef = useRef<AdminOrder[]>([])
   ordersRef.current = orders
-
-  const {
-    error: searchError,
-    sanitizeChange: sanitizeOrderSearchChange,
-    sanitizeBlur: sanitizeOrderSearchBlur,
-  } = useSearchValidation({ mode: 'contact' })
 
   useEffect(() => {
     getStockReviewItems({ limit: 1 })
@@ -64,16 +54,12 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
           limit: PAGE_SIZE,
           status: statusFilter,
           paymentMethod: paymentFilter,
-          q: normalizeSearchQuery(searchQuery, { mode: 'contact' }),
           signal: controller.signal,
         })
         if (controller.signal.aborted) return
         setOrders(res.orders)
         setTotal(res.total)
         setSelectedOrder((prev) =>
-          prev ? (res.orders.find((o) => o.id === prev.id) ?? prev) : null,
-        )
-        setDrawerOrder((prev) =>
           prev ? (res.orders.find((o) => o.id === prev.id) ?? prev) : null,
         )
       } catch (err) {
@@ -89,7 +75,7 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
         if (!controller.signal.aborted) setLoading(false)
       }
     },
-    [page, statusFilter, paymentFilter, searchQuery, showToast],
+    [page, statusFilter, paymentFilter, showToast],
   )
 
   const loadOrdersRef = useRef(loadOrders)
@@ -108,7 +94,6 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
   const { sseConnected } = useOrdersLiveSync({
     pageSize: PAGE_SIZE,
     page,
-    searchQuery,
     statusFilter,
     paymentFilter,
     deepLinkOrderNumber,
@@ -118,7 +103,6 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
     setOrders,
     setTotal,
     setSelectedOrder,
-    setDrawerOrder,
   })
 
   const handleQuickStatusChange = async (order: AdminOrder, nextStatus: OrderStatus) => {
@@ -128,7 +112,6 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
       const updated = await updateOrderStatus(order.id, { status: nextStatus })
       setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)))
       setSelectedOrder((prev) => (prev?.id === updated.id ? updated : prev))
-      setDrawerOrder((prev) => (prev?.id === updated.id ? updated : prev))
       showToast(`#${order.orderNumber}՝ կարգավիճակը փոխվեց «${getOrderStatusLabel(nextStatus)}»`)
       void refreshBadges({ fresh: true })
     } catch (err) {
@@ -154,7 +137,7 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
       setDeleting(false)
       setOrders((prev) => prev.filter((o) => o.id !== deletedId))
       setTotal((prev) => Math.max(0, prev - 1))
-      setDrawerOrder((prev) => (prev?.id === deletedId ? null : prev))
+      setSelectedOrder((prev) => (prev?.id === deletedId ? null : prev))
       if (deletedLastOnPage) {
         setPage((p) => Math.max(1, p - 1))
       } else {
@@ -171,7 +154,6 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
   const handleOrderUpdated = (updated: AdminOrder) => {
     setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)))
     setSelectedOrder((prev) => (prev?.id === updated.id ? updated : prev))
-    setDrawerOrder((prev) => (prev?.id === updated.id ? updated : prev))
     void refreshBadges({ fresh: true })
   }
 
@@ -181,12 +163,9 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
     totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
     statusFilter,
     paymentFilter,
-    searchQuery,
-    searchError,
     loading,
     sseConnected,
     selectedOrder,
-    drawerOrder,
     deleteTarget,
     deleting,
     reviewOpen,
@@ -195,14 +174,10 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
     setPage,
     setStatusFilter,
     setPaymentFilter,
-    setSearchQuery,
     setSelectedOrder,
-    setDrawerOrder,
     setDeleteTarget,
     setReviewOpen,
     setReviewCount,
-    sanitizeOrderSearchChange,
-    sanitizeOrderSearchBlur,
     handleQuickStatusChange,
     handleConfirmDelete,
     handleOrderUpdated,

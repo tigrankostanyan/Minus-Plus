@@ -6,7 +6,6 @@ import { getAdminOrders, type AdminOrder } from '~/services/adminApi'
 interface UseOrdersLiveSyncParams {
   pageSize: number
   page: number
-  searchQuery: string
   statusFilter: string
   paymentFilter: string
   deepLinkOrderNumber?: string
@@ -16,13 +15,11 @@ interface UseOrdersLiveSyncParams {
   setOrders: Dispatch<SetStateAction<AdminOrder[]>>
   setTotal: Dispatch<SetStateAction<number>>
   setSelectedOrder: Dispatch<SetStateAction<AdminOrder | null>>
-  setDrawerOrder: Dispatch<SetStateAction<AdminOrder | null>>
 }
 
 export function useOrdersLiveSync({
   pageSize,
   page,
-  searchQuery,
   statusFilter,
   paymentFilter,
   deepLinkOrderNumber,
@@ -32,7 +29,6 @@ export function useOrdersLiveSync({
   setOrders,
   setTotal,
   setSelectedOrder,
-  setDrawerOrder,
 }: UseOrdersLiveSyncParams) {
   const { showToast } = useToastActions()
   const { sseConnected, orderEventVersion, lastOrderEvent, markOrdersSeen } = useAdminLive()
@@ -63,7 +59,6 @@ export function useOrdersLiveSync({
         setTotal((t) => Math.max(0, t - 1))
       }
       setSelectedOrder((prev) => (prev?.id === deletedId ? null : prev))
-      setDrawerOrder((prev) => (prev?.id === deletedId ? null : prev))
       return
     }
 
@@ -71,7 +66,6 @@ export function useOrdersLiveSync({
 
     const matchesFilter =
       page === 1 &&
-      !searchQuery.trim() &&
       (statusFilter === 'all' || statusFilter === payload.status) &&
       (paymentFilter === 'all' || paymentFilter === payload.paymentMethod)
 
@@ -93,14 +87,12 @@ export function useOrdersLiveSync({
     lastOrderEvent,
     page,
     pageSize,
-    searchQuery,
     statusFilter,
     paymentFilter,
     ordersRef,
     setOrders,
     setTotal,
     setSelectedOrder,
-    setDrawerOrder,
   ])
 
   useEffect(() => {

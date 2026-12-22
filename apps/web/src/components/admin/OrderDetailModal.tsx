@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useToastActions } from '~/context/ToastContext'
+import { useBodyScrollLock } from '~/hooks/useBodyScrollLock'
 import {
   updateOrderStatus,
   type AdminOrder,
+  type AdminOrderItem,
   type OrderStatus,
   type PaymentStatus,
 } from '~/services/adminApi'
-import { ADMIN_LABEL_CLASS, ADMIN_TEXTAREA_CLASS } from './AdminFormControls'
-import { AdminModal, formatAdminDate } from './AdminUi'
-import { OrderDetailItemsAndTotals } from './orderDetail/OrderDetailItemsAndTotals'
-import { OrderDetailSummaryCards } from './orderDetail/OrderDetailSummaryCards'
+import { OrderItemsDrawerContent } from './orderItems/OrderItemsDrawerContent'
+import { resolveOrderItemImageUrl } from './orderItems/OrderItemThumbnail'
+import { OrderItemZoomModal } from './orderItems/OrderItemZoomModal'
 
 export {
   ORDER_STATUS_OPTIONS,
@@ -31,6 +33,8 @@ export function OrderDetailModal({
 }) {
   const { showToast } = useToastActions()
   const [displayOrder, setDisplayOrder] = useState<AdminOrder | null>(order)
+  const [visible, setVisible] = useState(false)
+  const [zoomedItem, setZoomedItem] = useState<AdminOrderItem | null>(null)
   const [status, setStatus] = useState<OrderStatus>('PENDING_APPROVAL')
   const [deliveryTimeframe, setDeliveryTimeframe] = useState<string>('')
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('pending')
@@ -47,17 +51,28 @@ export function OrderDetailModal({
   } | null>(null)
 
   const orderId = order?.id ?? null
+  const isOpen = open && Boolean(order)
+  useBodyScrollLock(isOpen || Boolean(displayOrder))
 
   useEffect(() => {
-    if (order) {
+    if (open && order) {
       setDisplayOrder(order)
-      return
+      let raf2 = 0
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => setVisible(true))
+      })
+      return () => {
+        cancelAnimationFrame(raf1)
+        if (raf2) cancelAnimationFrame(raf2)
+      }
     }
+    setVisible(false)
+    setZoomedItem(null)
     const timer = window.setTimeout(() => {
       setDisplayOrder(null)
-    }, 450)
+    }, 470)
     return () => window.clearTimeout(timer)
-  }, [order])
+  }, [open, order])
 
   useEffect(() => {
     if (!open || !order) {
@@ -95,9 +110,28 @@ export function OrderDetailModal({
     setExternallyUpdated(false)
   }, [open, orderId, order])
 
-  const activeOrder = order ?? displayOrder
-  if (!activeOrder) return null
+  useEffect(() => {
+    if (!isOpen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (zoomedItem) {
+          setZoomedItem(null)
+        } else if (!saving) {
+          onClose()
+        }
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, zoomedItem, saving, onClose])
 
+  const activeOrder = order ?? displayOrder
+  if (!activeOrder || typeof document === 'undefined') return null
+
+  const items = Array.isArray(activeOrder.items) ? activeOrder.items : []
+  const totalQty =
+    items.reduce((sum, it) => sum + (Number(it.quantity) || 0), 0) || activeOrder.itemCount
+  const zoomedUrl = zoomedItem ? resolveOrderItemImageUrl(zoomedItem, 'large') : null
   const needsTimeframe = false
   const showTimeframeEditor = status === 'CONFIRMED'
 
@@ -141,58 +175,42 @@ export function OrderDetailModal({
     }
   }
 
-  return (
-    <AdminModal
-      open={open}
-      onClose={onClose}
-      disableClose={saving}
-      title={`Պատվեր #${activeOrder.orderNumber}`}
-      subtitle={`Գրանցված է՝ ${formatAdminDate(activeOrder.createdAt)}`}
-      maxWidth="max-w-2xl"
-      footer={
-        <>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#374151] hover:bg-[#F9FAFB]"
-          >
-            Փակել
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleSave()}
-            disabled={saving}
-            className="rounded-lg bg-[#10B468] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E9F5A] disabled:opacity-60"
-          >
-            {saving
-              ? 'Պահպանվում է...'
-              : activeOrder.status === 'PENDING_APPROVAL' && status === 'CONFIRMED'
-                ? 'Հաստատել'
-                : 'Պահպանել կարգավիճակը'}
-          </button>
-        </>
-      }
+  return createPortal(
+    <div
+      data-lenis-prevent
+      className={`fixed inset-0 z-[100] ${visible ? '' : 'pointer-events-none'}`}
     >
-      <div className="space-y-4">
-        {externallyUpdated && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-800">
-            <span>Այս պատվերը թարմացվել է սերվերում այլ ադմինի կողմից։ Ձեր մուտքագրած տվյալները պահպանված են։</span>
-            <button
-              type="button"
-              onClick={handleReloadLatest}
-              className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
-            >
-              Բեռնել թարմը
-            </button>
-          </div>
-        )}
+      <div
+        className={`fixed inset-0 transition-all duration-[460ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+          visible
+            ? 'bg-[#1A2433]/35 opacity-100 backdrop-blur-[2px]'
+            : 'bg-[#1A2433]/0 opacity-0 backdrop-blur-none'
+        }`}
+        onClick={() => {
+          if (!saving) onClose()
+        }}
+        aria-hidden="true"
+      />
 
-        <OrderDetailSummaryCards
-          activeOrder={activeOrder}
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Պատվեր #${activeOrder.orderNumber}`}
+        className={`fixed inset-y-0 right-0 z-[101] flex h-dvh w-full max-w-[540px] flex-col border-l border-[#E2E8F0] bg-white shadow-[-16px_0_48px_rgba(15,23,42,0.16)] transition-transform duration-[460ms] ease-[cubic-bezier(0.4,0,0.2,1)] will-change-transform ${
+          visible ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
+        <OrderItemsDrawerContent
+          order={activeOrder}
+          items={items}
+          totalQty={totalQty}
           status={status}
           paymentStatus={paymentStatus}
           deliveryTimeframe={deliveryTimeframe}
+          notes={notes}
+          saving={saving}
+          error={error}
+          externallyUpdated={externallyUpdated}
           showTimeframeEditor={showTimeframeEditor}
           needsTimeframe={needsTimeframe}
           onStatusChange={(next) => {
@@ -204,27 +222,24 @@ export function OrderDetailModal({
             setDeliveryTimeframe(value)
             if (error) setError(null)
           }}
+          onNotesChange={setNotes}
+          onReloadLatest={handleReloadLatest}
+          onSave={() => void handleSave()}
+          onClose={() => {
+            if (!saving) onClose()
+          }}
+          onZoomItem={setZoomedItem}
         />
+      </aside>
 
-        <OrderDetailItemsAndTotals order={activeOrder} />
-
-        <div>
-          <label className={ADMIN_LABEL_CLASS}>Նշում պատվերի վերաբերյալ</label>
-          <textarea
-            rows={2}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Առաքչի կամ ադմինի նշում..."
-            className={ADMIN_TEXTAREA_CLASS}
-          />
-        </div>
-
-        {error && (
-          <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600">
-            {error}
-          </p>
-        )}
-      </div>
-    </AdminModal>
+      {zoomedItem && zoomedUrl && (
+        <OrderItemZoomModal
+          item={zoomedItem}
+          imageUrl={zoomedUrl}
+          onClose={() => setZoomedItem(null)}
+        />
+      )}
+    </div>,
+    document.body,
   )
 }

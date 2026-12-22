@@ -76,11 +76,6 @@ module.exports = function server(app) {
   process.on("SIGTERM", () => gracefulShutdown(0, "SIGTERM received."));
   process.on("SIGINT", () => gracefulShutdown(0, "SIGINT received."));
 
-  // Model-First schema sync on boot via dbSync.syncDatabaseOnBoot:
-  // - Development: `sync({ alter: true, force: false })` (or `sync({ force: false })` if DB_SYNC_ALTER=false)
-  // - Production: non-destructive `sync({ force: false })` (CREATE TABLE IF NOT EXISTS only)
-  // - DB_SYNC_ON_BOOT=false: `authenticate()` only
-  // Retry with capped backoff so the API self-heals after a DB restart.
   const connectWithRetry = (attempt = 1) => {
     syncDatabaseOnBoot(DB)
       .then(({ mode }) => {

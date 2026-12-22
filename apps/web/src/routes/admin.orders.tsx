@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { AdminPageReveal } from '~/components/admin/AdminPageReveal'
 import { AdminPagination, ConfirmDialog } from '~/components/admin/AdminUi'
 import { OrderDetailModal } from '~/components/admin/OrderDetailModal'
-import { OrderItemsDrawer } from '~/components/admin/OrderItemsDrawer'
 import { StockReviewModal } from '~/components/admin/StockReviewModal'
 import { OrdersTable } from '~/components/admin/ordersPage/OrdersTable'
 import { OrdersToolbar } from '~/components/admin/ordersPage/OrdersToolbar'
@@ -27,8 +26,6 @@ function AdminOrdersPage() {
           <OrdersToolbar
             statusFilter={state.statusFilter}
             paymentFilter={state.paymentFilter}
-            searchQuery={state.searchQuery}
-            searchError={state.searchError}
             sseConnected={state.sseConnected}
             reviewCount={state.reviewCount}
             onStatusChange={(val) => {
@@ -39,22 +36,14 @@ function AdminOrdersPage() {
               state.setPaymentFilter(val)
               state.setPage(1)
             }}
-            onSearchChange={(raw) => {
-              state.sanitizeOrderSearchChange(raw, (val) => {
-                state.setSearchQuery(val)
-                state.setPage(1)
-              })
-            }}
-            onSearchBlur={() => state.sanitizeOrderSearchBlur(state.searchQuery, state.setSearchQuery)}
             onOpenReview={() => state.setReviewOpen(true)}
           />
 
           <OrdersTable
             orders={state.orders}
             loading={state.loading}
-            drawerOrderId={state.drawerOrder?.id ?? null}
+            selectedOrderId={state.selectedOrder?.id ?? null}
             updatingByOrderId={state.updatingByOrderId}
-            onOpenDrawer={state.setDrawerOrder}
             onSelectOrder={state.setSelectedOrder}
             onDeleteOrder={state.setDeleteTarget}
             onQuickStatusChange={(ord, next) => void state.handleQuickStatusChange(ord, next)}
@@ -66,15 +55,6 @@ function AdminOrdersPage() {
             onPageChange={state.setPage}
           />
         </div>
-
-        <OrderItemsDrawer
-          order={state.drawerOrder}
-          onClose={() => state.setDrawerOrder(null)}
-          onOpenFullDetails={(ord) => {
-            state.setDrawerOrder(null)
-            state.setSelectedOrder(ord)
-          }}
-        />
 
         <OrderDetailModal
           open={Boolean(state.selectedOrder)}

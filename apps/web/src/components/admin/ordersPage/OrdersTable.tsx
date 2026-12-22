@@ -1,25 +1,36 @@
-import {
-  CheckCircle2,
-  ChevronRight,
-  Clock,
-  Eye,
-  Loader2,
-  Trash2,
-  XCircle,
-} from 'lucide-react'
-import { StatusPill, formatAdminDate } from '~/components/admin/AdminUi'
+import { CheckCircle2, ChevronRight, Clock, Loader2, Trash2, XCircle } from 'lucide-react'
+import { StatusPill } from '~/components/admin/AdminUi'
 import { getOrderStatusTone, getPaymentStatusLabel } from '~/components/admin/OrderDetailModal'
-import { OrderItemThumbnail } from '~/components/admin/OrderItemsDrawer'
-import { getOrderStatusLabel, getPaymentMethodLabel } from '~/constants/orders'
+import { OrderItemThumbnail } from '~/components/admin/orderItems/OrderItemThumbnail'
+import { getPaymentMethodLabel } from '~/constants/orders'
 import type { AdminOrder, OrderStatus } from '~/services/adminApi'
 import { formatDram } from '~/utils/format'
+
+const SHORT_STATUS_LABELS: Record<OrderStatus, string> = {
+  PENDING_APPROVAL: 'Սպասում է',
+  CONFIRMED: 'Հաստատված',
+  OUT_FOR_DELIVERY: 'Ճանապարհին',
+  DELIVERED: 'Առաքված',
+  CANCELLED: 'Չեղարկված',
+}
+
+function formatCompactOrderDate(iso?: string | null): string {
+  if (!iso) return '—'
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return String(iso).slice(0, 16)
+  const dd = String(date.getDate()).padStart(2, '0')
+  const mm = String(date.getMonth() + 1).padStart(2, '0')
+  const yyyy = date.getFullYear()
+  const hh = String(date.getHours()).padStart(2, '0')
+  const min = String(date.getMinutes()).padStart(2, '0')
+  return `${dd}.${mm}.${yyyy} · ${hh}:${min}`
+}
 
 interface OrdersTableProps {
   orders: AdminOrder[]
   loading: boolean
-  drawerOrderId: number | null
+  selectedOrderId: number | null
   updatingByOrderId: Record<number, OrderStatus>
-  onOpenDrawer: (order: AdminOrder) => void
   onSelectOrder: (order: AdminOrder) => void
   onDeleteOrder: (order: AdminOrder) => void
   onQuickStatusChange: (order: AdminOrder, nextStatus: OrderStatus) => void
@@ -28,9 +39,8 @@ interface OrdersTableProps {
 export function OrdersTable({
   orders,
   loading,
-  drawerOrderId,
+  selectedOrderId,
   updatingByOrderId,
-  onOpenDrawer,
   onSelectOrder,
   onDeleteOrder,
   onQuickStatusChange,
@@ -56,63 +66,84 @@ export function OrdersTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[1040px] text-left text-xs">
-        <thead className="border-b border-[#F1F5F9] bg-[#F8FAFC] text-[#64748B]">
+      <table className="w-full min-w-[860px] border-collapse text-left text-xs">
+        <thead className="border-b border-[#E5E7EB] bg-[#F8FAFC] text-[11px] font-bold tracking-wide text-[#64748B]">
           <tr>
-            <th className="px-5 py-3 font-semibold">Պատվեր</th>
-            <th className="px-3 py-3 font-semibold">Հաճախորդ</th>
-            <th className="px-3 py-3 font-semibold">Հասցե</th>
-            <th className="px-3 py-3 font-semibold">Ապրանքներ</th>
-            <th className="px-3 py-3 font-semibold">Գումար</th>
-            <th className="px-3 py-3 font-semibold">Կարգավիճակ</th>
-            <th className="px-5 py-3 text-right font-semibold">1-սեղմումով կառավարում</th>
+            <th className="whitespace-nowrap px-4 py-3">Պատվեր</th>
+            <th className="whitespace-nowrap px-3 py-3">Հաճախորդ</th>
+            <th className="whitespace-nowrap px-3 py-3">Հասցե</th>
+            <th className="whitespace-nowrap px-3 py-3">Ապրանքներ</th>
+            <th className="whitespace-nowrap px-3 py-3">Գումար</th>
+            <th className="whitespace-nowrap px-3 py-3">Կարգավիճակ</th>
+            <th className="whitespace-nowrap px-4 py-3 text-right">Գործողություն</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#F3F4F6]">
+        <tbody className="divide-y divide-[#E5E7EB]">
           {orders.map((ord) => {
             const items = Array.isArray(ord.items) ? ord.items : []
             const previewItems = items.slice(0, 3)
             const extraItemsCount = Math.max(0, items.length - previewItems.length)
-            const isDrawerOpen = drawerOrderId === ord.id
+            const isSelected = selectedOrderId === ord.id
             const canConfirm = ord.status === 'PENDING_APPROVAL'
             const canCancel = ord.status === 'PENDING_APPROVAL' || ord.status === 'CONFIRMED'
 
             return (
               <tr
                 key={ord.id}
-                className={`transition-colors hover:bg-[#FAFAFB] ${
-                  isDrawerOpen
-                    ? 'bg-[#E6FCF1]/60'
+                className={`transition-colors hover:bg-[#F8FAFC] ${
+                  isSelected
+                    ? 'bg-[#E6FCF1]/55'
                     : ord.status === 'PENDING_APPROVAL'
-                      ? 'bg-[#F3FDF8]/45'
-                      : ''
+                      ? 'bg-[#FFFBEB]/40'
+                      : 'bg-white'
                 }`}
               >
-                <td className="px-5 py-3.5 align-top">
-                  <p className="font-bold text-[#1A2433]">#{ord.orderNumber}</p>
-                  <p className="text-[11px] text-[#6B7280]">{formatAdminDate(ord.createdAt)}</p>
+                <td className="whitespace-nowrap px-4 py-3.5 align-middle">
+                  <button
+                    type="button"
+                    onClick={() => onSelectOrder(ord)}
+                    className="block text-left font-extrabold text-[#1A2433] transition-colors hover:text-[#0E9F5A]"
+                  >
+                    #{ord.orderNumber}
+                  </button>
+                  <p className="mt-0.5 text-[11px] tabular-nums text-[#64748B]">
+                    {formatCompactOrderDate(ord.createdAt)}
+                  </p>
                 </td>
-                <td className="px-3 py-3.5 align-top">
-                  <p className="font-semibold text-[#1A2433]">{ord.customerName}</p>
+
+                <td className="px-3 py-3.5 align-middle">
+                  <p
+                    title={ord.customerName}
+                    className="max-w-[140px] truncate font-semibold text-[#1A2433]"
+                  >
+                    {ord.customerName}
+                  </p>
                   <a
                     href={`tel:${ord.phone.replace(/[^\d+]/g, '')}`}
-                    className="text-[11px] font-semibold text-[#0E9F5A] hover:underline"
+                    className="mt-0.5 inline-block whitespace-nowrap text-[11px] font-semibold text-[#0E9F5A] hover:underline"
                   >
                     {ord.phone}
                   </a>
                 </td>
-                <td className="px-3 py-3.5 align-top text-[#4B5563]">
-                  <p className="font-medium text-[#1A2433]">{ord.deliveryDistrict}</p>
-                  <p className="max-w-[220px] line-clamp-2 text-[11px] text-[#6B7280]">
+
+                <td className="px-3 py-3.5 align-middle">
+                  <p className="whitespace-nowrap font-semibold text-[#1A2433]">
+                    {ord.deliveryDistrict}
+                  </p>
+                  <p
+                    title={ord.address}
+                    className="mt-0.5 max-w-[155px] truncate text-[11px] text-[#64748B]"
+                  >
                     {ord.address}
                   </p>
                 </td>
-                <td className="px-3 py-3.5 align-top">
+
+                <td className="whitespace-nowrap px-3 py-3.5 align-middle">
                   <button
                     type="button"
-                    onClick={() => onOpenDrawer(ord)}
-                    className={`group flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-left transition-all ${
-                      isDrawerOpen
+                    onClick={() => onSelectOrder(ord)}
+                    className={`group inline-flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-left transition-all ${
+                      isSelected
                         ? 'border-[#10B468] bg-[#E6FCF1] shadow-xs'
                         : 'border-[#E2E8F0] bg-white hover:border-[#10B468]/60 hover:bg-[#F3FDF8]'
                     }`}
@@ -137,38 +168,43 @@ export function OrdersTable({
                       </div>
                     )}
                     <div className="min-w-0">
-                      <p className="whitespace-nowrap text-[11.5px] font-bold text-[#1A2433]">
+                      <p className="text-[11.5px] font-bold text-[#1A2433]">
                         {items.length > 0 ? `${items.length} ապրանք` : `${ord.itemCount} հատ`}
                       </p>
-                      <p className="whitespace-nowrap text-[10.5px] font-semibold text-[#0E9F5A]">
-                        {items.length > 0 ? `ընդ. ${ord.itemCount} հատ · Ցանկ` : 'Բացել ցանկը'}
+                      <p className="text-[10.5px] font-semibold text-[#0E9F5A]">
+                        {items.length > 0 ? `ընդ. ${ord.itemCount} հատ` : 'Բացել'}
                       </p>
                     </div>
                     <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-[#10B468]" />
                   </button>
                 </td>
-                <td className="px-3 py-3.5 align-top whitespace-nowrap">
-                  <p className="font-extrabold text-[#1A2433]">{formatDram(ord.total)}</p>
-                  <p className="text-[11px] text-[#6B7280]">
+
+                <td className="whitespace-nowrap px-3 py-3.5 align-middle">
+                  <p className="font-extrabold tabular-nums text-[#1A2433]">
+                    {formatDram(ord.total)}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#64748B]">
                     {getPaymentMethodLabel(ord.paymentMethod)} ·{' '}
                     {getPaymentStatusLabel(ord.paymentStatus)}
                   </p>
                 </td>
-                <td className="px-3 py-3.5 align-top">
-                  <div className="space-y-1">
+
+                <td className="whitespace-nowrap px-3 py-3.5 align-middle">
+                  <div className="inline-flex flex-col items-start gap-1">
                     <StatusPill tone={getOrderStatusTone(ord.status)}>
-                      {getOrderStatusLabel(ord.status)}
+                      {SHORT_STATUS_LABELS[ord.status] ?? ord.status}
                     </StatusPill>
                     {ord.deliveryTimeframe && (
-                      <p className="inline-flex items-center gap-1 rounded-md bg-[#F3FDF8] px-2 py-0.5 text-[11px] font-bold text-[#0E9F5A]">
+                      <p className="inline-flex items-center gap-1 rounded-md bg-[#F3FDF8] px-2 py-0.5 text-[10.5px] font-bold text-[#0E9F5A]">
                         <Clock className="h-3 w-3 shrink-0" />
                         <span>{ord.deliveryTimeframe}</span>
                       </p>
                     )}
                   </div>
                 </td>
-                <td className="px-5 py-3.5 text-right align-top whitespace-nowrap">
-                  <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+
+                <td className="whitespace-nowrap px-4 py-3.5 text-right align-middle">
+                  <div className="inline-flex flex-nowrap items-center justify-end gap-1.5">
                     {canConfirm && (
                       <button
                         type="button"
@@ -181,7 +217,7 @@ export function OrdersTable({
                         ) : (
                           <CheckCircle2 className="h-3 w-3" />
                         )}
-                        <span>Հաստատված</span>
+                        <span>Հաստատել</span>
                       </button>
                     )}
                     {canCancel && (
@@ -196,22 +232,15 @@ export function OrdersTable({
                         ) : (
                           <XCircle className="h-3 w-3" />
                         )}
-                        <span>Չեղարկված</span>
+                        <span>Չեղարկել</span>
                       </button>
                     )}
                     <button
                       type="button"
-                      onClick={() => onSelectOrder(ord)}
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 font-semibold text-[#0E9F5A] hover:bg-[#F3FDF8]"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      <span>Դիտել</span>
-                    </button>
-                    <button
-                      type="button"
                       onClick={() => onDeleteOrder(ord)}
-                      className="rounded-lg p-1.5 text-[#9CA3AF] hover:bg-rose-50 hover:text-rose-600"
+                      className="rounded-lg p-1.5 text-[#94A3B8] transition-colors hover:bg-rose-50 hover:text-rose-600"
                       aria-label="Ջնջել պատվերը"
+                      title="Ջնջել պատվերը"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
