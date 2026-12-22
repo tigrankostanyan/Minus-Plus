@@ -194,7 +194,9 @@ export function ToastNotification() {
               {item.image ? (
                 <img
                   src={optimizeImageUrl(item.image, IMAGE_WIDTHS.thumb)}
-                  alt={item.subtitle}
+                  alt=""
+                  width={36}
+                  height={36}
                   decoding="async"
                   className="h-9 w-9 shrink-0 rounded-xl border border-[#ECECEC] object-cover"
                 />

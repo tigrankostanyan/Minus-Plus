@@ -31,7 +31,6 @@ export const PromoBannersRow = memo(function PromoBannersRow({ banners }: PromoB
               decoding="async"
               className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
             />
-            <span className="sr-only">{banner.title || banner.category}</span>
           </Link>
         ))}
       </div>

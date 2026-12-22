@@ -44,7 +44,7 @@ export function BrandLogo({ compact = false, onGradient = false }: BrandLogoProp
           </span>
         ) : (
           <span
-            style={{ fontFamily: "'Outfit', 'Plus Jakarta Sans', var(--font-sans)" }}
+            style={{ fontFamily: "'Outfit Variable', 'Outfit', 'Plus Jakarta Sans', var(--font-sans)" }}
             className="select-none text-[22px] font-extrabold leading-none tracking-[-0.03em] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.08)] transition-transform duration-200 group-hover:scale-[1.03] min-[360px]:text-[24px] sm:text-[27px] lg:text-[30px]"
           >
             Plus-Minus

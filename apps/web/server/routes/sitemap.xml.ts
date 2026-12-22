@@ -71,6 +71,7 @@ export default async function sitemapXmlHandler(event: H3EventLike) {
           { loc: `${origin}/shop`, changefreq: 'daily', priority: '0.9' },
           { loc: `${origin}/delivery`, changefreq: 'weekly', priority: '0.7' },
           { loc: `${origin}/about`, changefreq: 'monthly', priority: '0.7' },
+          { loc: `${origin}/contact`, changefreq: 'monthly', priority: '0.6' },
         ]
 
         for (const cat of catsRes?.categories ?? []) {

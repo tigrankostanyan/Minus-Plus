@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/noto-sans-armenian";
+@import "@fontsource-variable/outfit";
 @source inline("bg-pink-50 bg-yellow-50 bg-purple-50 bg-teal-50");
 
 @font-face {

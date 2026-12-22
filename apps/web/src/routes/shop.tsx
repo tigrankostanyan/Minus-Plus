@@ -70,12 +70,23 @@ export const Route = createFileRoute('/shop')({
       },
       abortController.signal,
     ),
-  head: ({ loaderData }) => {
+  head: ({ loaderData, match }) => {
+    const category = match.search?.category
+    const onlyCategory =
+      category &&
+      !match.search.subcategory &&
+      !match.search.q &&
+      !match.search.maxPrice &&
+      !match.search.tags &&
+      !match.search.tab &&
+      !match.search.sort &&
+      !match.search.page
+    const canonicalPath = onlyCategory ? `/shop?category=${encodeURIComponent(category)}` : '/shop'
     const firstImg = loaderData?.products?.[0]?.image
     const lcpImage = firstImg ? optimizeImageUrl(firstImg, IMAGE_WIDTHS.card) : undefined
     return {
       links: [
-        { rel: 'canonical', href: buildCanonicalUrl('/shop') },
+        { rel: 'canonical', href: buildCanonicalUrl(canonicalPath) },
         ...(lcpImage
           ? [
               {
@@ -89,6 +100,7 @@ export const Route = createFileRoute('/shop')({
       ],
       meta: [
         { title: 'Խանութի տեսականին | Plus-Minus' },
+        { property: 'og:title', content: 'Խանութի տեսականին | Plus-Minus' },
         {
           name: 'description',
           content: `Դիտեք և պատվիրեք ${loaderData?.total ?? loaderData?.products.length ?? 21} տեսակի թարմ հայկական մթերքներ, կաթնամթերք, միրգ, բանջարեղեն և նպարեղեն Plus-Minus առցանց սուպերմարկետում։`,

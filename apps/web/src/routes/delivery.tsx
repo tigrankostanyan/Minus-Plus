@@ -66,8 +66,8 @@ const ORDER_STEPS = [
 function DeliveryPage() {
   const { contact } = useStoreConfig()
 
-  const phone = contact?.phone?.trim() || '+37410500888'
-  const telHref = `tel:${phone.replace(/[^\d+]/g, '')}`
+  const phone = contact?.phone?.trim() || ''
+  const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined
   const workingHours = contact?.workingHours?.daily?.trim() || '09:00–23:00'
   const deliveryDuration =
     contact?.deliveryDuration?.trim() ||
@@ -164,10 +164,12 @@ function DeliveryPage() {
                 <span>Սկսել գնումները</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
-              <a href={telHref} className="btn-milk px-4 py-3 text-xs sm:text-sm">
-                <Phone className="h-4 w-4 text-[#0E9F5A]" />
-                <span>{phone}</span>
-              </a>
+              {phone && (
+                <a href={telHref} className="btn-milk px-4 py-3 text-xs sm:text-sm">
+                  <Phone className="h-4 w-4 text-[#0E9F5A]" />
+                  <span>{phone}</span>
+                </a>
+              )}
             </div>
           </div>
 
@@ -349,10 +351,12 @@ function DeliveryPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <a href={telHref} className="btn-primary px-4 py-2.5 text-xs">
-              <Phone className="h-4 w-4" />
-              <span>Զանգահարել {phone}</span>
-            </a>
+            {phone && (
+              <a href={telHref} className="btn-primary px-4 py-2.5 text-xs">
+                <Phone className="h-4 w-4" />
+                <span>Զանգահարել {phone}</span>
+              </a>
+            )}
             <Link to="/about" className="btn-milk px-4 py-2.5 text-xs">
               <span>Մեր մասին</span>
             </Link>

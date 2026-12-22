@@ -30,7 +30,7 @@ export function DeliveryZonesSection({
   deliveryFee = 800,
   freeThreshold = 10000,
   workingHours = '09:00–23:00',
-  phone = '+37410500888',
+  phone = '',
   defaultDistrict = 'Ք. Արթիկ',
   deliveryDuration = '35-50 րոպե',
 }: DeliveryZonesSectionProps) {
@@ -41,7 +41,7 @@ export function DeliveryZonesSection({
     return fromConfig && fromConfig.length > 0 ? fromConfig : DEFAULT_DELIVERY_ZONES
   }, [contact?.deliveryDistricts])
 
-  const telHref = `tel:${phone.replace(/[^\d+]/g, '')}`
+  const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined
   const formattedFee =
     deliveryFee === 0 ? 'Անվճար' : `${deliveryFee.toLocaleString('en-US')} Դ`
   const formattedFreeThreshold =
@@ -98,14 +98,19 @@ export function DeliveryZonesSection({
 
           <p className="mt-4 text-xs leading-relaxed text-[#47525A]">
             Հեռավոր կամ ցանկում չնշված բնակավայրերի առաքման արժեքն ու ժամկետը ճշտվում է
-            անհատապես՝{' '}
-            <a
-              href={telHref}
-              className="inline-flex items-center gap-1 font-bold text-[#0E9F5A] hover:underline"
-            >
-              <Phone className="h-3 w-3" />
-              <span>{phone}</span>
-            </a>
+            անհատապես
+            {phone ? (
+              <>
+                ՝{' '}
+                <a
+                  href={telHref}
+                  className="inline-flex items-center gap-1 font-bold text-[#0E9F5A] hover:underline"
+                >
+                  <Phone className="h-3 w-3" />
+                  <span>{phone}</span>
+                </a>
+              </>
+            ) : null}
             ։
           </p>
         </div>

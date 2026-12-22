@@ -25,11 +25,11 @@ Plus-Minus/
 │   ├── verify-e2e.mjs   # Headless Chrome CDP multi-viewport & checkout focus E2E
 │   └── dev.mjs          # Unified local dev runner
 ├── .github/workflows/ci.yml
-├── PROJECT_AUDIT.md     # Phase 0 architecture & baseline audit
-├── PERFORMANCE_REPORT.md
+├── docs/archive/PROJECT_AUDIT.md     # Phase 0 architecture & baseline audit
+├── docs/archive/PERFORMANCE_REPORT.md
 ├── SECURITY_NOTES.md
 ├── RUNBOOK.md           # Operations, migrations, backups & incident playbooks
-├── GO_LIVE_CHECKLIST.md # Verified pre-launch gate
+├── docs/archive/GO_LIVE_CHECKLIST.md # Verified pre-launch gate
 └── CHANGELOG.md
 ```
 
@@ -72,11 +72,11 @@ Production runs directly on a Linux VPS with **PM2 + Nginx** (documented in [RUN
 
 ## Key Documentation
 
-- [PROJECT_AUDIT.md](./PROJECT_AUDIT.md) — Baseline inventory, vulnerabilities & performance metrics.
+- [PROJECT_AUDIT.md](./docs/archive/PROJECT_AUDIT.md) — Baseline inventory, vulnerabilities & performance metrics.
 - [SECURITY_NOTES.md](./SECURITY_NOTES.md) — Threat model, admin MFA, deception layer, headers & crypto choices.
-- [PERFORMANCE_REPORT.md](./PERFORMANCE_REPORT.md) — Measured before/after web & API optimizations.
+- [PERFORMANCE_REPORT.md](./docs/archive/PERFORMANCE_REPORT.md) — Measured before/after web & API optimizations.
 - [RUNBOOK.md](./RUNBOOK.md) — Day-2 operations, backups, restores & incident response.
-- [GO_LIVE_CHECKLIST.md](./GO_LIVE_CHECKLIST.md) — Production launch gate.
+- [GO_LIVE_CHECKLIST.md](./docs/archive/GO_LIVE_CHECKLIST.md) — Production launch gate.
 - [CHANGELOG.md](./CHANGELOG.md) — Phase-by-phase change history.
 # plus-minus
 # Minus-Plus

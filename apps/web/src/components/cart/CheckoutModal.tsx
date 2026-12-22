@@ -39,6 +39,9 @@ interface CheckoutModalProps {
   onClose: () => void
 }
 
+type CheckoutField = 'name' | 'phone' | 'address'
+type FieldErrors = Partial<Record<CheckoutField, string>>
+
 const IDEMPOTENCY_STORAGE_KEY = 'pm_checkout_idempotency_v1'
 
 function readPersistedIdempotency(): { signature: string; key: string } | null {
@@ -144,7 +147,7 @@ function CheckoutModalContent({
   const [payment, setPayment] = useState<CheckoutPaymentMethod>('cash')
   const [website, setWebsite] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [invalidField, setInvalidField] = useState<'name' | 'phone' | 'address' | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [pendingOrder, setPendingOrder] = useState<PendingOrderPayload | null>(null)
   const [submittedOrder, setSubmittedOrder] = useState<OrderRecord | null>(null)
 
@@ -159,6 +162,14 @@ function CheckoutModalContent({
       locationAbortRef.current?.abort()
     }
   }, [])
+
+  const clearFieldError = (field: CheckoutField) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev
+      const { [field]: _removed, ...rest } = prev
+      return rest
+    })
+  }
 
   const handleDetectLocation = async () => {
     locationAbortRef.current?.abort()
@@ -177,7 +188,7 @@ function CheckoutModalContent({
         setLocation(result.location)
         if (result.location.resolvedAddress) {
           setAddress(result.location.resolvedAddress)
-          setInvalidField((prev) => (prev === 'address' ? null : prev))
+          clearFieldError('address')
         }
       } else {
         setLocationError(result.error)
@@ -201,22 +212,8 @@ function CheckoutModalContent({
     if (submitting) return
 
     const trimmedName = name.trim()
-    if (trimmedName.length < 2) {
-      setError('Մուտքագրեք Անուն Ազգանուն (առնվազն 2 նիշ)')
-      setInvalidField('name')
-      nameInputRef.current?.focus()
-      return
-    }
-
     const trimmedPhone = phone.trim()
     const digits = trimmedPhone.replace(/\D/g, '')
-    if (digits.length < 8) {
-      setError('Մուտքագրեք վավեր հեռախոսահամար (առնվազն 8 թվանշան)')
-      setInvalidField('phone')
-      phoneInputRef.current?.focus()
-      return
-    }
-
     const trimmedAddress = address.trim()
     const finalAddress =
       trimmedAddress.length >= 4
@@ -226,14 +223,27 @@ function CheckoutModalContent({
             `${deliveryDistrict || contact?.defaultDeliveryDistrict || 'Ք․ Արթիկ'} (GPS: ${location.lat.toFixed(5)}, ${location.lng.toFixed(5)})`
           : ''
 
+    const errors: FieldErrors = {}
+    if (trimmedName.length < 2) {
+      errors.name = 'Մուտքագրեք Անուն Ազգանուն (առնվազն 2 նիշ)'
+    }
+    if (digits.length < 8) {
+      errors.phone = 'Մուտքագրեք վավեր հեռախոսահամար (առնվազն 8 թվանշան)'
+    }
     if (finalAddress.length < 4 || finalAddress.endsWith(',')) {
-      setError('Մուտքագրեք առաքման հասցեն (առնվազն 4 նիշ)')
-      setInvalidField('address')
-      addressInputRef.current?.focus()
+      errors.address = 'Մուտքագրեք առաքման հասցեն (առնվազն 4 նիշ)'
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors)
+      setError(null)
+      if (errors.name) nameInputRef.current?.focus()
+      else if (errors.phone) phoneInputRef.current?.focus()
+      else addressInputRef.current?.focus()
       return
     }
 
-    setInvalidField(null)
+    setFieldErrors({})
 
     const { items: activeItems, totalItemsCount } = buildLiveOrderItems(cart, stockOverrides)
 
@@ -594,15 +604,21 @@ function CheckoutModalContent({
                 type="text"
                 autoComplete="name"
                 required
-                aria-invalid={invalidField === 'name'}
+                aria-invalid={Boolean(fieldErrors.name)}
+                aria-describedby={fieldErrors.name ? 'checkout-name-error' : undefined}
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value)
-                  if (invalidField === 'name') setInvalidField(null)
+                  clearFieldError('name')
                 }}
                 placeholder="Արամ Սարգսյան"
                 className="input-field"
               />
+              {fieldErrors.name && (
+                <p id="checkout-name-error" role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">
+                  {fieldErrors.name}
+                </p>
+              )}
             </div>
 
             <div>
@@ -616,15 +632,21 @@ function CheckoutModalContent({
                 type="tel"
                 autoComplete="tel"
                 required
-                aria-invalid={invalidField === 'phone'}
+                aria-invalid={Boolean(fieldErrors.phone)}
+                aria-describedby={fieldErrors.phone ? 'checkout-phone-error' : undefined}
                 value={phone}
                 onChange={(e) => {
                   setPhone(e.target.value)
-                  if (invalidField === 'phone') setInvalidField(null)
+                  clearFieldError('phone')
                 }}
                 placeholder="091 00 00 00"
                 className="input-field"
               />
+              {fieldErrors.phone && (
+                <p id="checkout-phone-error" role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">
+                  {fieldErrors.phone}
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -656,15 +678,21 @@ function CheckoutModalContent({
                 type="text"
                 autoComplete="street-address"
                 required
-                aria-invalid={invalidField === 'address'}
+                aria-invalid={Boolean(fieldErrors.address)}
+                aria-describedby={fieldErrors.address ? 'checkout-address-error' : undefined}
                 value={address}
                 onChange={(e) => {
                   setAddress(e.target.value)
-                  if (invalidField === 'address') setInvalidField(null)
+                  clearFieldError('address')
                 }}
                 placeholder="Օրինակ՝ Ք. Արթիկ, Աբովյան փող. 12, բն. 5"
                 className="input-field"
               />
+              {fieldErrors.address && (
+                <p id="checkout-address-error" role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">
+                  {fieldErrors.address}
+                </p>
+              )}
 
               {locationError && (
                 <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">

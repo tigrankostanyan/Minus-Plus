@@ -3,6 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowRight, CheckCircle2, Clock, Loader2, Mail, MapPin, Phone, Send } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import { sendContactMessageApi } from '~/services/orderService'
+import { buildCanonicalUrl } from '~/utils/canonical'
 import { getSafeMapEmbedUrl } from '~/utils/safeHtml'
 
 const DEFAULT_MAP_EMBED_URL =
@@ -12,11 +13,13 @@ export const Route = createFileRoute('/contact')({
   head: () => ({
     meta: [
       { title: 'Կոնտակտներ և հասցե | Plus-Minus' },
+      { property: 'og:title', content: 'Կոնտակտներ և հասցե | Plus-Minus' },
       {
         name: 'description',
         content: 'Plus-Minus սուպերմարկետի հասցեն, աշխատանքային ժամերը, կոնտակտային տվյալները և տեղադրությունը քարտեզի վրա։',
       },
     ],
+    links: [{ rel: 'canonical', href: buildCanonicalUrl('/contact') }],
   }),
   component: ContactPage,
 })

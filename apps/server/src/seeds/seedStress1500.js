@@ -20,6 +20,11 @@ dotenv.config({
   override: true,
 });
 
+if (process.env.NODE_ENV === "production") {
+  console.error("seedStress1500 is a load-test fixture and must never run in production.");
+  process.exit(1);
+}
+
 const DB = require("../models");
 const cache = require("../utils/cache");
 const {

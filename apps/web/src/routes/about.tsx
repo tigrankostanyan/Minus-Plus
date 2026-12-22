@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowRight, CheckCircle2 } from 'lucide-react'
 import { RevealOnScroll } from '~/components/common/RevealOnScroll'
 import { InfoPageHeaderBar } from '~/components/info/InfoPageHeaderBar'
-import { extractPreloaderBrandName } from '~/components/layout/SitePreloader'
+import { extractBrandName } from '~/utils/brand'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import { getAboutImageUrl } from '~/lib/media'
 import { fetchAboutSettings } from '~/services/productService'
@@ -40,9 +40,9 @@ function AboutPage() {
   const about = Route.useLoaderData()
   const { contact } = useStoreConfig()
 
-  const brandName = extractPreloaderBrandName(contact?.companyName)
-  const phone = contact?.phone?.trim() || '+374 10 500 888'
-  const telHref = `tel:${phone.replace(/[^\d+]/g, '')}`
+  const brandName = extractBrandName(contact?.companyName)
+  const phone = contact?.phone?.trim() || ''
+  const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined
   const defaultDistrict = contact?.defaultDeliveryDistrict?.trim() || 'Արթիկ'
   const freeThreshold = contact?.freeDeliveryThreshold || 10000
   const formattedThreshold = formatNumber(freeThreshold)
@@ -363,14 +363,21 @@ function AboutPage() {
                 ctaDescription
               ) : (
                 <>
-                  Հարցերի դեպքում մեր օպերատորները սիրով կօգնեն ձեզ{' '}
-                  <a
-                    href={telHref}
-                    className="font-extrabold text-[#17252D] underline decoration-[#1FD37F] decoration-2 underline-offset-4 transition-colors hover:text-[#0E9F5A]"
-                  >
-                    {phone}
-                  </a>{' '}
-                  հեռախոսահամարով։
+                  Հարցերի դեպքում մեր օպերատորները սիրով կօգնեն ձեզ
+                  {phone ? (
+                    <>
+                      {' '}
+                      <a
+                        href={telHref}
+                        className="font-extrabold text-[#17252D] underline decoration-[#1FD37F] decoration-2 underline-offset-4 transition-colors hover:text-[#0E9F5A]"
+                      >
+                        {phone}
+                      </a>{' '}
+                      հեռախոսահամարով։
+                    </>
+                  ) : (
+                    '։'
+                  )}
                 </>
               )}
             </p>

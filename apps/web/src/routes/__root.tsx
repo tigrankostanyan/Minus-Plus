@@ -13,7 +13,6 @@ import { MobileBottomNav } from '~/components/layout/MobileBottomNav'
 import { OfflineGuard, useNetworkStatus } from '~/components/layout/OfflineGuard'
 import { ScrollToTopButton } from '~/components/layout/ScrollToTopButton'
 import { ServiceHighlights } from '~/components/layout/ServiceHighlights'
-import { SitePreloader } from '~/components/layout/SitePreloader'
 import { ToastNotification } from '~/components/layout/ToastNotification'
 import { ShopProvider } from '~/context/ShopContext'
 import { StoreConfigProvider, useStoreConfig } from '~/context/StoreConfigContext'
@@ -22,6 +21,7 @@ import { useSmoothScroll } from '~/hooks/useSmoothScroll'
 import { loadRootLayoutData } from '~/services/productService'
 import { useInfoModalTab } from '~/store/infoModalStore'
 import appCss from '~/styles/app.css?url'
+import { buildCanonicalUrl } from '~/utils/canonical'
 
 const LazyInfoModal = lazy(() =>
   import('~/components/layout/InfoModal').then((m) => ({ default: m.InfoModal })),
@@ -48,19 +48,18 @@ export const Route = createRootRoute({
       { property: 'og:site_name', content: 'Plus-Minus Սուպերմարկետ' },
       { property: 'og:title', content: 'Plus-Minus | Առցանց սուպերմարկետ և թարմ մթերք' },
       { property: 'og:description', content: SITE_DESCRIPTION },
-      { property: 'og:image', content: '/logo.png' },
+      { property: 'og:image', content: buildCanonicalUrl('/og-default.jpg') },
+      { property: 'og:image:width', content: '1200' },
+      { property: 'og:image:height', content: '630' },
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: 'Plus-Minus | Առցանց սուպերմարկետ և թարմ մթերք' },
       { name: 'twitter:description', content: SITE_DESCRIPTION },
-      { name: 'twitter:image', content: '/logo.png' },
+      { name: 'twitter:image', content: buildCanonicalUrl('/og-default.jpg') },
     ],
     links: [
       { rel: 'icon', type: 'image/png', href: '/favicon.png' },
       { rel: 'apple-touch-icon', href: '/favicon.png' },
-      {
-        rel: 'stylesheet',
-        href: 'https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&display=swap',
-      },
+      { rel: 'manifest', href: '/site.webmanifest' },
       { rel: 'stylesheet', href: appCss },
     ],
   }),
@@ -77,15 +76,6 @@ function RootComponent() {
     () => ({ categories, contact, logoUrl }),
     [categories, contact, logoUrl],
   )
-
-  useEffect(() => {
-    if (!document.querySelector('link[rel="manifest"]')) {
-      const manifestLink = document.createElement('link')
-      manifestLink.rel = 'manifest'
-      manifestLink.href = '/site.webmanifest'
-      document.head.appendChild(manifestLink)
-    }
-  }, [])
 
   return (
     <RootDocument>
@@ -199,7 +189,6 @@ function AppShell() {
 
   return (
     <>
-      <SitePreloader />
       <RouteProgressBar />
       <div
         inert={!isOnline}

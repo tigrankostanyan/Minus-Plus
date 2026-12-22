@@ -482,7 +482,6 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
                 draggable={false}
                 className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.02]"
               />
-              <span className="sr-only">{item.title || 'Գլխավոր սլայդ'}</span>
             </Link>
           ))}
         </div>
@@ -565,7 +564,6 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
                   draggable={false}
                   className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover/slide:scale-[1.02]"
                 />
-                <span className="sr-only">{item.slide.title || 'Գլխավոր սլայդ'}</span>
               </Link>
             )
           })}
