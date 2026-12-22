@@ -1,0 +1,26 @@
+@font-face {
+  font-family: "Noto Sans Armenian Fallback";
+  src: local("Segoe UI"), local("Roboto"), local("Arial");
+  size-adjust: 105%;
+  ascent-override: 102%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+}
+
+@theme {
+  --font-sans: "Noto Sans Armenian Variable", "Noto Sans Armenian", "Noto Sans Armenian Fallback", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --color-brand: #1fd37f;
+  --color-brand-dark: #10b468;
+  --color-brand-deep: #0e9f5a;
+  --color-brand-mint: #e6fcf1;
+  --color-brand-tint: #f3fdf8;
+  --color-brand-border: #a8edcc;
+  --color-sale: #eb262e;
+  --color-ink: #1a2433;
+  --color-ink-soft: #45505e;
+  --color-muted: #8d9299;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f3f3f3;
+  --color-topbar: #f6f9fb;
+  --color-border: #ebebeb;
+}

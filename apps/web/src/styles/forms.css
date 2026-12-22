@@ -1,0 +1,52 @@
+@layer components {
+  .input-field {
+    width: 100%;
+    border: 1px solid #ececec;
+    border-radius: 0.5rem;
+    padding: 0.625rem 0.875rem;
+    font-size: 1rem;
+    color: #253d4e;
+    background-color: #ffffff;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  @media (min-width: 640px) {
+    .input-field {
+      font-size: 0.875rem;
+    }
+  }
+
+  .input-field[aria-invalid="true"] {
+    border-color: #f43f5e;
+    box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.12);
+  }
+
+  .input-field:focus {
+    border-color: #1fd37f;
+    box-shadow: 0 0 0 3px rgba(31, 211, 127, 0.18);
+  }
+
+  .pm-range-overlay {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .pm-range-overlay::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 20px;
+    width: 20px;
+    border-radius: 9999px;
+    background: transparent;
+  }
+
+  .pm-range-overlay::-moz-range-thumb {
+    height: 20px;
+    width: 20px;
+    border: 0;
+    background: transparent;
+  }
+}

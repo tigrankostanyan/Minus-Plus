@@ -1,0 +1,78 @@
+@layer components {
+  .container-pm {
+    width: 100%;
+    max-width: 1680px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  @media (min-width: 380px) {
+    .container-pm {
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .container-pm {
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+  }
+
+  .sidebar-widget {
+    background-color: #ffffff;
+    border: 1px solid #ebebeb;
+    border-radius: 0.5rem;
+    padding: 0.875rem;
+  }
+
+  @media (min-width: 380px) {
+    .sidebar-widget {
+      padding: 1.25rem;
+    }
+  }
+
+  .section-heading {
+    font-size: 1.125rem;
+    line-height: 1.25;
+    font-weight: 800;
+    color: #1a2433;
+    letter-spacing: -0.02em;
+  }
+
+  @media (min-width: 380px) {
+    .section-heading {
+      font-size: 1.375rem;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .section-heading {
+      font-size: 1.75rem;
+    }
+  }
+
+  .widget-title {
+    position: relative;
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #1a2433;
+    padding-bottom: 0.75rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #ebebeb;
+  }
+
+  .widget-title::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 4.5rem;
+    height: 2px;
+    background-color: #10b468;
+    border-radius: 9999px;
+  }
+}

@@ -1,0 +1,118 @@
+import type { Product, StoredCartItem } from '~/types/shop'
+import { buildProductLookupMap } from './shopProductCache'
+import { EMPTY_CART_ENTRIES, EMPTY_WISHLIST } from './shopTypes'
+
+export function reconcileSyncedCartEntries(
+  latestEntries: StoredCartItem[],
+  requestedIds: string[],
+  products: Product[],
+): { nextEntries: StoredCartItem[]; entriesChanged: boolean } {
+  const returnedByKey = buildProductLookupMap(products)
+  const requestedSet = new Set(requestedIds)
+  const mergedByKey = new Map<string, StoredCartItem>()
+  const remainingStockByProductId = new Map<string, number>()
+  let entriesChanged = false
+
+  // Prune only verified-missing IDs; preserve items added while the request was in flight.
+  for (const entry of latestEntries) {
+    const packKey = entry.selectedPack ? entry.selectedPack.trim() : ''
+    if (!requestedSet.has(entry.id)) {
+      const key = `${entry.id}::${packKey}`
+      const prev = mergedByKey.get(key)
+      if (prev) {
+        prev.quantity += entry.quantity
+      } else {
+        mergedByKey.set(key, {
+          id: entry.id,
+          quantity: entry.quantity,
+          ...(packKey ? { selectedPack: packKey } : {}),
+        })
+      }
+      continue
+    }
+
+    const match = returnedByKey.get(entry.id)
+    if (!match) {
+      entriesChanged = true
+      continue
+    }
+    if (match.id !== entry.id) {
+      entriesChanged = true
+    }
+
+    const resolvedPack = packKey && match.packOptions.includes(packKey) ? packKey : ''
+    if (resolvedPack !== packKey) {
+      entriesChanged = true
+    }
+
+    // Clamp stored quantity when live stock dropped while keeping 0-stock items visible as deactivated.
+    let clampedQty = entry.quantity
+    if (match.stock > 0) {
+      const remaining = remainingStockByProductId.has(match.id)
+        ? remainingStockByProductId.get(match.id)!
+        : match.stock
+      if (remaining > 0) {
+        clampedQty = Math.min(entry.quantity, remaining)
+        remainingStockByProductId.set(match.id, Math.max(0, remaining - clampedQty))
+        if (clampedQty !== entry.quantity) {
+          entriesChanged = true
+        }
+      }
+    }
+
+    const key = `${match.id}::${resolvedPack}`
+    const existing = mergedByKey.get(key)
+    if (existing) {
+      entriesChanged = true
+      existing.quantity += clampedQty
+    } else {
+      mergedByKey.set(key, {
+        id: match.id,
+        quantity: clampedQty,
+        ...(resolvedPack ? { selectedPack: resolvedPack } : {}),
+      })
+    }
+  }
+
+  const nextEntries: StoredCartItem[] =
+    mergedByKey.size === 0 ? EMPTY_CART_ENTRIES : Array.from(mergedByKey.values())
+
+  return { nextEntries, entriesChanged }
+}
+
+export function reconcileSyncedWishlist(
+  latestWishlist: string[],
+  requestedIds: string[],
+  products: Product[],
+): { finalWishlist: string[]; wishlistChanged: boolean } {
+  const returnedByKey = buildProductLookupMap(products)
+  const requestedSet = new Set(requestedIds)
+  const seen = new Set<string>()
+  const nextWishlist: string[] = []
+  let wishlistChanged = false
+
+  for (const id of latestWishlist) {
+    if (!requestedSet.has(id)) {
+      if (!seen.has(id)) {
+        seen.add(id)
+        nextWishlist.push(id)
+      }
+      continue
+    }
+    const match = returnedByKey.get(id)
+    if (!match) {
+      wishlistChanged = true
+      continue
+    }
+    if (match.id !== id || seen.has(match.id)) {
+      wishlistChanged = true
+    }
+    if (!seen.has(match.id)) {
+      seen.add(match.id)
+      nextWishlist.push(match.id)
+    }
+  }
+
+  const finalWishlist = nextWishlist.length > 0 ? nextWishlist : EMPTY_WISHLIST
+  return { finalWishlist, wishlistChanged }
+}
