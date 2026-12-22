@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { CategoryIcon } from '~/components/common/CategoryIcon'
 import { DealsOfTheDaySection } from '~/components/home/DealsOfTheDaySection'
 import { FourColumnListsSection } from '~/components/home/FourColumnListsSection'
 import { HeroBanner } from '~/components/home/HeroBanner'
@@ -18,10 +17,7 @@ export const Route = createFileRoute('/')({
   staleTime: 30_000,
   loader: () => loadHomeData(),
   head: ({ loaderData }) => {
-    const rawHeroImage = loaderData?.heroSlides?.[0]?.image
-    const heroImage = rawHeroImage
-      ? rawHeroImage.replace('/images/hero_slides/large/', '/images/hero_slides/small/')
-      : undefined
+    const heroImage = loaderData?.heroSlides?.[0]?.image || undefined
     return {
       links: [
         { rel: 'canonical', href: buildCanonicalUrl('/') },
@@ -100,15 +96,17 @@ function HomePage() {
               {sidePromos.map((banner, idx) => {
                 const designedSrc =
                   idx === 0
-                    ? '/hero-banners/promo-1.png'
+                    ? '/hero-banners/promo-1.jpg'
                     : idx === 1
-                      ? '/hero-banners/promo-2.png'
+                      ? '/hero-banners/promo-2.jpg'
                       : optimizeImageUrl(banner.image, IMAGE_WIDTHS.banner)
+                const targetCategory =
+                  idx === 0 ? 'meat' : idx === 1 ? 'sweets' : banner.category
                 return (
                   <Link
                     key={banner.id}
                     to="/shop"
-                    search={{ category: banner.category }}
+                    search={{ category: targetCategory }}
                     className="group relative block flex-1 overflow-hidden rounded-[10px]"
                   >
                     <img
@@ -128,47 +126,9 @@ function HomePage() {
           )}
         </div>
 
-        {categories.length > 0 && (
-          <section aria-label="Բաժիններ" className="mt-5 lg:hidden">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[16px] font-medium tracking-tight text-[#1A2433]">
-                Բաժիններ
-              </h2>
-              <Link
-                to="/shop"
-                className="text-xs font-semibold text-[#0E9F5A] transition-colors hover:underline"
-              >
-                Տեսնել բոլորը
-              </Link>
-            </div>
-            <div className="relative mt-3">
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 pr-6">
-                {categories.map((cat) => (
-                  <Link
-                    key={cat.slug}
-                    to="/shop"
-                    search={{ category: cat.slug }}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#EBEBEB] bg-white px-3.5 py-2 text-xs font-medium text-[#1A2433] transition-colors hover:border-[#10B468] hover:text-[#0E9F5A] active:scale-95"
-                  >
-                    <CategoryIcon
-                      iconName={cat.iconName}
-                      color={cat.accentColor}
-                      className="h-3.5 w-3.5 shrink-0"
-                    />
-                    <span className="whitespace-nowrap">{cat.shortName}</span>
-                  </Link>
-                ))}
-              </div>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-white to-transparent"
-              />
-            </div>
-          </section>
-        )}
       </div>
 
-      <div className="hidden bg-[#F3F3F3] py-8 lg:block lg:py-10">
+      <div className="bg-[#F3F3F3] py-6 sm:py-8 lg:py-10">
         <div className="container-pm">
           <ShopByCategoriesSection categories={categories} products={products} />
         </div>

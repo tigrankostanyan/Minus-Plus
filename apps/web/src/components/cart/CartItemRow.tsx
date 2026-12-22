@@ -97,13 +97,13 @@ export const CartItemRow = memo(function CartItemRow({
                 aria-label={liked ? 'Հեռացնել նախընտրածներից' : 'Ավելացնել նախընտրածներում'}
                 aria-pressed={liked}
                 title={liked ? 'Հեռացնել նախընտրածներից' : 'Ավելացնել նախընտրածներում'}
-                className={`flex h-7 w-7 items-center justify-center rounded-full border transition-colors ${
+                className={`flex h-7 w-7 items-center justify-center rounded-[8px] transition-all hover:scale-110 active:scale-95 ${
                   liked
-                    ? 'border-rose-200 bg-rose-50 text-rose-500'
-                    : 'border-[#ECECEC] bg-white text-gray-400 hover:border-rose-200 hover:bg-rose-50/70 hover:text-rose-500'
+                    ? 'text-rose-500'
+                    : 'text-gray-400 hover:bg-rose-50/70 hover:text-rose-500'
                 }`}
               >
-                <Heart className={`h-3.5 w-3.5 ${liked ? 'fill-rose-500' : ''}`} />
+                <Heart className={`h-[18px] w-[18px] ${liked ? 'fill-rose-500' : ''}`} />
               </button>
 
               <button

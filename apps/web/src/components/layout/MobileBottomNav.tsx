@@ -218,9 +218,9 @@ export function MobileBottomNav() {
   }
 
   const iconBubbleClass = (isActive: boolean) =>
-    `relative inline-flex h-[38px] w-[38px] items-center justify-center rounded-full transition-all duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+    `relative inline-flex h-[38px] w-[38px] items-center justify-center rounded-[10px] transition-all duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
       isActive
-        ? '-translate-y-[24px] bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] text-white shadow-[0_6px_16px_-2px_rgba(27,122,78,0.45)]'
+        ? '-translate-y-[21px] bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] text-white shadow-[0_6px_16px_-2px_rgba(27,122,78,0.45)]'
         : 'translate-y-0 bg-transparent text-[#253D4E]/75 hover:text-[#0E9F5A]'
     }`
 

@@ -17,7 +17,7 @@ export function HeaderLocationButton({ variant }: { variant: 'mobile' | 'desktop
         to="/contact"
         title={`Մեր խանութի հասցեն՝ ${storeAddress}`}
         aria-label={`Մեր խանութի հասցեն՝ ${storeAddress}`}
-        className="inline-flex items-center gap-1 rounded-full border border-white/30 bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/25"
+        className="inline-flex h-[34px] items-center gap-1.5 rounded-[10px] bg-white/14 px-3 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/22 active:scale-95"
       >
         <MapPin className="h-3.5 w-3.5 shrink-0 text-white" />
         <span>Հասցե</span>

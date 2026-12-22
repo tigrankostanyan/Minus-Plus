@@ -34,7 +34,7 @@ export function CustomSelect({
   const triggerClass =
     variant === 'embedded'
       ? 'flex items-center gap-2 border-r border-[#ECECEC] pr-3 py-1 text-xs font-semibold text-[#253D4E] hover:text-[#0E9F5A] transition-[color,background-color,border-color,scale] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]'
-      : 'flex h-9 w-full items-center justify-between gap-1 rounded-[8px] border border-[#ECECEC] bg-white px-2 py-2 text-[11px] font-semibold text-[#253D4E] shadow-xs transition-[color,background-color,border-color,box-shadow,scale] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#BCE3C9] min-[360px]:gap-1.5 min-[360px]:px-2.5 min-[360px]:text-xs sm:w-auto sm:gap-2.5 sm:px-3.5'
+      : 'flex h-8.5 w-full items-center justify-between gap-1 rounded-[8px] border border-[#ECECEC] bg-white px-2 py-1.5 text-[11px] font-semibold text-[#253D4E] shadow-xs transition-[color,background-color,border-color,box-shadow,scale] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#BCE3C9] min-[360px]:gap-1.5 min-[360px]:px-2.5 sm:h-9 sm:w-auto sm:gap-2.5 sm:px-3.5 sm:text-xs'
 
   const dropdownPositionClass =
     variant === 'embedded'

@@ -36,7 +36,7 @@ export const ScrollToTopButton = memo(function ScrollToTopButton() {
       aria-label="Վերադառնալ վերև"
       aria-hidden={!visible}
       tabIndex={visible ? 0 : -1}
-      className={`pm-btn-gradient fixed bottom-[calc(82px+env(safe-area-inset-bottom))] left-3 z-40 flex h-11 w-11 items-center justify-center rounded-full text-white shadow-[0_8px_20px_-4px_rgba(16,180,104,0.45)] active:scale-95 min-[576px]:left-4 ${
+      className={`pm-btn-gradient fixed bottom-[calc(82px+env(safe-area-inset-bottom))] left-3 z-40 flex h-11 w-11 items-center justify-center rounded-[10px] text-white shadow-[0_8px_20px_-4px_rgba(16,180,104,0.45)] active:scale-95 min-[576px]:left-4 ${
         nearBottom ? 'min-[576px]:bottom-[76px]' : 'min-[576px]:bottom-5'
       } ${
         visible

@@ -55,8 +55,8 @@ export function QuantityStepper({
     <div
       className={`inline-flex ${s.wrap} shrink-0 items-center ${
         isPill
-          ? 'rounded-full border border-[#E5E9E7] bg-white text-[#1E2F3B] shadow-[0_1px_2px_rgba(30,47,59,0.03)]'
-          : 'rounded-xl border border-[#BCE3C9] bg-[#F3FBF7] text-[#253D4E]'
+          ? 'rounded-[8px] border border-[#E5E9E7] bg-white text-[#1E2F3B] shadow-[0_1px_2px_rgba(30,47,59,0.03)]'
+          : 'rounded-[8px] border border-[#BCE3C9] bg-[#F3FBF7] text-[#253D4E]'
       }`}
     >
       <button
@@ -66,8 +66,8 @@ export function QuantityStepper({
         aria-label="Պակասեցնել քանակը"
         className={`flex h-full items-center ${s.btn} transition-colors disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:bg-transparent ${
           isPill
-            ? 'rounded-full text-[#1E2F3B] hover:bg-[#F3FBF7] hover:text-[#0E9F5A]'
-            : 'rounded-l-xl text-[#0E9F5A] hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white'
+            ? 'rounded-[7px] text-[#1E2F3B] hover:bg-[#F3FBF7] hover:text-[#0E9F5A]'
+            : 'rounded-l-[7px] text-[#0E9F5A] hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white'
         }`}
       >
         <Minus className={s.icon} />
@@ -82,8 +82,8 @@ export function QuantityStepper({
         aria-label="Ավելացնել քանակը"
         className={`flex h-full items-center ${s.btn} transition-colors disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:bg-transparent ${
           isPill
-            ? 'rounded-full text-[#1E2F3B] hover:bg-[#F3FBF7] hover:text-[#0E9F5A]'
-            : 'rounded-r-xl text-[#0E9F5A] hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white'
+            ? 'rounded-[7px] text-[#1E2F3B] hover:bg-[#F3FBF7] hover:text-[#0E9F5A]'
+            : 'rounded-r-[7px] text-[#0E9F5A] hover:bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468] hover:text-white'
         }`}
       >
         <Plus className={s.icon} />

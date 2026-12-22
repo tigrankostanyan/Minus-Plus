@@ -26,12 +26,7 @@ interface ExtendedHeroSlide {
   isClone: boolean
 }
 
-const DESIGNED_SLIDE_IMAGES = [
-  '/hero-banners/slide-1.png',
-  '/hero-banners/slide-2.png',
-] as const
-
-const AUTOPLAY_INTERVAL_MS = 4500
+const AUTOPLAY_INTERVAL_MS = 6500
 
 export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) {
   const count = slides.length
@@ -471,12 +466,12 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
             <Link
               key={item.id}
               to="/shop"
-              className={`group relative block h-[168px] shrink-0 snap-start snap-always overflow-hidden rounded-[10px] min-[380px]:h-[195px] sm:h-[220px] ${
+              className={`group relative block aspect-[2/1] min-h-[125px] shrink-0 snap-start snap-always overflow-hidden rounded-[10px] ${
                 slides.length > 1 ? 'w-[88%]' : 'w-full'
               }`}
             >
               <img
-                src={DESIGNED_SLIDE_IMAGES[idx] ?? optimizeImageUrl(item.image, IMAGE_WIDTHS.banner)}
+                src={optimizeImageUrl(item.image, IMAGE_WIDTHS.banner)}
                 alt={item.title}
                 width={600}
                 height={360}
@@ -535,7 +530,7 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
             transform: trackTransform,
             transition:
               isAnimating && !isDragging
-                ? 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1)'
+                ? 'transform 850ms cubic-bezier(0.32, 0.72, 0, 1)'
                 : 'none',
           }}
           className={`flex w-full ${isDragging || isAnimating ? 'will-change-transform' : ''}`}
@@ -558,10 +553,7 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
                 className="group/slide relative block h-[340px] w-full shrink-0 overflow-hidden lg:h-[390px]"
               >
                 <img
-                  src={
-                    DESIGNED_SLIDE_IMAGES[item.realIndex] ??
-                    optimizeImageUrl(item.slide.image, IMAGE_WIDTHS.banner)
-                  }
+                  src={optimizeImageUrl(item.slide.image, IMAGE_WIDTHS.banner)}
                   alt={item.slide.title}
                   width={1200}
                   height={480}

@@ -20,7 +20,10 @@ export function MainHeader({ categories }: { categories: Category[] }) {
           <div className="flex items-center gap-2">
             <BrandLogo onGradient />
           </div>
-          <HeaderLocationButton variant="mobile" />
+          <div className="flex items-center gap-1.5 min-[360px]:gap-2">
+            <HeaderLocationButton variant="mobile" />
+            <CategoryMegaMenu categories={categories} compact />
+          </div>
         </div>
       </section>
 

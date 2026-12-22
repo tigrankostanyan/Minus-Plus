@@ -177,7 +177,7 @@ function CartPageContent() {
           <button
             type="button"
             onClick={clearCart}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#ECECEC] bg-white px-3.5 py-2 text-xs font-semibold text-[#47525A] transition-colors hover:border-rose-200 hover:bg-rose-50/50 hover:text-rose-500"
+            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#ECECEC] bg-white px-3.5 py-2 text-xs font-semibold text-[#47525A] transition-colors hover:border-rose-200 hover:bg-rose-50/50 hover:text-rose-500"
           >
             <Trash2 className="h-4 w-4" />
             <span>Դատարկել զամբյուղը</span>

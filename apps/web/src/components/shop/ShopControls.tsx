@@ -77,64 +77,77 @@ export function ShopControls({
   const dealsActive = activeTab === 'deals'
 
   return (
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-2.5">
-      <div className="flex flex-wrap items-center gap-2">
-        {onToggleDeals && (
-          <button
-            type="button"
-            aria-pressed={dealsActive}
-            onClick={onToggleDeals}
-            className={`inline-flex h-9 items-center gap-2 rounded-[8px] border px-3.5 text-xs font-bold transition-all ${
-              dealsActive
-                ? 'pm-btn-gradient border-transparent text-white'
-                : 'border-[#E5E7EB] bg-white text-[#1A2433] hover:border-[#D1D5DB]'
-            }`}
-          >
-            <span>Զեղչեր</span>
-            <span
-              className={`h-2 w-2 rounded-full ${
-                dealsActive ? 'bg-white' : 'bg-[#E53935]'
+    <div className="mb-5 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:gap-2">
+          {onToggleDeals && (
+            <button
+              type="button"
+              aria-pressed={dealsActive}
+              onClick={onToggleDeals}
+              className={`inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-[8px] border px-2.5 text-[11px] font-bold transition-all min-[380px]:px-3 sm:h-9 sm:gap-2 sm:px-3.5 sm:text-xs ${
+                dealsActive
+                  ? 'pm-btn-gradient border-transparent text-white'
+                  : 'border-[#E5E7EB] bg-white text-[#1A2433] hover:border-[#D1D5DB]'
               }`}
-            />
-          </button>
-        )}
+            >
+              <span>Զեղչեր</span>
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  dealsActive ? 'bg-white' : 'bg-[#E53935]'
+                }`}
+              />
+            </button>
+          )}
 
-        <div className="flex items-center gap-1.5">
-          <CustomSelect
-            value={sort}
-            options={SORT_OPTIONS}
-            onChange={(val) => onSortChange(val as SortOption)}
-            ariaLabel={`Տեսակավորել՝ ${SORT_OPTIONS.find((o) => o.value === sort)?.label ?? ''}`}
-            variant="pill"
-            align="left"
-          />
+          <div className="min-w-0">
+            <CustomSelect
+              value={sort}
+              options={SORT_OPTIONS}
+              onChange={(val) => onSortChange(val as SortOption)}
+              ariaLabel={`Տեսակավորել՝ ${SORT_OPTIONS.find((o) => o.value === sort)?.label ?? ''}`}
+              variant="pill"
+              align="left"
+            />
+          </div>
+
+          {onToggleFilters && (
+            <button
+              type="button"
+              onClick={onToggleFilters}
+              aria-expanded={filtersOpen}
+              className={`inline-flex h-8.5 shrink-0 items-center gap-1 rounded-[8px] border px-2.5 text-[11px] font-semibold transition-all min-[380px]:gap-1.5 min-[380px]:px-3 sm:h-9 sm:px-3.5 sm:text-xs ${
+                filtersOpen || activeFilterCount > 0
+                  ? 'border-[#10B468] bg-[#ECF9F2] text-[#10B468]'
+                  : 'border-[#E5E7EB] bg-white text-[#1A2433] hover:border-[#D1D5DB]'
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden min-[420px]:inline">Բոլոր ֆիլտրերը</span>
+              <span className="min-[420px]:hidden">Ֆիլտրեր</span>
+              {activeFilterCount > 0 && (
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-gradient-to-br from-[#1FD37F] to-[#10B468] px-1 text-[10px] font-bold text-white">
+                  {activeFilterCount}
+                </span>
+              )}
+              <ChevronDown
+                className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+                  filtersOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+          )}
         </div>
 
-        {onToggleFilters && (
-          <button
-            type="button"
-            onClick={onToggleFilters}
-            aria-expanded={filtersOpen}
-            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[8px] border px-3.5 text-xs font-semibold transition-all ${
-              filtersOpen || activeFilterCount > 0
-                ? 'border-[#10B468] bg-[#ECF9F2] text-[#10B468]'
-                : 'border-[#E5E7EB] bg-white text-[#1A2433] hover:border-[#D1D5DB]'
-            }`}
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-            <span>Բոլոր ֆիլտրերը</span>
-            {activeFilterCount > 0 && (
-              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-gradient-to-br from-[#1FD37F] to-[#10B468] px-1 text-[10px] font-bold text-white">
-                {activeFilterCount}
-              </span>
-            )}
-            <ChevronDown
-              className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
-                filtersOpen ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
-        )}
+        <span className="hidden shrink-0 text-xs text-[#6B7280] sm:inline sm:text-sm">
+          <strong className="font-bold text-[#1E2F3B] tabular-nums">{totalCount}</strong> ապրանք
+        </span>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-start">
+        <span className="text-xs text-[#6B7280] sm:hidden">
+          <strong className="font-bold text-[#1E2F3B] tabular-nums">{totalCount}</strong> ապրանք
+        </span>
 
         {activeTab && activeTab !== 'all' && activeTab !== 'deals' && (
           <FilterChip
@@ -179,10 +192,6 @@ export function ShopControls({
           </button>
         )}
       </div>
-
-      <span className="text-xs text-[#6B7280] sm:text-sm">
-        <strong className="font-bold text-[#1E2F3B] tabular-nums">{totalCount}</strong> ապրանք
-      </span>
     </div>
   )
 }

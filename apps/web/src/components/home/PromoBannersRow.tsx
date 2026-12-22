@@ -11,13 +11,17 @@ interface PromoBannersRowProps {
 export const PromoBannersRow = memo(function PromoBannersRow({ banners }: PromoBannersRowProps) {
   if (banners.length === 0) return null
   return (
-    <section className="cv-auto-sm mt-8 grid grid-cols-1 gap-4 sm:mt-10 sm:gap-5 md:grid-cols-3">
+    <section aria-label="Հատուկ առաջարկներ" className="cv-auto-sm mt-8 sm:mt-10">
+      <div className="mb-4 flex items-center justify-between gap-3 sm:mb-5">
+        <h2 className="section-heading">Հատուկ առաջարկներ</h2>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-3">
       {banners.map((banner) => (
         <Link
           key={banner.id}
           to="/shop"
           search={{ category: banner.category }}
-          className="group relative flex min-h-[168px] flex-col justify-between overflow-hidden rounded-[10px] border border-black/[0.06] bg-[#14201A] p-4 shadow-[0_8px_24px_-14px_rgba(16,24,20,0.4)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-[#1FD37F]/60 hover:shadow-[0_14px_30px_-14px_rgba(16,180,104,0.35)] min-[360px]:min-h-[175px] min-[360px]:p-5 sm:min-h-[196px] sm:p-6"
+          className="group relative isolate flex min-h-[168px] flex-col justify-between overflow-hidden rounded-[10px] bg-[#14201A] p-4 shadow-[0_8px_24px_-14px_rgba(16,24,20,0.4)] [transform:translateZ(0)] transition-shadow duration-300 hover:shadow-[0_14px_30px_-14px_rgba(16,180,104,0.35)] min-[360px]:min-h-[175px] min-[360px]:p-5 sm:min-h-[196px] sm:p-6"
         >
           <img
             src={optimizeImageUrl(banner.image, IMAGE_WIDTHS.banner)}
@@ -44,6 +48,7 @@ export const PromoBannersRow = memo(function PromoBannersRow({ banners }: PromoB
           </div>
         </Link>
       ))}
+      </div>
     </section>
   )
 })

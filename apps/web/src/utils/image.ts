@@ -1,7 +1,7 @@
 export const IMAGE_WIDTHS = {
   thumb: 160,
   card: 480,
-  banner: 600,
+  banner: 1400,
   gallery: 900,
   zoom: 1400,
 } as const

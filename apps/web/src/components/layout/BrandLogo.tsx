@@ -26,7 +26,7 @@ export function BrandLogo({ compact = false, onGradient = false }: BrandLogoProp
         className="group inline-flex shrink-0 items-center py-0.5 focus-visible:rounded-lg"
       >
         {showCustomOnGradient ? (
-          <span className="inline-flex items-center rounded-xl bg-white/95 px-2.5 py-1 shadow-xs transition-transform duration-200 group-hover:scale-[1.03]">
+          <span className="inline-flex items-center rounded-[10px] bg-white/95 px-2.5 py-1 shadow-xs transition-transform duration-200 group-hover:scale-[1.03]">
             <img
               src={customSrc!}
               alt={contact?.companyName || 'Plus-Minus Սուպերմարկետ'}
