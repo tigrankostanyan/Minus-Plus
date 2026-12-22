@@ -8,19 +8,53 @@ import {
 } from 'react'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { ImagePlus, Loader2, Plus, Trash2, X } from 'lucide-react'
-import logoImg from '~/assets/logo.webp'
 import { AdminPageReveal } from '~/components/admin/AdminPageReveal'
 import { useToastActions } from '~/context/ToastContext'
 import { validateImageFile } from '~/utils/imageFile'
-import { getSiteLogoUrl } from '~/lib/media'
+import { getSiteImages, getSiteLogoUrl, type SiteImageSlot } from '~/lib/media'
 import {
+  deleteSiteImage,
   deleteSiteLogo,
   getContact,
   getSiteSettings,
   updateContact,
+  updateSiteImage,
   updateSiteLogo,
 } from '~/services/adminApi'
+import type { SiteImagesMap } from '~/types/shop'
 import { setLiveSiteLogoUrl } from '~/store/siteLogoStore'
+
+const MANAGED_SITE_IMAGES: Array<{
+  slot: SiteImageSlot
+  key: keyof SiteImagesMap
+  label: string
+  hint: string
+}> = [
+  {
+    slot: 'delivery_van_img',
+    key: 'deliveryVan',
+    label: 'Առաքման էջի գլխավոր նկար',
+    hint: 'Ցուցադրվում է «Առաքում» էջի վերին հատվածում։',
+  },
+  {
+    slot: 'delivery_promo_img',
+    key: 'deliveryPromo',
+    label: 'Առաքման էջի պրոմո նկար',
+    hint: 'Ցուցադրվում է «Առաքում» էջի պրոմո բաժնում։',
+  },
+  {
+    slot: 'shop_banner_img',
+    key: 'shopBanner',
+    label: 'Խանութի բաններ՝ համակարգչային',
+    hint: 'Ցուցադրվում է խանութի էջում մեծ էկրաններին։',
+  },
+  {
+    slot: 'shop_banner_mobile_img',
+    key: 'shopBannerMobile',
+    label: 'Խանութի բաններ՝ բջջային',
+    hint: 'Ցուցադրվում է խանութի էջում բջջային էկրաններին։',
+  },
+]
 
 export const Route = createFileRoute('/admin/contact')({
   component: AdminContactPage,
@@ -33,8 +67,11 @@ function AdminContactPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
-  // Site logo state
+  // Site logo & images state
   const [siteLogoUrl, setSiteLogoUrl] = useState<string | null>(null)
+  const [siteImages, setSiteImages] = useState<SiteImagesMap | null>(null)
+  const [customImageSlots, setCustomImageSlots] = useState<Set<SiteImageSlot>>(() => new Set())
+  const [uploadingSlot, setUploadingSlot] = useState<SiteImageSlot | null>(null)
   const [hasCustomLogoFile, setHasCustomLogoFile] = useState(false)
   const [uploadingLogo, setUploadingLogo] = useState(false)
   const [logoFailed, setLogoFailed] = useState(false)
@@ -81,9 +118,13 @@ function AdminContactPage() {
       }
       const resolvedLogo = getSiteLogoUrl(siteSettings)
       setSiteLogoUrl(resolvedLogo)
-      setHasCustomLogoFile(
-        Boolean(siteSettings?.files?.some((f) => f.name_used === 'logo_img')),
-      )
+      setSiteImages(getSiteImages(siteSettings))
+      const uploadedSlots = new Set<SiteImageSlot>()
+      for (const f of siteSettings?.files ?? []) {
+        if (f?.name_used) uploadedSlots.add(f.name_used as SiteImageSlot)
+      }
+      setCustomImageSlots(uploadedSlots)
+      setHasCustomLogoFile(uploadedSlots.has('logo_img'))
       setLogoFailed(false)
       setLiveSiteLogoUrl(resolvedLogo)
     } catch (err) {
@@ -146,9 +187,13 @@ function AdminContactPage() {
       const updated = await updateSiteLogo(file)
       const nextUrl = getSiteLogoUrl(updated)
       setSiteLogoUrl(nextUrl)
-      setHasCustomLogoFile(
-        Boolean(updated?.files?.some((f) => f.name_used === 'logo_img')),
-      )
+      setSiteImages(getSiteImages(updated))
+      const uploadedSlots = new Set<SiteImageSlot>()
+      for (const f of updated?.files ?? []) {
+        if (f?.name_used) uploadedSlots.add(f.name_used as SiteImageSlot)
+      }
+      setCustomImageSlots(uploadedSlots)
+      setHasCustomLogoFile(uploadedSlots.has('logo_img'))
       setLogoFailed(false)
       setLiveSiteLogoUrl(nextUrl)
       void router.invalidate()
@@ -165,16 +210,75 @@ function AdminContactPage() {
     setUploadingLogo(true)
     try {
       await deleteSiteLogo()
-      setSiteLogoUrl(null)
-      setHasCustomLogoFile(false)
+      const refreshed = await getSiteSettings()
+      const nextUrl = getSiteLogoUrl(refreshed)
+      setSiteLogoUrl(nextUrl)
+      setSiteImages(getSiteImages(refreshed))
+      const uploadedSlots = new Set<SiteImageSlot>()
+      for (const f of refreshed?.files ?? []) {
+        if (f?.name_used) uploadedSlots.add(f.name_used as SiteImageSlot)
+      }
+      setCustomImageSlots(uploadedSlots)
+      setHasCustomLogoFile(uploadedSlots.has('logo_img'))
       setLogoFailed(false)
-      setLiveSiteLogoUrl(null)
+      setLiveSiteLogoUrl(nextUrl)
       void router.invalidate()
-      showToast('Լոգոն հեռացվեց․ ցուցադրվում է լռելյայն լոգոն')
+      showToast('Լոգոն վերականգնվեց սերվերի լռելյայն տարբերակին')
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Լոգոն հեռացնելու սխալ', 'Սխալ')
     } finally {
       setUploadingLogo(false)
+    }
+  }
+
+  const handleSiteImageFileChange = async (
+    slot: SiteImageSlot,
+    e: ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || uploadingSlot) return
+    const fileProblem = validateImageFile(file)
+    if (fileProblem) {
+      showToast(fileProblem, 'Սխալ')
+      return
+    }
+    setUploadingSlot(slot)
+    try {
+      const updated = await updateSiteImage(slot, file)
+      setSiteImages(getSiteImages(updated))
+      const uploadedSlots = new Set<SiteImageSlot>()
+      for (const f of updated?.files ?? []) {
+        if (f?.name_used) uploadedSlots.add(f.name_used as SiteImageSlot)
+      }
+      setCustomImageSlots(uploadedSlots)
+      void router.invalidate()
+      showToast('Նկարը հաջողությամբ թարմացվեց')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Նկարը թարմացնելու սխալ', 'Սխալ')
+    } finally {
+      setUploadingSlot(null)
+    }
+  }
+
+  const handleDeleteSiteImage = async (slot: SiteImageSlot) => {
+    if (uploadingSlot) return
+    setUploadingSlot(slot)
+    try {
+      await deleteSiteImage(slot)
+      const refreshed = await getSiteSettings()
+      setSiteImages(getSiteImages(refreshed))
+      const uploadedSlots = new Set<SiteImageSlot>()
+      for (const f of refreshed?.files ?? []) {
+        if (f?.name_used) uploadedSlots.add(f.name_used as SiteImageSlot)
+      }
+      setCustomImageSlots(uploadedSlots)
+      void router.invalidate()
+      showToast('Նկարը վերականգնվեց սերվերի լռելյայն տարբերակին')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Նկարը հեռացնելու սխալ', 'Սխալ')
+    } finally {
+      setUploadingSlot(null)
     }
   }
 
@@ -184,12 +288,18 @@ function AdminContactPage() {
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E5E7EB] bg-[#FAFAFB] p-5">
           <div className="flex items-center gap-4">
             <div className="flex h-16 w-32 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white p-2">
-              <img
-                src={logoFailed ? logoImg : siteLogoUrl || logoImg}
-                alt="Կայքի լոգո"
-                onError={() => setLogoFailed(true)}
-                className="max-h-full w-auto object-contain select-none"
-              />
+              {!logoFailed && siteLogoUrl ? (
+                <img
+                  src={siteLogoUrl}
+                  alt="Կայքի լոգո"
+                  onError={() => setLogoFailed(true)}
+                  className="max-h-full w-auto object-contain select-none"
+                />
+              ) : (
+                <span className="select-none text-sm font-extrabold tracking-[-0.03em] text-[#0E9F5A]">
+                  Plus-Minus
+                </span>
+              )}
             </div>
             <div>
               <h3 className="text-sm font-bold text-[#1A2433]">Կայքի լոգո</h3>
@@ -233,6 +343,79 @@ function AdminContactPage() {
                 <span>Հեռացնել</span>
               </button>
             )}
+          </div>
+        </div>
+
+        <div className="space-y-4 rounded-xl border border-[#E5E7EB] bg-[#FAFAFB] p-5">
+          <div>
+            <h3 className="text-sm font-bold text-[#1A2433]">Կայքի նկարներ (բեքենդից)</h3>
+            <p className="mt-0.5 text-xs text-[#6B7280]">
+              Բոլոր նկարները պահվում և սպասարկվում են սերվերից։ Կարող եք փոխարինել կամ վերականգնել
+              յուրաքանչյուրը (PNG, WebP, JPG, GIF)։
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {MANAGED_SITE_IMAGES.map((item) => {
+              const imgUrl = siteImages?.[item.key] || null
+              const isBusy = uploadingSlot === item.slot
+              const hasCustom = customImageSlots.has(item.slot)
+              return (
+                <div
+                  key={item.slot}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-white p-3.5"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <div className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#F8FAF9] p-1">
+                      {imgUrl ? (
+                        <img
+                          src={imgUrl}
+                          alt={item.label}
+                          className="max-h-full max-w-full object-contain select-none"
+                        />
+                      ) : (
+                        <span className="text-[10px] text-[#9CA3AF]">—</span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-[#1A2433]">{item.label}</p>
+                      <p className="mt-0.5 text-[11px] text-[#6B7280]">{item.hint}</p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <label
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#A8EDCC] bg-[#F3FDF8] px-3 py-1.5 text-[11px] font-bold text-[#0E9F5A] transition-colors hover:bg-[#E6FCF1] ${
+                        isBusy ? 'pointer-events-none opacity-60' : ''
+                      }`}
+                    >
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        disabled={Boolean(uploadingSlot)}
+                        onChange={(e) => void handleSiteImageFileChange(item.slot, e)}
+                        className="hidden"
+                      />
+                      {isBusy ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <ImagePlus className="h-3 w-3" />
+                      )}
+                      <span>{isBusy ? 'Վերբեռնում...' : 'Փոխել'}</span>
+                    </label>
+                    {hasCustom && (
+                      <button
+                        type="button"
+                        disabled={Boolean(uploadingSlot)}
+                        onClick={() => void handleDeleteSiteImage(item.slot)}
+                        aria-label={`Վերականգնել ${item.label}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-60"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
           </div>
         </div>
 

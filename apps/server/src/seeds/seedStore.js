@@ -737,12 +737,7 @@ async function ensureDefaultSiteLogo(SiteSetting) {
 
   const logoDir = path.resolve(__dirname, "../../public/images/logo");
   const targetPath = path.join(logoDir, "plus-minus-logo.webp");
-  if (!fs.existsSync(targetPath)) {
-    const fallbackAsset = path.resolve(__dirname, "../../../web/src/assets/logo.webp");
-    if (!fs.existsSync(fallbackAsset)) return;
-    fs.mkdirSync(logoDir, { recursive: true });
-    fs.copyFileSync(fallbackAsset, targetPath);
-  }
+  if (!fs.existsSync(targetPath)) return;
 
   const stat = fs.statSync(targetPath);
   await setting.createFile({

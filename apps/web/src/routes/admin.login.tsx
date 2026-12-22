@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   Smartphone,
 } from 'lucide-react'
-import logoImg from '~/assets/logo.webp'
 import { useAdminAuth } from '~/context/AdminAuthContext'
 import { useToastActions } from '~/context/ToastContext'
 import { getSiteLogoUrl } from '~/lib/media'
@@ -78,8 +77,8 @@ function AdminLoginPage() {
     }
   }, [])
 
-  const resolvedLogoSrc = liveLogoUrl || logoImg
-  const loginLogoSrc = failedLogoSrc === resolvedLogoSrc ? logoImg : resolvedLogoSrc
+  const resolvedLogoSrc = liveLogoUrl || null
+  const showLoginLogo = Boolean(resolvedLogoSrc && failedLogoSrc !== resolvedLogoSrc)
 
   useEffect(() => {
     mountedRef.current = true
@@ -261,14 +260,20 @@ function AdminLoginPage() {
           {step === 'credentials' ? (
             <>
               <div className="flex flex-col items-center text-center">
-                <img
-                  src={loginLogoSrc}
-                  alt="Plus-Minus"
-                  onError={() => {
-                    if (loginLogoSrc !== logoImg) setFailedLogoSrc(resolvedLogoSrc)
-                  }}
-                  className="h-12 w-auto object-contain select-none"
-                />
+                {showLoginLogo ? (
+                  <img
+                    src={resolvedLogoSrc!}
+                    alt="Plus-Minus"
+                    onError={() => {
+                      if (resolvedLogoSrc) setFailedLogoSrc(resolvedLogoSrc)
+                    }}
+                    className="h-12 w-auto object-contain select-none"
+                  />
+                ) : (
+                  <span className="select-none text-2xl font-extrabold tracking-[-0.03em] text-[#0E9F5A]">
+                    Plus-Minus
+                  </span>
+                )}
                 <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-[#A8EDCC] bg-[#F3FDF8] px-3 py-1 text-[11px] font-bold text-[#0E9F5A]">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   <span>Միայն ադմինիստրատորի մուտք</span>

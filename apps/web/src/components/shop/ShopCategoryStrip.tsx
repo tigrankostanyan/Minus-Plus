@@ -23,7 +23,7 @@ export const ShopCategoryStrip = memo(function ShopCategoryStrip({
   heading,
   totalCount,
 }: ShopCategoryStripProps) {
-  const { contact } = useStoreConfig()
+  const { contact, siteImages } = useStoreConfig()
   const freeThreshold = contact?.freeDeliveryThreshold ?? 10000
   const deliveryDuration =
     contact?.deliveryDuration?.trim() ||
@@ -76,9 +76,9 @@ export const ShopCategoryStrip = memo(function ShopCategoryStrip({
         className="group relative block h-[135px] overflow-hidden rounded-[10px] border border-[#EAECEE] bg-[#F5F4EF] sm:h-[165px] md:h-[190px]"
       >
         <picture>
-          <source media="(min-width: 768px)" srcSet="/hero-banners/shop-banner.webp" />
+          <source media="(min-width: 768px)" srcSet={siteImages.shopBanner} />
           <img
-            src="/hero-banners/shop-banner-mobile.webp"
+            src={siteImages.shopBannerMobile}
             alt="Շաբաթվա լավագույն առաջարկները"
             width={640}
             height={360}

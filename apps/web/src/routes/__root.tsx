@@ -18,7 +18,9 @@ import { ShopProvider } from '~/context/ShopContext'
 import { StoreConfigProvider, useStoreConfig } from '~/context/StoreConfigContext'
 import { ToastProvider } from '~/context/ToastContext'
 import { useSmoothScroll } from '~/hooks/useSmoothScroll'
+import { DEFAULT_BACKEND_SITE_IMAGES } from '~/lib/media'
 import { loadRootLayoutData } from '~/services/productService'
+import { hasLiveSiteLogoOverride, setLiveSiteLogoUrl } from '~/store/siteLogoStore'
 import appCss from '~/styles/app.css?url'
 import { buildCanonicalUrl } from '~/utils/canonical'
 
@@ -28,49 +30,67 @@ const SITE_DESCRIPTION =
 export const Route = createRootRoute({
   staleTime: 5 * 60_000,
   loader: () => loadRootLayoutData(),
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      {
-        name: 'viewport',
-        content: 'width=device-width, initial-scale=1, viewport-fit=cover',
-      },
-      { title: 'Plus-Minus | Առցանց սուպերմարկետ և թարմ մթերք' },
-      { name: 'description', content: SITE_DESCRIPTION },
-      { name: 'theme-color', content: '#1FD37F' },
-      { property: 'og:type', content: 'website' },
-      { property: 'og:locale', content: 'hy_AM' },
-      { property: 'og:site_name', content: 'Plus-Minus Սուպերմարկետ' },
-      { property: 'og:title', content: 'Plus-Minus | Առցանց սուպերմարկետ և թարմ մթերք' },
-      { property: 'og:description', content: SITE_DESCRIPTION },
-      { property: 'og:image', content: buildCanonicalUrl('/og-default.jpg') },
-      { property: 'og:image:width', content: '1200' },
-      { property: 'og:image:height', content: '630' },
-      { name: 'twitter:card', content: 'summary_large_image' },
-      { name: 'twitter:title', content: 'Plus-Minus | Առցանց սուպերմարկետ և թարմ մթերք' },
-      { name: 'twitter:description', content: SITE_DESCRIPTION },
-      { name: 'twitter:image', content: buildCanonicalUrl('/og-default.jpg') },
-    ],
-    links: [
-      { rel: 'icon', type: 'image/png', href: '/favicon.png' },
-      { rel: 'apple-touch-icon', href: '/favicon.png' },
-      { rel: 'manifest', href: '/site.webmanifest' },
-      { rel: 'stylesheet', href: appCss },
-    ],
-  }),
+  head: ({ loaderData }) => {
+    const ogImage = loaderData?.siteImages?.ogDefault ?? DEFAULT_BACKEND_SITE_IMAGES.ogDefault
+    const favicon = loaderData?.siteImages?.favicon ?? DEFAULT_BACKEND_SITE_IMAGES.favicon
+    return {
+      meta: [
+        { charSet: 'utf-8' },
+        {
+          name: 'viewport',
+          content: 'width=device-width, initial-scale=1, viewport-fit=cover',
+        },
+        { title: 'Plus-Minus | Առցանց սուպերմարկետ և թարմ մթերք' },
+        { name: 'description', content: SITE_DESCRIPTION },
+        { name: 'theme-color', content: '#1FD37F' },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:locale', content: 'hy_AM' },
+        { property: 'og:site_name', content: 'Plus-Minus Սուպերմարկետ' },
+        { property: 'og:title', content: 'Plus-Minus | Առցանց սուպերմարկետ և թարմ մթերք' },
+        { property: 'og:description', content: SITE_DESCRIPTION },
+        { property: 'og:image', content: buildCanonicalUrl(ogImage) },
+        { property: 'og:image:width', content: '1200' },
+        { property: 'og:image:height', content: '630' },
+        { name: 'twitter:card', content: 'summary_large_image' },
+        { name: 'twitter:title', content: 'Plus-Minus | Առցանց սուպերմարկետ և թարմ մթերք' },
+        { name: 'twitter:description', content: SITE_DESCRIPTION },
+        { name: 'twitter:image', content: buildCanonicalUrl(ogImage) },
+      ],
+      links: [
+        { rel: 'icon', type: 'image/png', href: favicon },
+        { rel: 'apple-touch-icon', href: favicon },
+        { rel: 'manifest', href: '/site.webmanifest' },
+        { rel: 'stylesheet', href: appCss },
+      ],
+    }
+  },
   component: RootComponent,
   notFoundComponent: NotFoundPage,
   errorComponent: GlobalErrorPage,
 })
 
 function RootComponent() {
-  const { categories, contact, logoUrl, turnstileEnabled, turnstileSiteKey } =
+  const { categories, contact, logoUrl, siteImages, turnstileEnabled, turnstileSiteKey } =
     Route.useLoaderData()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const isAdminRoute = pathname.startsWith('/admin')
+
+  useEffect(() => {
+    if (!hasLiveSiteLogoOverride() && logoUrl) {
+      setLiveSiteLogoUrl(logoUrl)
+    }
+  }, [logoUrl])
+
   const storeConfigValue = useMemo(
-    () => ({ categories, contact, logoUrl, turnstileEnabled, turnstileSiteKey }),
-    [categories, contact, logoUrl, turnstileEnabled, turnstileSiteKey],
+    () => ({
+      categories,
+      contact,
+      logoUrl,
+      siteImages: siteImages ?? DEFAULT_BACKEND_SITE_IMAGES,
+      turnstileEnabled,
+      turnstileSiteKey,
+    }),
+    [categories, contact, logoUrl, siteImages, turnstileEnabled, turnstileSiteKey],
   )
 
   return (

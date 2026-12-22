@@ -17,6 +17,68 @@ const {
 const CACHE_KEY = "site-settings:data";
 const CACHE_TTL = 60;
 
+const SITE_IMAGE_SLOTS = {
+  logo_img: {
+    key: "logo",
+    defaultUrl: "/images/logo/plus-minus-logo.webp",
+  },
+  delivery_van_img: {
+    key: "deliveryVan",
+    defaultUrl: "/images/site/delivery-van.webp",
+  },
+  delivery_promo_img: {
+    key: "deliveryPromo",
+    defaultUrl: "/images/site/delivery-promo.webp",
+  },
+  shop_banner_img: {
+    key: "shopBanner",
+    defaultUrl: "/images/site/shop-banner.webp",
+  },
+  shop_banner_mobile_img: {
+    key: "shopBannerMobile",
+    defaultUrl: "/images/site/shop-banner-mobile.webp",
+  },
+  og_image_img: {
+    key: "ogDefault",
+    defaultUrl: "/images/site/og-default.jpg",
+  },
+  favicon_img: {
+    key: "favicon",
+    defaultUrl: "/images/site/favicon.png",
+  },
+};
+
+const ALLOWED_SITE_IMAGE_SLOTS = Object.keys(SITE_IMAGE_SLOTS);
+
+function buildSiteImagesMap(plain) {
+  const files = Array.isArray(plain?.files) ? plain.files : [];
+  const siteImages = {};
+  for (const [slot, meta] of Object.entries(SITE_IMAGE_SLOTS)) {
+    const file = files.find((f) => f && f.name_used === slot && f.name && f.ext);
+    if (file) {
+      const cleanExt = String(file.ext).startsWith(".")
+        ? String(file.ext).slice(1)
+        : String(file.ext);
+      siteImages[meta.key] = `/images/logo/${file.name}.${cleanExt}`;
+    } else if (slot === "logo_img" && typeof plain?.logo_url === "string" && plain.logo_url.trim()) {
+      siteImages[meta.key] = plain.logo_url.trim();
+    } else {
+      siteImages[meta.key] = meta.defaultUrl;
+    }
+  }
+  return siteImages;
+}
+
+function enrichSiteSettings(plain) {
+  const turnstile = getTurnstileConfig();
+  return {
+    ...plain,
+    siteImages: buildSiteImagesMap(plain),
+    turnstileEnabled: turnstile.enabled,
+    turnstileSiteKey: turnstile.siteKey,
+  };
+}
+
 async function loadSiteSetting(t, includeFiles = true) {
   let setting = await DB.models.SiteSetting.findOne({
     where: { id: 1 },
@@ -37,15 +99,6 @@ async function loadSiteSetting(t, includeFiles = true) {
 
 const { getTurnstileConfig } = require("../lib/turnstile");
 
-function attachPublicSecurityConfig(plain) {
-  const turnstile = getTurnstileConfig();
-  return {
-    ...plain,
-    turnstileEnabled: turnstile.enabled,
-    turnstileSiteKey: turnstile.siteKey,
-  };
-}
-
 exports.getSiteSettings = catchAsync(async (req, res) => {
   const cached = await cache.get(CACHE_KEY);
   if (cached) {
@@ -53,7 +106,7 @@ exports.getSiteSettings = catchAsync(async (req, res) => {
       status: "success",
       fromCache: true,
       time: `${Date.now() - req.time} ms`,
-      data: attachPublicSecurityConfig(cached),
+      data: enrichSiteSettings(cached),
     });
   }
   const setting = await loadSiteSetting(null);
@@ -64,7 +117,7 @@ exports.getSiteSettings = catchAsync(async (req, res) => {
     status: "success",
     fromCache: false,
     time: `${Date.now() - req.time} ms`,
-    data: attachPublicSecurityConfig(plain),
+    data: enrichSiteSettings(plain),
   });
 });
 
@@ -72,19 +125,23 @@ exports.updateSiteSettings = catchAsync(async (req, res) => {
   const result = await runInTransaction(async (t) => {
     const setting = await loadSiteSetting(t);
     const payload = {};
+    const uploadedFiles = req.files && typeof req.files === "object" ? req.files : {};
 
-    if (req.files?.logo_img) {
-      const image = await new Files(setting, req.files.logo_img, { transaction: t }).replace(
-        "logo_img",
-      );
-      throwIfUploadFailed(image, "Լոգո վերբեռնելու սխալ");
+    for (const slot of ALLOWED_SITE_IMAGE_SLOTS) {
+      if (!uploadedFiles[slot]) continue;
+      const image = await new Files(setting, uploadedFiles[slot], { transaction: t }).replace(slot);
+      throwIfUploadFailed(image, "Նկարը վերբեռնելու սխալ");
       await setting.createFile(
         { ...image.table, row_id: setting.id },
         { transaction: t },
       );
-      // An uploaded file takes precedence over a pasted URL.
-      payload.logo_url = null;
-    } else if (typeof req.body?.logo_url === "string") {
+      if (slot === "logo_img") {
+        // An uploaded file takes precedence over a pasted URL.
+        payload.logo_url = null;
+      }
+    }
+
+    if (!uploadedFiles.logo_img && typeof req.body?.logo_url === "string") {
       payload.logo_url = req.body.logo_url.trim() || null;
       if (payload.logo_url) {
         const existing = (setting.files || []).find(
@@ -105,7 +162,7 @@ exports.updateSiteSettings = catchAsync(async (req, res) => {
   });
 
   await cache.del(CACHE_KEY);
-  res.status(200).json({ status: "success", data: result });
+  res.status(200).json({ status: "success", data: enrichSiteSettings(result) });
 });
 
 exports.deleteSiteLogo = catchAsync(async (req, res) => {
@@ -113,6 +170,22 @@ exports.deleteSiteLogo = catchAsync(async (req, res) => {
     const setting = await loadSiteSetting(t);
     const image = (setting.files || []).find((f) => f.name_used === "logo_img");
     if (!image) throw new AppError("Լոգոն չի գտնվել", 404);
+    await image.destroy({ transaction: t });
+    await t.commit();
+  });
+  await cache.del(CACHE_KEY);
+  res.status(204).json({ status: "success" });
+});
+
+exports.deleteSiteImage = catchAsync(async (req, res) => {
+  const nameUsed = String(req.params?.nameUsed || "").trim();
+  if (!ALLOWED_SITE_IMAGE_SLOTS.includes(nameUsed)) {
+    throw new AppError("Անվավեր նկարի բաժին", 400);
+  }
+  await runInTransaction(async (t) => {
+    const setting = await loadSiteSetting(t);
+    const image = (setting.files || []).find((f) => f.name_used === nameUsed);
+    if (!image) throw new AppError("Նկարը չի գտնվել", 404);
     await image.destroy({ transaction: t });
     await t.commit();
   });

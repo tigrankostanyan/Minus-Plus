@@ -84,20 +84,6 @@ export const Route = createFileRoute('/shop')({
     return {
       links: [
         { rel: 'canonical', href: buildCanonicalUrl(canonicalPath) },
-        {
-          rel: 'preload',
-          as: 'image',
-          href: '/hero-banners/shop-banner-mobile.webp',
-          media: '(max-width: 767px)',
-          fetchPriority: 'high' as const,
-        },
-        {
-          rel: 'preload',
-          as: 'image',
-          href: '/hero-banners/shop-banner.webp',
-          media: '(min-width: 768px)',
-          fetchPriority: 'high' as const,
-        },
       ],
       meta: [
         { title: 'Խանութի տեսականին | Plus-Minus' },

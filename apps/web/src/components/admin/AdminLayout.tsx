@@ -17,7 +17,6 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import logoImg from '~/assets/logo.webp'
 import { StatusPill, formatAdminDate } from '~/components/admin/AdminUi'
 import { getOrderStatusTone } from '~/components/admin/OrderDetailModal'
 import { getOrderStatusLabel } from '~/constants/orders'
@@ -128,8 +127,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const resolvedLogoSrc = liveLogoUrl || logoImg
-  const sidebarLogoSrc = failedLogoSrc === resolvedLogoSrc ? logoImg : resolvedLogoSrc
+  const resolvedLogoSrc = liveLogoUrl || null
+  const showSidebarLogo = Boolean(resolvedLogoSrc && failedLogoSrc !== resolvedLogoSrc)
 
   const isDashboard = pathname === '/admin' || pathname === '/admin/'
   const pageTitle = resolvePageTitle(pathname)
@@ -201,14 +200,20 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           onClick={() => setMobileMenuOpen(false)}
           className="inline-flex items-center gap-2.5"
         >
-          <img
-            src={sidebarLogoSrc}
-            alt="Plus-Minus"
-            onError={() => {
-              if (sidebarLogoSrc !== logoImg) setFailedLogoSrc(resolvedLogoSrc)
-            }}
-            className="h-9 w-auto object-contain select-none"
-          />
+          {showSidebarLogo ? (
+            <img
+              src={resolvedLogoSrc!}
+              alt="Plus-Minus"
+              onError={() => {
+                if (resolvedLogoSrc) setFailedLogoSrc(resolvedLogoSrc)
+              }}
+              className="h-9 w-auto object-contain select-none"
+            />
+          ) : (
+            <span className="select-none text-lg font-extrabold tracking-[-0.03em] text-[#0E9F5A]">
+              Plus-Minus
+            </span>
+          )}
         </Link>
         <button
           type="button"

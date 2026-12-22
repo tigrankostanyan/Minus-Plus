@@ -28,9 +28,8 @@ module.exports = class File {
       if (allowed.limits.dimensions) {
         const { width, height } = this.data.file.metadata;
         const dimensions = allowed.limits.dimensions;
-        const targetFormat = ["jpeg", "png", "webp"].includes(this.table.ext)
-          ? this.table.ext
-          : "webp";
+        // Always convert to WebP for smaller files.
+        const targetFormat = "webp";
         this.table.ext = targetFormat;
         const sizesToSave = ["large", "small", "thumb"].filter((s) => dimensions[s]);
         const results = await Promise.all(
@@ -197,30 +196,26 @@ module.exports = class File {
     allowed.status = "error";
     allowed.messages = {};
     if (!allowed.media) {
-      allowed.messages.media = `The "${this.data.file.mimetype}" media type is not allowed.`;
+      allowed.messages.media = "Ֆայլի ձևաչափը չի աջակցվում։ Ընտրեք JPG, PNG, WebP կամ GIF նկար։";
     } else {
       if (allowed.media.size < size) {
-        allowed.messages.size = `The size (${size} bytes) is too large, limit is ${allowed.media.size} bytes.`;
+        allowed.messages.size = `Ֆայլի չափը չափազանց մեծ է (առավելագույնը ${Math.round(allowed.media.size / 1048576)} ՄԲ)։`;
       }
     }
     if (allowed.limits.status != "success") {
       if (allowed.limits.reason == "table") {
-        allowed.messages.table = `Table "${this.table.table_name}" not found.`;
+        allowed.messages.table = "Ֆայլը հնարավոր չէ վերբեռնել այս բաժնում։";
       }
       if (allowed.limits.reason == "name") {
-        allowed.messages.name = `Name "${this.table.name_used}" for table "${this.table.table_name}" not found.`;
+        allowed.messages.name = "Ֆայլը հնարավոր չէ վերբեռնել այս բաժնում։";
       }
     } else {
       if (allowed.limits.count <= count) {
-        allowed.messages.count = `Count limit for "${
-          this.table.name_used
-        }" in "${this.table.table_name}" table is "${allowed.limits.count}" ${
-          allowed.limits.count > 1 ? "files" : "file"
-        }.`;
+        allowed.messages.count = "Ֆայլերի առավելագույն քանակը գերազանցված է։";
       }
       if (media != "image") {
         if (!allowed.limits.types.includes(type)) {
-          allowed.messages.type = `The type "${type}" is not allowed. Allowed types are "${allowed.limits.types.toString()}".`;
+          allowed.messages.type = "Ֆայլի ձևաչափը չի աջակցվում։";
         }
       }
       else {
@@ -229,13 +224,7 @@ module.exports = class File {
           this.table.ext = this.data.file.metadata.format;
           this.table.sizes = {};
           if (!allowed.limits.types.includes(this.table.ext)) {
-            allowed.messages.format = `For "${
-              this.table.name_used
-            }" is not allowed "${
-              this.table.ext
-            }" format. Allowed only "${allowed.limits.types.join(", ")}" ${
-              allowed.limits.types.length > 1 ? "formats" : "format"
-            }.`;
+            allowed.messages.format = "Նկարի ձևաչափը չի աջակցվում։ Ընտրեք JPG, PNG, WebP կամ GIF նկար։";
           }
         } catch {
           allowed.messages.format = "Անվավեր կամ վնասված նկարի ֆայլ";
@@ -363,6 +352,36 @@ module.exports = class File {
         files: [
           {
             name: "logo_img",
+            count: 1,
+            types: ["jpeg", "png", "gif", "webp"],
+          },
+          {
+            name: "delivery_van_img",
+            count: 1,
+            types: ["jpeg", "png", "gif", "webp"],
+          },
+          {
+            name: "delivery_promo_img",
+            count: 1,
+            types: ["jpeg", "png", "gif", "webp"],
+          },
+          {
+            name: "shop_banner_img",
+            count: 1,
+            types: ["jpeg", "png", "gif", "webp"],
+          },
+          {
+            name: "shop_banner_mobile_img",
+            count: 1,
+            types: ["jpeg", "png", "gif", "webp"],
+          },
+          {
+            name: "og_image_img",
+            count: 1,
+            types: ["jpeg", "png", "gif", "webp"],
+          },
+          {
+            name: "favicon_img",
             count: 1,
             types: ["jpeg", "png", "gif", "webp"],
           },

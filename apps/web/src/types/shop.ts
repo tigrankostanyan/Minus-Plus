@@ -240,10 +240,21 @@ export interface AboutInfo {
   files?: FileItem[]
 }
 
+export interface SiteImagesMap {
+  logo: string
+  deliveryVan: string
+  deliveryPromo: string
+  shopBanner: string
+  shopBannerMobile: string
+  ogDefault: string
+  favicon: string
+}
+
 export interface SiteSettingsData {
   id?: number
   logo_url?: string | null
   files?: FileItem[]
+  siteImages?: Partial<SiteImagesMap>
   turnstileEnabled?: boolean
   turnstileSiteKey?: string | null
 }

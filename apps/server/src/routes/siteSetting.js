@@ -21,6 +21,14 @@ router.delete(
   ctrls.siteSetting.deleteSiteLogo,
 );
 
+router.delete(
+  "/image/:nameUsed",
+  security.csrfProtection,
+  authenticate,
+  requireRole("admin"),
+  ctrls.siteSetting.deleteSiteImage,
+);
+
 router.get(
   "/notifications",
   authenticate,

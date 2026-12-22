@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import logoImg from '~/assets/logo.webp'
 import { useLiveSiteLogoUrl } from '~/store/siteLogoStore'
 
 export function AdminLoaderView({
@@ -13,7 +12,7 @@ export function AdminLoaderView({
 }) {
   const liveLogoUrl = useLiveSiteLogoUrl()
   const [logoFailed, setLogoFailed] = useState(false)
-  const logoSrc = !logoFailed && liveLogoUrl ? liveLogoUrl : logoImg
+  const showLogo = Boolean(!logoFailed && liveLogoUrl)
 
   return (
     <div
@@ -31,12 +30,18 @@ export function AdminLoaderView({
           className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-[#10B468] border-r-[#10B468]/40"
           style={{ animationDuration: '900ms' }}
         />
-        <img
-          src={logoSrc}
-          alt="Plus-Minus"
-          onError={() => setLogoFailed(true)}
-          className="h-9 w-auto object-contain select-none"
-        />
+        {showLogo ? (
+          <img
+            src={liveLogoUrl!}
+            alt="Plus-Minus"
+            onError={() => setLogoFailed(true)}
+            className="h-9 w-auto object-contain select-none"
+          />
+        ) : (
+          <span className="select-none text-xs font-extrabold tracking-tight text-[#0E9F5A]">
+            PM
+          </span>
+        )}
       </div>
 
       <p className="mt-4 text-[13px] font-semibold tracking-tight text-[#475569]">

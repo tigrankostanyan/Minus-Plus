@@ -1,7 +1,50 @@
-const MEDIA_BASE = ((import.meta.env.VITE_MEDIA_BASE as string | undefined) ?? '').replace(
+import type { SiteImagesMap } from '~/types/shop'
+
+const MEDIA_BASE = ((import.meta.env?.VITE_MEDIA_BASE as string | undefined) ?? '').replace(
   /\/+$/,
   '',
 )
+
+export type SiteImageSlot =
+  | 'logo_img'
+  | 'delivery_van_img'
+  | 'delivery_promo_img'
+  | 'shop_banner_img'
+  | 'shop_banner_mobile_img'
+  | 'og_image_img'
+  | 'favicon_img'
+
+function withMediaBase(path: string): string {
+  return MEDIA_BASE ? `${MEDIA_BASE}${path}` : path
+}
+
+export const DEFAULT_BACKEND_SITE_IMAGES: SiteImagesMap = {
+  logo: withMediaBase('/images/logo/plus-minus-logo.webp'),
+  deliveryVan: withMediaBase('/images/site/delivery-van.webp'),
+  deliveryPromo: withMediaBase('/images/site/delivery-promo.webp'),
+  shopBanner: withMediaBase('/images/site/shop-banner.webp'),
+  shopBannerMobile: withMediaBase('/images/site/shop-banner-mobile.webp'),
+  ogDefault: withMediaBase('/images/site/og-default.jpg'),
+  favicon: withMediaBase('/images/site/favicon.png'),
+}
+
+const SITE_IMAGE_SLOT_TO_KEY: Array<{ slot: SiteImageSlot; key: keyof SiteImagesMap }> = [
+  { slot: 'logo_img', key: 'logo' },
+  { slot: 'delivery_van_img', key: 'deliveryVan' },
+  { slot: 'delivery_promo_img', key: 'deliveryPromo' },
+  { slot: 'shop_banner_img', key: 'shopBanner' },
+  { slot: 'shop_banner_mobile_img', key: 'shopBannerMobile' },
+  { slot: 'og_image_img', key: 'ogDefault' },
+  { slot: 'favicon_img', key: 'favicon' },
+]
+
+export function pickExactFile(
+  files: FileItem[] | null | undefined,
+  nameUsed: string,
+): FileItem | undefined {
+  if (!files || files.length === 0) return undefined
+  return files.find((f) => f && f.name_used === nameUsed)
+}
 
 export type FileItem = {
   id?: number
@@ -94,16 +137,49 @@ export function getCategoryImageUrl(
 }
 
 export function getSiteLogoUrl(
-  siteSettings?: { logo_url?: string | null; files?: FileItem[] | null } | null,
-): string | null {
-  const file = pickFile(siteSettings?.files, 'logo_img')
+  siteSettings?: {
+    logo_url?: string | null
+    files?: FileItem[] | null
+    siteImages?: Partial<SiteImagesMap>
+  } | null,
+): string {
+  const file = pickExactFile(siteSettings?.files, 'logo_img')
   if (file?.name && file?.ext) {
     const cleanExt = file.ext.startsWith('.') ? file.ext.slice(1) : file.ext
-    const path = `/images/logo/${file.name}.${cleanExt}`
-    return MEDIA_BASE ? `${MEDIA_BASE}${path}` : path
+    return withMediaBase(`/images/logo/${file.name}.${cleanExt}`)
   }
   const externalUrl = siteSettings?.logo_url?.trim()
-  return externalUrl || null
+  if (externalUrl) return externalUrl
+  const serverResolved = siteSettings?.siteImages?.logo?.trim()
+  if (serverResolved) return serverResolved
+  return DEFAULT_BACKEND_SITE_IMAGES.logo
+}
+
+export function getSiteImages(
+  siteSettings?: {
+    logo_url?: string | null
+    files?: FileItem[] | null
+    siteImages?: Partial<SiteImagesMap>
+  } | null,
+): SiteImagesMap {
+  const result: SiteImagesMap = { ...DEFAULT_BACKEND_SITE_IMAGES }
+  for (const { slot, key } of SITE_IMAGE_SLOT_TO_KEY) {
+    const file = pickExactFile(siteSettings?.files, slot)
+    if (file?.name && file?.ext) {
+      const cleanExt = file.ext.startsWith('.') ? file.ext.slice(1) : file.ext
+      result[key] = withMediaBase(`/images/logo/${file.name}.${cleanExt}`)
+      continue
+    }
+    if (slot === 'logo_img' && siteSettings?.logo_url?.trim()) {
+      result[key] = siteSettings.logo_url.trim()
+      continue
+    }
+    const serverUrl = siteSettings?.siteImages?.[key]?.trim()
+    if (serverUrl) {
+      result[key] = serverUrl
+    }
+  }
+  return result
 }
 
 export function getAboutImageUrl(

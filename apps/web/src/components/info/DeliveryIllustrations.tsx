@@ -1,8 +1,8 @@
 import { memo } from 'react'
-import deliveryPromoImg from '~/assets/delivery-promo.webp'
-import deliveryVanImg from '~/assets/delivery-van.webp'
+import { useStoreConfig } from '~/context/StoreConfigContext'
 
 export const DeliveryVanScene = memo(function DeliveryVanScene() {
+  const { siteImages } = useStoreConfig()
   return (
     <div className="relative mx-auto w-full max-w-[520px] select-none lg:ml-auto lg:mr-0">
       {/* Handwritten-style Armenian caption anchored tightly to the image box right above the curved arrow */}
@@ -18,7 +18,7 @@ export const DeliveryVanScene = memo(function DeliveryVanScene() {
       </div>
 
       <img
-        src={deliveryVanImg}
+        src={siteImages.deliveryVan}
         alt="PlusMinus առաքման մեքենա և պատվերների արկղեր"
         width={742}
         height={764}
@@ -31,10 +31,11 @@ export const DeliveryVanScene = memo(function DeliveryVanScene() {
 })
 
 export const DeliveryPromoVisual = memo(function DeliveryPromoVisual() {
+  const { siteImages } = useStoreConfig()
   return (
     <div className="relative ml-auto w-full max-w-[490px] select-none">
       <img
-        src={deliveryPromoImg}
+        src={siteImages.deliveryPromo}
         alt="PlusMinus օնլայն պատվեր հեռախոսով և առաքման արկղեր"
         width={688}
         height={448}

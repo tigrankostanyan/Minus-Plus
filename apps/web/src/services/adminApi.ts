@@ -6,6 +6,7 @@ import {
   fetchCsrfToken,
 } from '~/lib/httpClient'
 import { invalidateStorefrontCaches } from '~/services/productService'
+import type { SiteImageSlot } from '~/lib/media'
 import type {
   AboutInfo,
   AboutPageContent,
@@ -1018,11 +1019,32 @@ export async function updateSiteLogo(file: File): Promise<SiteSettingsData> {
     method: 'PUT',
     body: formData,
   })
+  invalidateStorefrontCaches()
   return res.data
 }
 
 export async function deleteSiteLogo(): Promise<void> {
   await request('/site-settings/logo', { method: 'DELETE' })
+  invalidateStorefrontCaches()
+}
+
+export async function updateSiteImage(
+  slot: SiteImageSlot,
+  file: File,
+): Promise<SiteSettingsData> {
+  const formData = new FormData()
+  formData.append(slot, file)
+  const res = await request<{ data: SiteSettingsData }>('/site-settings', {
+    method: 'PUT',
+    body: formData,
+  })
+  invalidateStorefrontCaches()
+  return res.data
+}
+
+export async function deleteSiteImage(slot: SiteImageSlot): Promise<void> {
+  await request(`/site-settings/image/${slot}`, { method: 'DELETE' })
+  invalidateStorefrontCaches()
 }
 
 /* ─────────────────────────── Notification Integrations (Telegram / WhatsApp) ─────────────────────────── */

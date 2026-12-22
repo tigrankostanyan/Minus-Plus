@@ -5,6 +5,7 @@ import {
   getProductGalleryUrls,
   getProductImageUrl,
   getPromoBannerImageUrl,
+  getSiteImages,
   getSiteLogoUrl,
 } from '~/lib/media'
 import type {
@@ -755,6 +756,7 @@ export async function loadRootLayoutData() {
     categories,
     contact,
     logoUrl: getSiteLogoUrl(siteSettings),
+    siteImages: getSiteImages(siteSettings),
     turnstileEnabled,
     turnstileSiteKey:
       turnstileEnabled === true && typeof siteSettings?.turnstileSiteKey === 'string'

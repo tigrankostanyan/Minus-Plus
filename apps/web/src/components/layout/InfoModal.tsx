@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Info, Truck, X } from 'lucide-react'
-import logoImg from '~/assets/logo.webp'
 import { ModalDialog } from '~/components/common/ModalDialog'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import {
@@ -27,7 +26,7 @@ export function InfoModal() {
   const tab = useInfoModalTab()
   const { logoUrl } = useStoreConfig()
   const liveLogoUrl = useLiveSiteLogoUrl()
-  const resolvedLogoSrc = (liveLogoUrl !== undefined ? liveLogoUrl : logoUrl) || logoImg
+  const resolvedLogoSrc = (liveLogoUrl !== undefined ? liveLogoUrl : logoUrl) || null
   const [failedLogoSrc, setFailedLogoSrc] = useState<string | null>(null)
   const [renderedTab, setRenderedTab] = useState<InfoModalTab>('about')
 
@@ -38,7 +37,7 @@ export function InfoModal() {
   }, [tab])
 
   const activeTab = tab ?? renderedTab
-  const modalLogoSrc = failedLogoSrc === resolvedLogoSrc ? logoImg : resolvedLogoSrc
+  const showLogoImg = Boolean(resolvedLogoSrc && failedLogoSrc !== resolvedLogoSrc)
 
   return (
     <ModalDialog
@@ -52,18 +51,24 @@ export function InfoModal() {
       >
         <div className="shrink-0 border-b border-[#F0F4F2] px-3.5 pb-3 pt-3.5 sm:px-6 sm:pb-3.5 sm:pt-5">
           <div className="flex items-center justify-between gap-2">
-            <img
-              src={modalLogoSrc}
-              alt="Plus-Minus Սուպերմարկետ"
-              width={240}
-              height={120}
-              decoding="async"
-              draggable={false}
-              onError={() => {
-                if (modalLogoSrc !== logoImg) setFailedLogoSrc(resolvedLogoSrc)
-              }}
-              className="h-8 w-auto select-none object-contain sm:h-9"
-            />
+            {showLogoImg ? (
+              <img
+                src={resolvedLogoSrc!}
+                alt="Plus-Minus Սուպերմարկետ"
+                width={240}
+                height={120}
+                decoding="async"
+                draggable={false}
+                onError={() => {
+                  if (resolvedLogoSrc) setFailedLogoSrc(resolvedLogoSrc)
+                }}
+                className="h-8 w-auto select-none object-contain sm:h-9"
+              />
+            ) : (
+              <span className="select-none text-lg font-extrabold tracking-[-0.03em] text-[#0E9F5A]">
+                Plus-Minus
+              </span>
+            )}
             <button
               type="button"
               onClick={closeInfoModal}
