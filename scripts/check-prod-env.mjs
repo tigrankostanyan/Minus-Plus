@@ -1,13 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-/**
- * Validates required and recommended production environment variables
- * without printing secret values.
- * Usage:
- *   node scripts/check-prod-env.mjs            (checks apps/server/.env + process.env)
- *   node scripts/check-prod-env.mjs --strict   (fails on recommended warnings too)
- */
+// Validates production env vars without printing secret values (use --strict to fail on warnings).
 
 const strict = process.argv.includes('--strict')
 const envFile = process.env.ENV_FILE || path.resolve('apps/server/.env')

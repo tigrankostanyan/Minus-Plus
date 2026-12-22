@@ -1,14 +1,4 @@
-/**
- * Single source of truth for the final selling price of a product.
- * Used by product serialization, the deals API and order creation so every
- * surface (home, catalog, search, product page, cart, checkout, admin) agrees.
- *
- * Rules:
- *  1. A regular discount (price < oldPrice) is dropped once discountEndsAt has passed,
- *     and the price reverts to oldPrice.
- *  2. An active "deal of the day" can only lower the price: final = min(regular, deal).
- *  3. All values are whole drams (rounded once, here).
- */
+// Single source of truth for final selling price: expired discounts revert to oldPrice and active deals only lower the price.
 function resolveRegularPrice(plain, now = Date.now()) {
   const rawPrice = Number(plain.price);
   const rawOldPrice =

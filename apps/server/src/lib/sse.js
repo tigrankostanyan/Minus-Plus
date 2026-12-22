@@ -1,11 +1,9 @@
 'use strict';
-// Server-Sent Events manager for real-time session notifications.
 
 // Process-local SSE registry; clustered deployments need Redis pub/sub instead.
 const sseClients = new Map();
 const adminOrderClients = new Set();
 
-// Heartbeat interval to keep connections alive through proxies/load balancers
 const HEARTBEAT_INTERVAL_MS = 25_000;
 let heartbeatTimer = null;
 
@@ -23,7 +21,7 @@ function registerClient(userId, res, req) {
     try {
       existing.write(`data: ${JSON.stringify({ event: 'replaced' })}\n\n`);
       existing.end();
-    } catch (_) { /* ignore if already closed */ }
+    } catch (_) {}
   }
 
   res.setHeader('Content-Type',  'text/event-stream');
@@ -60,18 +58,16 @@ function closeAdminOrderClientsForUser(userId) {
         entry.res.write(`data: ${JSON.stringify({ event: 'session_revoked' })}\n\n`);
         entry.res.end();
       }
-    } catch (_) { /* ignore if already closed */ }
+    } catch (_) {}
     adminOrderClients.delete(entry);
   }
 }
 
-// Tells the old device its session was superseded by a new login.
 function notifyKickedOut(userId) {
   _send(userId, { event: 'kicked_out' });
   closeAdminOrderClientsForUser(userId);
 }
 
-// Immediately boots a user whose account was deleted or disabled by an admin.
 function notifyAdminForceLogout(userId) {
   _send(userId, { event: 'admin_force_logout' });
   closeAdminOrderClientsForUser(userId);
@@ -79,18 +75,16 @@ function notifyAdminForceLogout(userId) {
   if (client && !client.writableEnded) {
     try {
       client.end();
-    } catch (_) { /* ignore if already closed */ }
+    } catch (_) {}
   }
   sseClients.delete(String(userId));
 }
 
 
-// Number of open SSE connections, used by health checks.
 function clientCount() {
   return sseClients.size + adminOrderClients.size;
 }
 
-// How often open admin streams re-confirm their session (ms).
 const REVALIDATE_INTERVAL_MS = 60_000;
 let revalidateTimer = null;
 
@@ -104,8 +98,6 @@ function _closeEntry(entry, reason) {
   } catch (_) { /* ignore if already closed */ }
 }
 
-// Re-checks every open admin stream and closes those whose session expired,
-// was invalidated, or whose user lost admin rights.
 async function revalidateAdminClients() {
   const { revalidateSession } = require('./session');
   for (const entry of [...adminOrderClients]) {
@@ -141,7 +133,6 @@ function _stopRevalidation() {
 function registerAdminOrderClient(userId, res, req) {
   if (!userId) return;
 
-  // Keep SSE sockets open past the global HTTP request timeout.
   if (typeof req.clearTimeout === 'function') req.clearTimeout();
   if (typeof req.setTimeout === 'function') req.setTimeout(0);
   if (typeof res.setTimeout === 'function') res.setTimeout(0);
@@ -215,7 +206,6 @@ function _ensureHeartbeat() {
   if (heartbeatTimer) return;
   heartbeatTimer = setInterval(() => {
     if (sseClients.size === 0 && adminOrderClients.size === 0) {
-      // No clients, so stop the timer to avoid keeping the process alive
       clearInterval(heartbeatTimer);
       heartbeatTimer = null;
       return;
@@ -245,7 +235,6 @@ function _ensureHeartbeat() {
     }
   }, HEARTBEAT_INTERVAL_MS);
 
-  // Don't keep the process alive just for SSE heartbeats
   if (heartbeatTimer.unref) heartbeatTimer.unref();
 }
 

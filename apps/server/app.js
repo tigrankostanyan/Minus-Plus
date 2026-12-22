@@ -25,7 +25,6 @@ app.disable("x-powered-by");
 
 app.set("trust proxy", security.trustProxy());
 
-// Correlation ID on every request/response for structured logs and support tickets.
 app.use((req, res, next) => {
   const incoming = req.headers["x-request-id"];
   const id =
@@ -58,9 +57,7 @@ const staticOptions = {
 // Serve static images/assets before Redis IP-block lookup so thumbnails never hit Redis.
 app.use(express.static(path.join(__dirname, "public"), staticOptions));
 
-// Reject IPs that have been auto-blocked for abusive behaviour.
 app.use(ipBlacklist.ipBlockGuard);
-// Deception layer: trap scanner/honeypot probes before API handlers.
 app.use(deceptionMiddleware);
 
 app.use(
@@ -133,8 +130,7 @@ function isPublicCacheableCatalogRequest(req) {
   );
 }
 
-// Must run after the cookie parser. Skip minting Set-Cookie: _csrf on public
-// cacheable catalog GETs so proxies/CDNs can cache responses safely.
+// Must run after cookieParser; skip _csrf cookie on public cacheable GETs so CDNs can cache them.
 app.use((req, res, next) => {
   if (isPublicCacheableCatalogRequest(req)) {
     return next();
@@ -147,11 +143,9 @@ app.set("views", path.join(__dirname, "views"));
 
 if (process.env.NODE_ENV === "development") app.use(morgan("dev"));
 
-// Rate tiers
 const { botDetector, generalLimiter } = require("./src/middleware/rateLimiter");
 app.use("/api", limiters.apiLimiter);
 app.use("/api", generalLimiter);
-// Reject known bots/scanners
 app.use("/api", botDetector);
 
 app.use((req, res, next) => {

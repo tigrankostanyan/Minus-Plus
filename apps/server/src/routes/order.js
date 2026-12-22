@@ -7,10 +7,8 @@ const { adminIpAllowlist } = require("../middleware/adminIpAllowlist");
 const { checkoutGuard } = require("../middleware/checkoutGuard");
 const { registerAdminOrderClient } = require("../lib/sse");
 
-// ── Public (anonymous guest checkout, DB-only) ──────────────────────────────
 router.post("/", security.csrfProtection, orderLimiter, checkoutGuard, ctrls.order.createOrder);
 
-// ── Admin ───────────────────────────────────────────────────────────────────
 router.get(
   "/stream",
   adminIpAllowlist,

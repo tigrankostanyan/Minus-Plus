@@ -1,5 +1,4 @@
 'use strict';
-// Rate limiting layers: general, login attempts, bot detection, suspicious sessions.
 const DB        = require('../models');
 const redis     = require('../utils/redisClient');
 const { sha256 }             = require('../lib/crypto');
@@ -21,9 +20,6 @@ const generalLimiter = buildLimiter({
   message:  'Too many requests. Please try again in a minute.',
 });
 
-// Login-attempt guard: docs/architecture-notes.md#login-attempt-guard.
-
-/* Tracks login attempts for the identifier path, else req.ip. */
 function loginAttemptGuard(identifierPath) {
   return async (req, res, next) => {
     let identifier = req.ip;
@@ -37,12 +33,12 @@ function loginAttemptGuard(identifierPath) {
     }
 
     const WINDOW_MS         = 15 * 60 * 1000;
-    const MAX_FAILS         = 5;   // failures from this address for this account
-    const GLOBAL_MAX_FAILS  = 20;  // failures for this account across all addresses
+    const MAX_FAILS         = 5;
+    const GLOBAL_MAX_FAILS  = 20;
     const cutoff            = new Date(Date.now() - WINDOW_MS);
 
     const LoginAttempt = getLoginAttempts();
-    if (!LoginAttempt) return next(); // model not yet loaded — skip
+    if (!LoginAttempt) return next();
 
     const failWhere = {
       identifier,
@@ -50,14 +46,12 @@ function loginAttemptGuard(identifierPath) {
       attemptedAt: { [Op.gte]: cutoff },
     };
 
-    // Count recent failures for this account *from this address*
     const failCount = await LoginAttempt.count({
       where: { ...failWhere, ipAddress: req.ip },
     }).catch(() => 0);
 
     if (failCount < MAX_FAILS) {
-      // Distributed attack guard: also cap failures for the account across
-      // every source address, so rotating IPs does not bypass the lockout.
+      // Cap failures across all IPs so rotating addresses cannot bypass lockout.
       var globalFailCount = await LoginAttempt.count({
         where: failWhere,
       }).catch(() => 0);
@@ -78,12 +72,10 @@ function loginAttemptGuard(identifierPath) {
         status:  'fail',
         error:   'too_many_attempts',
         message: 'Too many failed login attempts. Please try again in 15 minutes.',
-        // Fixed 15-minute window: the worst-case wait is known and reported.
         retryAfter: WINDOW_MS / 1000,
       });
     }
 
-    // Attach helpers to req so controllers can call them without re-resolving
     req._loginIdentifier = identifier;
     req.recordLoginSuccess = () => _recordAttempt(LoginAttempt, identifier, req.ip, true);
     req.recordLoginFailure = () => _recordAttempt(LoginAttempt, identifier, req.ip, false);
@@ -163,7 +155,6 @@ function botDetector(req, res, next) {
       details: { reason: 'blocked_ua', pattern: matched, ua: ua.substring(0, 200) },
       req,
     }, 'warn');
-    // Attack tooling blocks immediately; other bots accumulate strikes.
     if (malicious) {
       blockIp(req.ip, `malicious_ua:${matched}`).catch(() => {});
     } else {
@@ -197,7 +188,6 @@ async function suspiciousSessionDetector(req, res, next) {
     const distinctIPs = await redis.zCard(redisKey);
 
     if (distinctIPs >= 2) {
-      // Same token from multiple IPs: likely stolen or proxied.
       await invalidateSession(tokenHash, 'suspicious').catch(() => {});
       await redis.del(redisKey).catch(() => {});
 
@@ -207,7 +197,6 @@ async function suspiciousSessionDetector(req, res, next) {
         req,
       }, 'warn');
 
-      // Use the canonical helper so this clear cannot drift from the cookie policy.
       clearSessionCookies(res, req);
 
       return res.status(401).json({

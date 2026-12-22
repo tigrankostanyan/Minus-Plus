@@ -1,8 +1,7 @@
 const { createClient } = require("redis");
 const isProduction = process.env.NODE_ENV === "production";
 const isTest = process.env.NODE_ENV === "test";
-// Fail fast: a production deployment without a configured cache backend must
-// not start silently on a degraded in-memory cache.
+// Fail fast in production rather than silently falling back to in-memory cache.
 if (isProduction && !process.env.REDIS_SOCKET && !process.env.REDIS_SECRET) {
   console.error(
     "🔴 Production requires REDIS_SOCKET or REDIS_SECRET (rate limiting, cache). Set NODE_ENV=development to run without Redis.",
@@ -155,10 +154,7 @@ let realClient = null;
 let activeClient = mockClient;
 let rejectingLogged = false;
 let connectionErrorLogged = false;
-// In production a cache failure is never transparent: every operation fails
-// until the real client reconnects, so rate limiting fails closed. Rejections
-// are returned as promises (never thrown synchronously) so that callers using
-// `redis.op().catch(...)` still receive the failure instead of crashing.
+// Fail closed in production; return rejected promises so callers using .catch() never crash.
 const rejectWhileDown = (err) => {
   if (!rejectingLogged) {
     rejectingLogged = true;
@@ -192,7 +188,6 @@ if (redisSocket || redisUrl) {
           path: redisSocket,
           // Sync require() on Windows stalls the event loop; keep this timeout high.
           connectTimeout: 30000,
-          // Keep retrying after the first failure instead of giving up.
           reconnectStrategy: (retries) => Math.min(retries * 250, 3000),
         },
       }
@@ -201,13 +196,11 @@ if (redisSocket || redisUrl) {
         socket: {
           // Sync require() on Windows stalls the event loop; keep this timeout high.
           connectTimeout: 30000,
-          // Keep retrying after the first failure instead of giving up.
           reconnectStrategy: (retries) => Math.min(retries * 250, 3000),
         },
       };
   realClient = createClient(clientOptions);
-  // Production fails closed from the very first request: until "ready" fires,
-  // operations reject instead of silently hitting the in-memory fallback.
+  // Fail closed until "ready" fires so production never hits the in-memory fallback.
   if (isProduction) {
     activeClient = rejectingFallback;
   }
@@ -235,8 +228,7 @@ if (redisSocket || redisUrl) {
       console.error("🔴 Redis error:", err && (err.code || err.message || err));
       return;
     }
-    // Never throw inside an event handler (crashes the process); log once
-    // while down. Operations themselves fail closed until "ready" fires.
+    // Never throw in an error handler; operations already fail closed until "ready".
     if (!connectionErrorLogged) {
       connectionErrorLogged = true;
       console.error(

@@ -1,15 +1,6 @@
 "use strict";
 
-/**
- * Synthetic encrypted-order search benchmark (BUG-14).
- *
- * Usage (DB_NAME MUST contain "perf"; never run against real data):
- *   DB_NAME=plusminus_perf node src/seeds/perfOrderSearch.js --orders=10000
- *
- * Generates fully synthetic orders (no customer data), stores them encrypted with a throw-away
- * PII key + search tokens, then times orderService.listOrders for short/long Armenian,
- * Latin and numeric queries and cross-checks totals against an in-memory ground truth.
- */
+// Synthetic encrypted-order search benchmark (requires DB_NAME containing "perf").
 const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "../../.env") });
 
@@ -53,7 +44,7 @@ async function seedOrders() {
   await DB.con.query("TRUNCATE TABLE `orders`");
   await DB.con.query("SET FOREIGN_KEY_CHECKS=1");
 
-  const truth = new Map(); // id -> lowercase plaintext fields
+  const truth = new Map();
   const CHUNK = 1000;
   const start = Date.now();
   for (let base = 0; base < N; base += CHUNK) {
@@ -123,7 +114,7 @@ async function timeQuery(label, q, truth) {
   const truth = await seedOrders();
   await DB.con.query("ANALYZE TABLE orders, order_search_tokens");
   const results = [];
-  const sample = truth.get(Math.floor(N / 2)); // synthetic row's fields
+  const sample = truth.get(Math.floor(N / 2));
   const queries = [
     ["Armenian 1 char", "Ա"],
     ["Armenian 2 chars", "Աբ"],

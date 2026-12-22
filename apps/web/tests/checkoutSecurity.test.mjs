@@ -55,7 +55,6 @@ test('SEC-05: sessionStorage persists only hashed digest + key with zero custome
   const key = generateIdempotencyKey()
   writePersistedIdempotency({ digest, key }, storage)
 
-  // Legacy v1 key containing raw PII must be purged
   assert.equal(storage.getItem(LEGACY_IDEMPOTENCY_STORAGE_KEY), null)
 
   const rawStored = storage.getItem(IDEMPOTENCY_STORAGE_KEY)
@@ -68,19 +67,16 @@ test('SEC-05: sessionStorage persists only hashed digest + key with zero custome
   const parsed = readPersistedIdempotency(storage)
   assert.deepEqual(parsed, { digest, key })
 
-  // Deterministic for identical payload, distinct for changed payload
   const sameDigest = await hashIdempotencyPayload({ ...payload })
   const diffDigest = await hashIdempotencyPayload({ ...payload, phone: '094000111' })
   assert.equal(sameDigest, digest)
   assert.notEqual(diffDigest, digest)
 
-  // Clearing removes entry cleanly
   writePersistedIdempotency(null, storage)
   assert.equal(readPersistedIdempotency(storage), null)
 })
 
 test('BUG-06: resolveTurnstileCheckoutConfig syncs backend and env settings safely', () => {
-  // Explicitly disabled by backend overrides stale build-time VITE_TURNSTILE_SITE_KEY
   assert.deepEqual(
     resolveTurnstileCheckoutConfig({
       turnstileEnabled: false,
@@ -90,7 +86,6 @@ test('BUG-06: resolveTurnstileCheckoutConfig syncs backend and env settings safe
     { required: false, siteKey: null, misconfigured: false },
   )
 
-  // Enabled by backend with server site key
   assert.deepEqual(
     resolveTurnstileCheckoutConfig({
       turnstileEnabled: true,
@@ -100,7 +95,6 @@ test('BUG-06: resolveTurnstileCheckoutConfig syncs backend and env settings safe
     { required: true, siteKey: 'server-key', misconfigured: false },
   )
 
-  // Enabled by backend without server site key falls back to env site key
   assert.deepEqual(
     resolveTurnstileCheckoutConfig({
       turnstileEnabled: true,
@@ -110,7 +104,6 @@ test('BUG-06: resolveTurnstileCheckoutConfig syncs backend and env settings safe
     { required: true, siteKey: 'env-key', misconfigured: false },
   )
 
-  // Enabled by backend with no site key anywhere flags misconfigured
   assert.deepEqual(
     resolveTurnstileCheckoutConfig({
       turnstileEnabled: true,
@@ -120,7 +113,6 @@ test('BUG-06: resolveTurnstileCheckoutConfig syncs backend and env settings safe
     { required: true, siteKey: null, misconfigured: true },
   )
 
-  // Unknown backend status falls back to env site key
   assert.deepEqual(
     resolveTurnstileCheckoutConfig({
       turnstileEnabled: null,
@@ -146,26 +138,21 @@ test('BUG-06: turnstileReducer handles step changes, token expiry, widget errors
   state = turnstileReducer(state, { type: 'TOKEN_RECEIVED', token: 'tok-1' })
   assert.deepEqual(state, { token: 'tok-1', status: 'verified', resetKey: 0 })
 
-  // Token expires: clears token, marks expired, triggers widget reset
   state = turnstileReducer(state, { type: 'TOKEN_EXPIRED' })
   assert.deepEqual(state, { token: null, status: 'expired', resetKey: 1 })
 
-  // Re-verified with fresh token
   state = turnstileReducer(state, { type: 'TOKEN_RECEIVED', token: 'tok-2' })
   assert.deepEqual(state, { token: 'tok-2', status: 'verified', resetKey: 1 })
 
-  // Submit fails (network or server rejection): clears single-use token and resets widget
   state = turnstileReducer(state, { type: 'SUBMIT_FAILED' })
   assert.deepEqual(state, { token: null, status: 'idle', resetKey: 2 })
 
-  // Widget error clears token
   state = turnstileReducer(
     turnstileReducer(state, { type: 'TOKEN_RECEIVED', token: 'tok-3' }),
     { type: 'WIDGET_ERROR' },
   )
   assert.deepEqual(state, { token: null, status: 'error', resetKey: 2 })
 
-  // Leaving confirm clears token and resets status to idle
   state = turnstileReducer(
     turnstileReducer(state, { type: 'TOKEN_RECEIVED', token: 'tok-4' }),
     { type: 'LEAVE_CONFIRM' },

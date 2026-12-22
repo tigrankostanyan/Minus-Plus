@@ -5,30 +5,22 @@ const { logSecurityEvent, EVENT } = require("./securityLogger");
 const redis = require("./redisClient");
 const { recordAbuse } = require("../middleware/ipBlacklist");
 
-// Per-route abuse limits: docs/architecture-notes.md#rate-limiting.
-
-// Share counters across replicas via Redis in production; development keeps
-// express-rate-limit's default in-memory store.
+// Share rate-limit counters across replicas via Redis in production.
 const isProduction = process.env.NODE_ENV === "production";
 const isDev = !isProduction;
 function makeRateLimitStore(prefix) {
   if (!isProduction) return undefined;
   const store = new RedisStore({
     prefix,
-    // Never throw synchronously: the RedisStore constructor fires the first
-    // SCRIPT LOAD through this callback, and a sync throw there crashes the
-    // process while Redis is still connecting. It also retries the load on
-    // the first increment(), so early failures are self-healing.
+    // Defer sendCommand so constructor-time SCRIPT LOAD never throws synchronously while Redis connects.
     sendCommand: (...args) => Promise.resolve().then(() => redis.sendCommand(args)),
   });
-  // Mark the constructor-issued script loads as handled; a rejection here is
-  // retried inside retryableIncrement()/get() on the first real request.
+  // Suppress unhandled rejection on initial script load; retried on first request.
   store.incrementScriptSha.catch(() => {});
   store.getScriptSha.catch(() => {});
   return store;
 }
 
-// Worst-case back-off hint; the library reports the window.
 function retryAfterSeconds(options) {
   return Math.max(1, Math.ceil(options.windowMs / 1000));
 }
@@ -46,7 +38,6 @@ function isInternalSsrRequest(req) {
   return crypto.timingSafeEqual(Buffer.from(headerSecret), Buffer.from(configuredSecret));
 }
 
-/* Builds a limiter with the shared 429 contract. */
 function buildLimiter({
   windowMs,
   max,
@@ -90,7 +81,6 @@ function buildLimiter({
         "warn",
       );
       if (escalateAbuse) {
-        // Repeated limit hits on sensitive endpoints escalate to an IP block.
         recordAbuse(req.ip, `rate_limit:${req.originalUrl}`).catch(() => {});
       }
       res.status(429).json({

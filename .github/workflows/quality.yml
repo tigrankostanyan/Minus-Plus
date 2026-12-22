@@ -1,0 +1,31 @@
+name: Code Quality & Tests
+
+on:
+  push:
+    branches: [main, "refactor/**"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install server dependencies
+        run: npm --prefix apps/server ci
+
+      - name: Install web dependencies
+        run: npm --prefix apps/web ci
+
+      - name: Enforce 300-line file size limit and typecheck
+        run: npm run lint
+
+      - name: Run server and web tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build

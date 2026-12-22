@@ -28,11 +28,6 @@ function isEncrypted(value) {
   return typeof value === "string" && value.startsWith(PREFIX);
 }
 
-/**
- * Encrypts a PII string using AES-256-GCM (`enc:v1:<ivHex>:<tagHex>:<cipherHex>`).
- * Fails fast in production if PII_ENCRYPTION_KEY is missing/malformed;
- * returns plaintext unchanged in non-production environments.
- */
 function encryptPii(plaintext) {
   if (plaintext === null || plaintext === undefined) return plaintext;
   const value = String(plaintext);
@@ -56,10 +51,6 @@ function encryptPii(plaintext) {
   return `${PREFIX}${iv.toString("hex")}:${tag.toString("hex")}:${encrypted.toString("hex")}`;
 }
 
-/**
- * Decrypts a `enc:v1:...` ciphertext back to UTF-8. Legacy plaintext passes through safely.
- * Throws if ciphertext/auth tag has been tampered with.
- */
 function decryptPii(stored) {
   if (stored === null || stored === undefined) return stored;
   const value = String(stored);
@@ -88,10 +79,7 @@ function decryptPii(stored) {
   return decrypted.toString("utf8");
 }
 
-/**
- * Deterministic keyed HMAC-SHA256 blind index for exact equality lookup
- * without decrypting rows. Returns null if PII_ENCRYPTION_KEY is not set.
- */
+// Deterministic keyed HMAC blind index for exact equality lookup without decrypting rows.
 function blindIndex(value) {
   const key = getEncryptionKey();
   if (!key || value === null || value === undefined) return null;
@@ -121,10 +109,7 @@ function getSearchIndexKey() {
   return derived;
 }
 
-/**
- * Truncated 16-bit keyed HMAC blind index (CipherSweet-style) for n-gram
- * candidate pre-filtering without exposing plaintext or weakening AES-GCM.
- */
+// Truncated 16-bit keyed HMAC (CipherSweet-style) for n-gram candidate pre-filtering.
 function searchTokenHash(kind, token) {
   const key = getSearchIndexKey();
   if (!key || token === null || token === undefined) return null;
@@ -156,10 +141,6 @@ function resolvePlainField(val) {
   return isEncrypted(str) ? decryptPii(str) : str;
 }
 
-/**
- * Extracts deduplicated 16-bit HMAC n-gram token hashes for an order row.
- * Includes both text ("t") 3-grams and digit-only phone ("p") 3-grams.
- */
 function extractOrderSearchTokens(orderFields = {}) {
   const key = getSearchIndexKey();
   if (!key) return [];
@@ -207,10 +188,7 @@ function selectEvenlySpaced(items, maxItems) {
   return picked;
 }
 
-/**
- * Extracts bounded text and phone 16-bit HMAC n-gram token hashes for a query.
- * Selecting a subset of query 3-grams preserves zero false negatives.
- */
+// Subsetting query 3-grams bounds query cost with zero false negatives.
 function extractQuerySearchTokens(q, maxTokensPerKind = 6) {
   const key = getSearchIndexKey();
   if (!key || !q || typeof q !== "string") {

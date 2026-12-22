@@ -1,11 +1,9 @@
 'use strict';
-// IP auto-block
 const redis = require('../utils/redisClient');
 const { logSecurityEvent, EVENT } = require('../utils/securityLogger');
 const { isPrivateIP } = require('../security/trustProxy');
 
-// Thresholds: how much abuse is tolerated before an IP is blocked.
-const ABUSE_WINDOW_SECONDS = 10 * 60; // rolling window for counting strikes
+const ABUSE_WINDOW_SECONDS = 10 * 60;
 const ABUSE_THRESHOLD = 25;
 const BLOCK_SECONDS = 30 * 60;
 const ABUSE_KEY_PREFIX = 'ipabuse:';
@@ -14,16 +12,10 @@ const BLOCK_KEY_PREFIX = 'ipblock:';
 const abuseKey = (ip) => `${ABUSE_KEY_PREFIX}${ip}`;
 const blockKey = (ip) => `${BLOCK_KEY_PREFIX}${ip}`;
 
-// Private
 function isBlockable(ip) {
   return Boolean(ip) && !isPrivateIP(ip);
 }
 
-/**
- * Records one abuse strike for an IP. When the strike count within the window
- * reaches the threshold, the IP is blocked for BLOCK_SECONDS.
- * Never throws: an unreachable cache must not break request handling.
- */
 async function recordAbuse(ip, reason) {
   if (!isBlockable(ip)) return;
   try {
@@ -46,7 +38,6 @@ async function recordAbuse(ip, reason) {
   }
 }
 
-/** Blocks an IP immediately, bypassing the strike counter. */
 async function blockIp(ip, reason, ttlSeconds = BLOCK_SECONDS) {
   if (!isBlockable(ip)) return;
   try {
@@ -57,11 +48,9 @@ async function blockIp(ip, reason, ttlSeconds = BLOCK_SECONDS) {
       'warn',
     );
   } catch {
-    // Best effort only.
   }
 }
 
-/** Returns true when the IP is currently blocked. */
 async function isBlocked(ip) {
   if (!isBlockable(ip)) return false;
   try {
@@ -72,7 +61,6 @@ async function isBlocked(ip) {
   }
 }
 
-/** Middleware: reject blocked IPs with 403 before any route handler runs. */
 function ipBlockGuard(req, res, next) {
   const ip = req.ip;
   isBlocked(ip)

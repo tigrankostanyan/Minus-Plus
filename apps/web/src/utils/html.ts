@@ -12,13 +12,7 @@ const ALLOWED_TAGS = new Set([
   'div',
 ])
 
-/**
- * Allow-list sanitizer for rich-text product descriptions rendered with
- * dangerouslySetInnerHTML. Any construct that looks like a tag (including
- * `<img/src=x/onerror=...>` where `/` separates attributes) is either rebuilt
- * as an attribute-less allowed tag or dropped, and every stray `<` is escaped,
- * so no attribute or unknown element can survive.
- */
+// Rebuilds only attribute-less allowed tags and escapes stray '<' (including slash-separated attrs).
 const TAG_OR_LT_RE = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)(?=[\s/>])[^>]*>|</g
 
 export function sanitizeRichTextHtml(html: string): string {

@@ -1,10 +1,4 @@
-/**
- * Builds absolute links that leave the server (emails, notifications).
- *
- * The origin always comes from configuration, never from the request `Host`
- * header. Otherwise a spoofed Host could point a password-reset link at an
- * attacker-controlled domain and leak the reset token.
- */
+// Origin always comes from config, never the request Host header, to prevent link poisoning.
 function publicUrl(pathname) {
   const origin = process.env.FRONTEND_URL || process.env.CLIENT_URL;
   if (!origin) {

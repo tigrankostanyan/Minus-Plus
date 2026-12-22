@@ -147,17 +147,6 @@ function computeLegacyOrderItemStockUnits(item, product) {
   return Math.max(1, Math.round(qty));
 }
 
-/**
- * BUG-11: classify a legacy (pre-stockUnits) order item.
- * Returns { units, status, reason } where status is "verified" when the current product
- * definition provably matches what existed at order time, otherwise "needs_review"
- * (units is then only an estimate and must be confirmed manually).
- *
- * Historical evidence used: product.updatedAt <= item.createdAt means the product (unit /
- * packOptions) was not edited after the order, so current packaging is the original one.
- * If the product was edited later there is no trustworthy history, so the row always
- * needs manual review (price equality is deliberately not used as evidence).
- */
 function classifyLegacyOrderItemStockUnits(item, product) {
   const units = computeLegacyOrderItemStockUnits({ ...item, stockUnits: null }, product);
   if (!(units > 0)) return { units: 0, status: "needs_review", reason: "invalid_quantity" };
@@ -170,9 +159,7 @@ function classifyLegacyOrderItemStockUnits(item, product) {
   if (Number.isFinite(productUpdated) && Number.isFinite(itemCreated) && productUpdated <= itemCreated) {
     return { units, status: "verified", reason: "product_unchanged_since_order" };
   }
-  // Product was edited after the order and no packaging history is stored. A matching
-  // unitPrice is NOT proof (e.g. old base 500 g/500 AMD -> new 1 kg/1000 AMD: two 1 kg packs
-  // cost the same, yet 4 units were deducted back then, 2 by the new ratio).
+  // No packaging history after edits; matching unitPrice does not prove an unchanged pack ratio.
   const packs = filterCompatiblePackOptions(product.unit, parsePackOptionsValue(product.packOptions));
   const selected = String(item.selectedPack || "").trim();
   const reason = selected && !packs.includes(selected)
@@ -185,8 +172,7 @@ function getPackStockUnits(quantity, baseUnit, packOptions, selectedPack) {
   const qty = Number(quantity);
   if (!Number.isFinite(qty) || qty <= 0) return 0;
   const ratio = getPackMultiplier(baseUnit, packOptions, selectedPack);
-  // Product.stock is stored as INTEGER base units; rounding up prevents overselling
-  // fractional packs, and reusing this helper on restore guarantees round-trip symmetry.
+  // Stock is integer base units; rounding up prevents overselling and keeps restore symmetric.
   return Math.max(1, Math.ceil(qty * ratio - 1e-9));
 }
 

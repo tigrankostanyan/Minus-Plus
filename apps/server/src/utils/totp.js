@@ -1,5 +1,4 @@
 "use strict";
-// RFC 6238 TOTP on Node's crypto, with no native dependency.
 const crypto = require("crypto");
 
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -26,7 +25,6 @@ function base32Encode(buffer) {
   return output;
 }
 
-// Tolerant base32 decode; returns null on characters outside the alphabet.
 function base32Decode(input) {
   if (typeof input !== "string") return null;
   const normalized = input.toUpperCase().replace(/[\s=]/g, "");
@@ -86,7 +84,6 @@ function totp(secret, options = {}) {
   return hotp(secret, counter, { digits, algorithm });
 }
 
-// Constant-time compare that tolerates different lengths without leaking.
 function timingSafeStringEqual(a, b) {
   const bufA = Buffer.from(String(a), "utf8");
   const bufB = Buffer.from(String(b), "utf8");
@@ -94,7 +91,6 @@ function timingSafeStringEqual(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-// Accepts the current step plus a ±window skew; returns { valid, delta }.
 function verifyTotp(secret, token, options = {}) {
   const {
     window = 1,
@@ -120,13 +116,11 @@ function verifyTotp(secret, token, options = {}) {
   return { valid: false, delta: null };
 }
 
-// Useful for client-side countdown UI.
 function getRemainingSeconds(step = DEFAULT_STEP_SECONDS, time = Date.now()) {
   const elapsed = Math.floor(time / 1000) % step;
   return step - elapsed;
 }
 
-// otpauth:// URI consumed by Google Authenticator, Aegis and 1Password.
 function buildOtpAuthUri({
   secret,
   accountName,
@@ -147,7 +141,6 @@ function buildOtpAuthUri({
   return `otpauth://totp/${issuerLabel}${label}?${params.toString()}`;
 }
 
-// Single-use recovery codes; only the SHA-256 hash is ever persisted.
 function hashRecoveryCode(code) {
   return crypto
     .createHash("sha256")
@@ -158,7 +151,6 @@ function hashRecoveryCode(code) {
 function generateRecoveryCodes(count = 10) {
   const codes = [];
   for (let i = 0; i < count; i++) {
-    // 10 random bytes -> 16 base32 chars, grouped in 4s for readability.
     const raw = base32Encode(crypto.randomBytes(10));
     const code = raw.match(/.{1,4}/g).join("-");
     codes.push({ code, hash: hashRecoveryCode(code) });
@@ -166,7 +158,6 @@ function generateRecoveryCodes(count = 10) {
   return codes;
 }
 
-// Constant-time scan of stored hashes; the caller deletes the match.
 function verifyRecoveryCode(code, hashes) {
   if (!code || !Array.isArray(hashes) || hashes.length === 0) {
     return { valid: false, index: -1 };

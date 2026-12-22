@@ -13,6 +13,8 @@
     "migrate:down": "npm --prefix apps/server run migrate:down",
     "build": "npm --prefix apps/web run build",
     "typecheck": "npm --prefix apps/web run typecheck",
+    "lint:lines": "node scripts/check-file-limits.mjs",
+    "lint": "node scripts/check-file-limits.mjs && npm run typecheck",
     "test": "npm --prefix apps/server test && npm --prefix apps/web test",
     "e2e": "node scripts/verify-e2e.mjs",
     "env:check": "node scripts/check-prod-env.mjs",
