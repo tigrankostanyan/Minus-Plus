@@ -64,6 +64,11 @@ module.exports = (con, DataTypes) => {
         type: DataTypes.STRING(64),
         allowNull: true,
       },
+      searchTokenVersion: {
+        type: DataTypes.TINYINT.UNSIGNED,
+        allowNull: false,
+        defaultValue: 0,
+      },
       address: {
         type: DataTypes.TEXT,
         allowNull: false,

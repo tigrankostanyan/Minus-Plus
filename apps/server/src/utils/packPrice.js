@@ -92,7 +92,11 @@ function getDefaultPack(product) {
 }
 
 function getPackMultiplier(baseUnit, packOptions, selectedPack) {
-  const basePack = getDefaultPack({ unit: baseUnit, packOptions });
+  const cleanBase = String(baseUnit || "").trim();
+  const basePack =
+    cleanBase && parsePackMeasure(cleanBase).value > 0
+      ? cleanBase
+      : getDefaultPack({ unit: cleanBase, packOptions });
   if (!selectedPack || selectedPack === basePack) return 1;
 
   const baseMeasure = parsePackMeasure(basePack);
@@ -108,6 +112,39 @@ function getPackMultiplier(baseUnit, packOptions, selectedPack) {
   }
 
   return 1;
+}
+
+function parsePackOptionsValue(raw) {
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+function computeLegacyOrderItemStockUnits(item, product) {
+  if (!item || typeof item !== "object") return 0;
+  if (item.stockUnits !== null && item.stockUnits !== undefined && item.stockUnits !== "") {
+    const storedUnits = Number(item.stockUnits);
+    if (Number.isInteger(storedUnits) && storedUnits > 0) {
+      return storedUnits;
+    }
+  }
+  const qty = Number(item.quantity);
+  if (!Number.isFinite(qty) || qty <= 0) return 0;
+
+  if (product && (product.unit !== undefined || product.packOptions !== undefined)) {
+    const parsedPackOptions = parsePackOptionsValue(product.packOptions);
+    const compatiblePacks = filterCompatiblePackOptions(product.unit, parsedPackOptions);
+    return getPackStockUnits(qty, product.unit, compatiblePacks, item.selectedPack);
+  }
+
+  return Math.max(1, Math.round(qty));
 }
 
 function getPackStockUnits(quantity, baseUnit, packOptions, selectedPack) {
@@ -133,4 +170,5 @@ module.exports = {
   getPackMultiplier,
   getPackStockUnits,
   getPackPrice,
+  computeLegacyOrderItemStockUnits,
 };

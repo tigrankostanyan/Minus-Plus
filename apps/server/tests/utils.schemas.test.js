@@ -67,6 +67,15 @@ describe("schemas validation", () => {
     expect(() =>
       validateContactUpdatePayload({ deliveryFee: -50 }),
     ).toThrow();
+
+    // BUG-12: defaultDeliveryDistrict enforces max length 100 matching orders.deliveryDistrict VARCHAR(100)
+    expect(
+      validateContactUpdatePayload({ defaultDeliveryDistrict: "  Հառիճ  " })
+        .defaultDeliveryDistrict,
+    ).toBe("Հառիճ");
+    expect(() =>
+      validateContactUpdatePayload({ defaultDeliveryDistrict: "ա".repeat(101) }),
+    ).toThrow();
   });
 
   test("product JSON validators enforce shape and bounds", () => {

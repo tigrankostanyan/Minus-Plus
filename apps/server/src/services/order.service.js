@@ -4,10 +4,23 @@ const cache = require("../utils/cache");
 const { runInTransaction } = require("../utils/transaction");
 const { escapeLikeSearch } = require("../utils/sqlEscape");
 const { sanitizeSearchQuery } = require("../utils/searchSanitize");
-const { getDefaultPack, getPackPrice, getPackStockUnits } = require("../utils/packPrice");
+const {
+  getDefaultPack,
+  getPackPrice,
+  getPackStockUnits,
+  filterCompatiblePackOptions,
+  computeLegacyOrderItemStockUnits,
+} = require("../utils/packPrice");
 const { resolveRegularPrice } = require("../utils/pricing");
 const { normalizeArmenianPhone, isValidArmenianPhone } = require("../utils/phone");
-const { blindIndex, isPiiEncryptionEnabled } = require("../lib/piiCrypto");
+const {
+  blindIndex,
+  isPiiEncryptionEnabled,
+  isEncrypted,
+  decryptPii,
+  extractOrderSearchTokens,
+  extractQuerySearchTokens,
+} = require("../lib/piiCrypto");
 const repo = require("../repositories/orderRepository");
 const DB = require("../models");
 const { Order, OrderItem, Product, Contact, Deal } = DB.models;
@@ -53,6 +66,20 @@ const ALL_PAYMENT_METHODS = ["cash", "card"];
 const MAX_ORDER_ITEMS = 100;
 const MAX_ITEM_QTY = 999;
 const MAX_TIMEFRAME_LENGTH = 120;
+const FALLBACK_DELIVERY_DISTRICT = "Ք․ Արթիկ";
+const MAX_SEARCH_CANDIDATES = 2000;
+const SEARCH_CANDIDATE_CHUNK_SIZE = 250;
+const SEARCH_STREAM_CHUNK_SIZE = 500;
+const SEARCH_ROW_ATTRIBUTES = [
+  "id",
+  "orderNumber",
+  "customerName",
+  "phone",
+  "address",
+  "deliveryDistrict",
+  "locationResolvedAddress",
+  "createdAt",
+];
 
 function sanitizeMapsUrl(raw) {
   if (typeof raw !== "string") return null;
@@ -105,18 +132,76 @@ async function findByIdempotencyKey(idempotencyKey) {
 
 async function getDeliveryRules() {
   const contact = await Contact.findOne({
-    attributes: ["freeDeliveryThreshold", "deliveryFee", "deliveryDistricts"],
+    attributes: [
+      "freeDeliveryThreshold",
+      "deliveryFee",
+      "defaultDeliveryDistrict",
+      "deliveryDistricts",
+    ],
   });
   const deliveryDistricts = Array.isArray(contact?.deliveryDistricts)
-    ? contact.deliveryDistricts
-        .map((d) => String(d ?? "").trim())
-        .filter(Boolean)
+    ? Array.from(
+        new Set(
+          contact.deliveryDistricts
+            .map((d) => String(d ?? "").trim().slice(0, 100))
+            .filter(Boolean),
+        ),
+      )
     : [];
+  const defaultDeliveryDistrict =
+    typeof contact?.defaultDeliveryDistrict === "string"
+      ? contact.defaultDeliveryDistrict.trim().slice(0, 100)
+      : "";
   return {
     freeThreshold: Number(contact?.freeDeliveryThreshold ?? 10000),
     deliveryFee: Number(contact?.deliveryFee ?? 800),
+    defaultDeliveryDistrict,
     deliveryDistricts,
   };
+}
+
+function resolveDeliveryDistrict(
+  rawDeliveryDistrict,
+  { defaultDeliveryDistrict, deliveryDistricts } = {},
+) {
+  const raw =
+    typeof rawDeliveryDistrict === "string"
+      ? rawDeliveryDistrict.trim().slice(0, 100)
+      : "";
+  const configuredDefault =
+    typeof defaultDeliveryDistrict === "string"
+      ? defaultDeliveryDistrict.trim().slice(0, 100)
+      : "";
+  const districts = Array.isArray(deliveryDistricts)
+    ? Array.from(
+        new Set(
+          deliveryDistricts
+            .map((d) => String(d ?? "").trim().slice(0, 100))
+            .filter(Boolean),
+        ),
+      )
+    : [];
+
+  let effectiveDefault;
+  let allowedDistricts;
+  if (districts.length > 0) {
+    effectiveDefault =
+      configuredDefault && districts.includes(configuredDefault)
+        ? configuredDefault
+        : districts[0];
+    allowedDistricts = districts;
+  } else {
+    effectiveDefault = configuredDefault || FALLBACK_DELIVERY_DISTRICT;
+    allowedDistricts = [effectiveDefault];
+  }
+
+  if (!raw) {
+    return effectiveDefault;
+  }
+  if (!allowedDistricts.includes(raw)) {
+    throw new AppError("Առաքման նշված բնակավայրը չի սպասարկվում", 400);
+  }
+  return raw;
 }
 
 function markIdempotentReplay(order) {
@@ -225,7 +310,6 @@ async function createOrder(body) {
     typeof body?.deliveryDistrict === "string"
       ? body.deliveryDistrict.trim().slice(0, 100)
       : "";
-  let deliveryDistrict = rawDeliveryDistrict || "Ք․ Արթիկ";
   const rawPayment = body?.payment ?? body?.payment_method;
   let payment = "cash";
   if (rawPayment !== undefined && rawPayment !== null && String(rawPayment).trim() !== "") {
@@ -261,19 +345,9 @@ async function createOrder(body) {
     throw new AppError(`Պատվերում ապրանքների առավելագույն քանակը ${MAX_ORDER_ITEMS} է`, 400);
   }
 
-  const {
-    freeThreshold,
-    deliveryFee: baseDeliveryFee,
-    deliveryDistricts,
-  } = await getDeliveryRules();
-
-  if (deliveryDistricts.length > 0) {
-    if (!rawDeliveryDistrict) {
-      deliveryDistrict = deliveryDistricts[0];
-    } else if (!deliveryDistricts.includes(rawDeliveryDistrict)) {
-      throw new AppError("Առաքման նշված բնակավայրը չի սպասարկվում", 400);
-    }
-  }
+  const deliveryRules = await getDeliveryRules();
+  const { freeThreshold, deliveryFee: baseDeliveryFee } = deliveryRules;
+  const deliveryDistrict = resolveDeliveryDistrict(rawDeliveryDistrict, deliveryRules);
 
   let created;
   try {
@@ -376,11 +450,11 @@ async function createOrder(body) {
       if (!product || !product.isActive) {
         throw new AppError("Ապրանքը հասանելի չէ", 404);
       }
-      const packOptions = Array.isArray(product.packOptions) ? product.packOptions : [];
+      const packOptions = filterCompatiblePackOptions(product.unit, product.packOptions);
       const selectedPack =
         reqItem.rawPack && packOptions.includes(reqItem.rawPack)
           ? reqItem.rawPack
-          : getDefaultPack(product);
+          : getDefaultPack({ unit: product.unit, packOptions });
       const stockUnits = getPackStockUnits(reqItem.qty, product.unit, packOptions, selectedPack);
 
       totalQtyByProductId.set(
@@ -464,6 +538,22 @@ async function createOrder(body) {
     const validAcc =
       Number.isFinite(rawAcc) && rawAcc >= 0 ? Math.min(100000, Math.round(rawAcc)) : null;
 
+    const locationResolvedAddress = loc?.resolvedAddress
+      ? String(loc.resolvedAddress).trim().slice(0, 500)
+      : null;
+    const shouldSyncSearchTokens =
+      isPiiEncryptionEnabled() && typeof repo.syncOrderSearchTokens === "function";
+    const searchTokens = shouldSyncSearchTokens
+      ? extractOrderSearchTokens({
+          orderNumber,
+          customerName,
+          phone,
+          address,
+          deliveryDistrict,
+          locationResolvedAddress,
+        })
+      : [];
+
     const order = await Order.create(
       {
         orderNumber,
@@ -472,13 +562,12 @@ async function createOrder(body) {
         phone,
         address,
         deliveryDistrict,
+        ...(shouldSyncSearchTokens ? { searchTokenVersion: 1 } : {}),
         locationLat: validLat,
         locationLng: validLng,
         locationAccuracy: validAcc,
         locationMapsUrl: sanitizeMapsUrl(loc?.mapsUrl),
-        locationResolvedAddress: loc?.resolvedAddress
-          ? String(loc.resolvedAddress).trim().slice(0, 500)
-          : null,
+        locationResolvedAddress,
         paymentMethod: payment,
         paymentStatus: "pending",
         promoCode: null,
@@ -496,6 +585,10 @@ async function createOrder(body) {
       },
       { transaction: t },
     );
+
+    if (shouldSyncSearchTokens && searchTokens.length > 0) {
+      await repo.syncOrderSearchTokens(order.id, searchTokens, t);
+    }
 
     await OrderItem.bulkCreate(
       preparedItems.map((item) => ({ ...item, orderId: order.id })),
@@ -538,6 +631,236 @@ async function createOrder(body) {
   return fullOrder;
 }
 
+function readSearchableField(row, field) {
+  const val = row?.[field];
+  if (val === null || val === undefined) return "";
+  const str = String(val);
+  if (!str) return "";
+  return isEncrypted(str) ? decryptPii(str) : str;
+}
+
+function buildEncryptedOrderSearchMatcher(q) {
+  const needle = q.normalize("NFC").toLowerCase();
+  const phoneDigitsNeedle = q.replace(/\D/g, "");
+  const normalizedPhoneNeedle = normalizeArmenianPhone(q);
+  const phoneKey = normalizedPhoneNeedle || q.replace(/\s+/g, "");
+  const phoneIdx = blindIndex(phoneKey);
+  const { textTokenHashes, phoneTokenHashes } = extractQuerySearchTokens(q);
+
+  const matches = (row) => {
+    // 1. Check plaintext indexed/non-encrypted columns first (zero decryption when matched).
+    const orderNum = String(row?.orderNumber || "").normalize("NFC").toLowerCase();
+    if (orderNum.includes(needle)) return true;
+    const custName = String(row?.customerName || "").normalize("NFC").toLowerCase();
+    if (custName.includes(needle)) return true;
+    const dist = String(row?.deliveryDistrict || "").normalize("NFC").toLowerCase();
+    if (dist.includes(needle)) return true;
+
+    // 2. Lazily decrypt phone only when needed.
+    const rawPhone = readSearchableField(row, "phone");
+    if (rawPhone) {
+      if (rawPhone.normalize("NFC").toLowerCase().includes(needle)) return true;
+      if (normalizedPhoneNeedle || phoneDigitsNeedle.length >= 3) {
+        const phoneDigits = rawPhone.replace(/\D/g, "");
+        const normalizedRowPhone = normalizeArmenianPhone(rawPhone);
+        if (
+          (normalizedPhoneNeedle && normalizedRowPhone === normalizedPhoneNeedle) ||
+          (phoneDigitsNeedle.length >= 3 &&
+            (phoneDigits.includes(phoneDigitsNeedle) ||
+              (normalizedRowPhone && normalizedRowPhone.includes(phoneDigitsNeedle))))
+        ) {
+          return true;
+        }
+      }
+    }
+
+    // 3. Lazily decrypt address and locationResolvedAddress only if still unmatched.
+    const addr = readSearchableField(row, "address");
+    if (addr && addr.normalize("NFC").toLowerCase().includes(needle)) return true;
+
+    const resolvedAddr = readSearchableField(row, "locationResolvedAddress");
+    if (resolvedAddr && resolvedAddr.normalize("NFC").toLowerCase().includes(needle)) {
+      return true;
+    }
+
+    return false;
+  };
+
+  return { matches, phoneIdx, textTokenHashes, phoneTokenHashes };
+}
+
+async function fetchFallbackSearchChunk(where, cursor, limit) {
+  let finalWhere = where;
+  if (
+    cursor &&
+    cursor.createdAt !== undefined &&
+    cursor.id !== undefined &&
+    Op.and &&
+    Op.lt
+  ) {
+    finalWhere = {
+      [Op.and]: [
+        where,
+        {
+          [Op.or]: [
+            { createdAt: { [Op.lt]: cursor.createdAt } },
+            { createdAt: cursor.createdAt, id: { [Op.lt]: cursor.id } },
+          ],
+        },
+      ],
+    };
+  }
+  return Order.findAll({
+    where: finalWhere,
+    attributes: SEARCH_ROW_ATTRIBUTES,
+    order: [
+      ["createdAt", "DESC"],
+      ["id", "DESC"],
+    ],
+    limit,
+    raw: true,
+  });
+}
+
+async function scanEncryptedOrders({
+  where,
+  matcher,
+  offset,
+  limit,
+}) {
+  let total = 0;
+  const pageIds = [];
+  const collectMatch = (row) => {
+    if (!matcher.matches(row)) return;
+    if (total >= offset && pageIds.length < limit) {
+      pageIds.push(row.id);
+    }
+    total += 1;
+  };
+
+  const hasRepoSearch =
+    typeof repo.findSearchCandidateIds === "function" &&
+    typeof repo.fetchOrderSearchChunk === "function";
+  const canUseIndexedTier =
+    hasRepoSearch &&
+    (matcher.textTokenHashes.length > 0 ||
+      matcher.phoneTokenHashes.length > 0 ||
+      Boolean(matcher.phoneIdx));
+
+  if (canUseIndexedTier) {
+    let { ids: candidateIds, overflow } = await repo.findSearchCandidateIds({
+      filters: where,
+      textTokenHashes: matcher.textTokenHashes,
+      phoneTokenHashes: matcher.phoneTokenHashes,
+      phoneBlindIndex: matcher.phoneIdx,
+      maxCandidates: MAX_SEARCH_CANDIDATES + 1,
+    });
+
+    if (!overflow && typeof repo.hasUnindexedOrders === "function" && (await repo.hasUnindexedOrders(where))) {
+      const merged = new Set(candidateIds);
+      let unindexedCursor = null;
+      while (!overflow) {
+        const chunk = await repo.fetchOrderSearchChunk({
+          filters: where,
+          onlyUnindexed: true,
+          cursor: unindexedCursor,
+          limit: SEARCH_STREAM_CHUNK_SIZE,
+        });
+        if (!Array.isArray(chunk) || chunk.length === 0) break;
+        for (const row of chunk) {
+          if (matcher.matches(row)) {
+            merged.add(Number(row.id));
+            if (merged.size > MAX_SEARCH_CANDIDATES) {
+              overflow = true;
+              break;
+            }
+          }
+        }
+        if (chunk.length < SEARCH_STREAM_CHUNK_SIZE) break;
+        const last = chunk[chunk.length - 1];
+        if (
+          unindexedCursor &&
+          unindexedCursor.id === last.id &&
+          unindexedCursor.createdAt === last.createdAt
+        ) {
+          break;
+        }
+        unindexedCursor = { createdAt: last.createdAt, id: last.id };
+      }
+      if (!overflow) {
+        candidateIds = Array.from(merged);
+      }
+    }
+
+    if (!overflow) {
+      if (candidateIds.length === 0) {
+        return { total: 0, pageIds: [] };
+      }
+      let cursor = null;
+      while (true) {
+        const chunk = await repo.fetchOrderSearchChunk({
+          filters: where,
+          candidateIds,
+          cursor,
+          limit: SEARCH_CANDIDATE_CHUNK_SIZE,
+        });
+        if (!Array.isArray(chunk) || chunk.length === 0) break;
+        for (const row of chunk) {
+          collectMatch(row);
+        }
+        if (chunk.length < SEARCH_CANDIDATE_CHUNK_SIZE) break;
+        const last = chunk[chunk.length - 1];
+        if (cursor && cursor.id === last.id && cursor.createdAt === last.createdAt) {
+          break;
+        }
+        cursor = { createdAt: last.createdAt, id: last.id };
+      }
+      return { total, pageIds };
+    }
+  }
+
+  // Tier 2: bounded keyset-chunked streaming fallback (never loads all orders at once).
+  const tokenFilter =
+    matcher.textTokenHashes.length > 0 ||
+    matcher.phoneTokenHashes.length > 0 ||
+    matcher.phoneIdx
+      ? {
+          textTokenHashes: matcher.textTokenHashes,
+          phoneTokenHashes: matcher.phoneTokenHashes,
+          phoneBlindIndex: matcher.phoneIdx,
+        }
+      : null;
+
+  let cursor = null;
+  while (true) {
+    const chunk =
+      typeof repo.fetchOrderSearchChunk === "function"
+        ? await repo.fetchOrderSearchChunk({
+            filters: where,
+            tokenFilter,
+            cursor,
+            limit: SEARCH_STREAM_CHUNK_SIZE,
+          })
+        : await fetchFallbackSearchChunk(where, cursor, SEARCH_STREAM_CHUNK_SIZE);
+    if (!Array.isArray(chunk) || chunk.length === 0) break;
+    for (const row of chunk) {
+      collectMatch(row);
+    }
+    if (chunk.length < SEARCH_STREAM_CHUNK_SIZE) break;
+    const last = chunk[chunk.length - 1];
+    if (cursor && cursor.id === last.id) {
+      break;
+    }
+    cursor = {
+      createdAt: last.createdAt,
+      createdAtCursor: last.createdAtCursor,
+      id: last.id,
+    };
+  }
+
+  return { total, pageIds };
+}
+
 async function listOrders(query = {}) {
   const page = Math.max(1, parseInt(query.page, 10) || 1);
   const limit = Math.max(1, Math.min(100, parseInt(query.limit, 10) || 20));
@@ -557,62 +880,13 @@ async function listOrders(query = {}) {
   }
   const q = sanitizeSearchQuery(query.q, { mode: "contact", maxLength: 100 });
   if (q && isPiiEncryptionEnabled()) {
-    // When PII encryption is active, phone and address are AES-256-GCM ciphertext
-    // in MySQL so SQL LIKE cannot match them. Load only searchable columns for
-    // orders matching the non-search filters, decrypt via model getters, filter
-    // in memory, and then hydrate only the requested page.
-    const candidates = await Order.findAll({
+    const matcher = buildEncryptedOrderSearchMatcher(q);
+    const { total, pageIds } = await scanEncryptedOrders({
       where,
-      attributes: [
-        "id",
-        "orderNumber",
-        "customerName",
-        "phone",
-        "address",
-        "deliveryDistrict",
-        "locationResolvedAddress",
-        "createdAt",
-      ],
-      order: [["createdAt", "DESC"]],
+      matcher,
+      offset,
+      limit,
     });
-
-    const needle = q.toLowerCase();
-    const phoneDigitsNeedle = q.replace(/\D/g, "");
-    const normalizedPhoneNeedle = normalizeArmenianPhone(q);
-
-    const matchedIds = [];
-    for (const row of candidates) {
-      const orderNum = String(row.orderNumber || "").toLowerCase();
-      const custName = String(row.customerName || "").toLowerCase();
-      const dist = String(row.deliveryDistrict || "").toLowerCase();
-      const addr = String(row.address || "").toLowerCase();
-      const resolvedAddr = String(row.locationResolvedAddress || "").toLowerCase();
-      const rawPhone = String(row.phone || "");
-      const phoneLower = rawPhone.toLowerCase();
-      const phoneDigits = rawPhone.replace(/\D/g, "");
-      const normalizedRowPhone = normalizeArmenianPhone(rawPhone);
-
-      const textMatch =
-        orderNum.includes(needle) ||
-        custName.includes(needle) ||
-        dist.includes(needle) ||
-        addr.includes(needle) ||
-        resolvedAddr.includes(needle) ||
-        phoneLower.includes(needle);
-
-      const phoneMatch =
-        (normalizedPhoneNeedle && normalizedRowPhone === normalizedPhoneNeedle) ||
-        (phoneDigitsNeedle.length >= 3 &&
-          (phoneDigits.includes(phoneDigitsNeedle) ||
-            (normalizedRowPhone && normalizedRowPhone.includes(phoneDigitsNeedle))));
-
-      if (textMatch || phoneMatch) {
-        matchedIds.push(row.id);
-      }
-    }
-
-    const total = matchedIds.length;
-    const pageIds = matchedIds.slice(offset, offset + limit);
     if (pageIds.length === 0) {
       return { orders: [], total, page, limit };
     }
@@ -668,20 +942,9 @@ async function restoreOrderInventory(items, t) {
     });
     for (const product of products) {
       const productItems = itemsByProductId.get(product.id) || [];
-      const packOptions = Array.isArray(product.packOptions) ? product.packOptions : [];
       let addStockUnits = 0;
       for (const item of productItems) {
-        const storedUnits = Number(item.stockUnits);
-        if (Number.isInteger(storedUnits) && storedUnits > 0) {
-          addStockUnits += storedUnits;
-        } else {
-          addStockUnits += getPackStockUnits(
-            item.quantity,
-            product.unit,
-            packOptions,
-            item.selectedPack,
-          );
-        }
+        addStockUnits += computeLegacyOrderItemStockUnits(item, product);
       }
       if (addStockUnits > 0) {
         await product.update({ stock: product.stock + addStockUnits }, { transaction: t });
@@ -848,6 +1111,7 @@ module.exports = {
   CHECKOUT_PAYMENT_METHODS,
   ALL_PAYMENT_METHODS,
   createOrder,
+  resolveDeliveryDistrict,
   findByIdempotencyKey,
   listOrders,
   getById,

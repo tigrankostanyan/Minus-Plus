@@ -33,6 +33,10 @@ const mockContactModel = {
 const mockRepo = {
   findById: jest.fn(),
   findAndCountAll: jest.fn(),
+  syncOrderSearchTokens: jest.fn(async () => {}),
+  hasUnindexedOrders: jest.fn(async () => false),
+  findSearchCandidateIds: jest.fn(async () => ({ ids: [], overflow: false })),
+  fetchOrderSearchChunk: jest.fn(async () => []),
 };
 
 jest.mock("../src/utils/transaction", () => ({
@@ -47,7 +51,13 @@ jest.mock("../src/lib/sse", () => ({
 jest.mock("../src/repositories/orderRepository", () => mockRepo);
 jest.mock("../src/models", () => ({
   Sequelize: {
-    Op: { or: Symbol("or"), gt: Symbol("gt"), like: Symbol("like") },
+    Op: {
+      or: Symbol("or"),
+      and: Symbol("and"),
+      gt: Symbol("gt"),
+      lt: Symbol("lt"),
+      like: Symbol("like"),
+    },
   },
   models: {
     Order: mockOrderModel,
@@ -92,8 +102,17 @@ const baseOrderBody = {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockContactModel.findOne.mockResolvedValue({ freeDeliveryThreshold: 10000, deliveryFee: 800 });
+  mockContactModel.findOne.mockResolvedValue({
+    freeDeliveryThreshold: 10000,
+    deliveryFee: 800,
+    defaultDeliveryDistrict: "Ք․ Արթիկ",
+    deliveryDistricts: [],
+  });
   mockDealModel.findAll.mockResolvedValue([]);
+  mockRepo.syncOrderSearchTokens.mockResolvedValue(undefined);
+  mockRepo.hasUnindexedOrders.mockResolvedValue(false);
+  mockRepo.findSearchCandidateIds.mockResolvedValue({ ids: [], overflow: false });
+  mockRepo.fetchOrderSearchChunk.mockResolvedValue([]);
 });
 
 describe("orderService.createOrder", () => {
@@ -521,7 +540,11 @@ describe("orderService.updateStatus (state machine & delivery timeframe)", () =>
           locationResolvedAddress: null,
         },
       ];
-      mockOrderModel.findAll.mockResolvedValueOnce(candidateRows);
+      mockRepo.fetchOrderSearchChunk.mockResolvedValueOnce(candidateRows);
+      mockRepo.findSearchCandidateIds.mockResolvedValueOnce({
+        ids: [101, 102],
+        overflow: false,
+      });
       mockRepo.findAndCountAll.mockResolvedValueOnce({
         count: 1,
         rows: [candidateRows[0]],
@@ -535,7 +558,11 @@ describe("orderService.updateStatus (state machine & delivery timeframe)", () =>
         expect.objectContaining({ where: { id: [101] } }),
       );
 
-      mockOrderModel.findAll.mockResolvedValueOnce(candidateRows);
+      mockRepo.findSearchCandidateIds.mockResolvedValueOnce({
+        ids: [102],
+        overflow: false,
+      });
+      mockRepo.fetchOrderSearchChunk.mockResolvedValueOnce([candidateRows[1]]);
       mockRepo.findAndCountAll.mockResolvedValueOnce({
         count: 1,
         rows: [candidateRows[1]],
@@ -544,6 +571,206 @@ describe("orderService.updateStatus (state machine & delivery timeframe)", () =>
       const byPartialPhone = await orderService.listOrders({ q: "8887", page: 1, limit: 20 });
       expect(byPartialPhone.total).toBe(1);
       expect(byPartialPhone.orders[0].id).toBe(102);
+    } finally {
+      if (prevKey === undefined) delete process.env.PII_ENCRYPTION_KEY;
+      else process.env.PII_ENCRYPTION_KEY = prevKey;
+    }
+  });
+
+  test("BUG-11: legacy order with null stockUnits restores accurately even when base unit was removed from packOptions, and removeOrder restores stored stockUnits", async () => {
+    const cheese = makeProduct({
+      id: 9,
+      unit: "500 գ",
+      packOptions: ["1 կգ", "2 կգ"], // base unit removed from packOptions
+      stock: 2,
+    });
+    const order = makeOrder("CONFIRMED", { id: 901 });
+    mockOrderModel.findByPk.mockResolvedValueOnce(order);
+    mockOrderItemModel.findAll.mockResolvedValueOnce([
+      { productId: 9, quantity: 3, selectedPack: "1 կգ", stockUnits: null },
+    ]);
+    mockProductModel.findAll.mockResolvedValueOnce([cheese]);
+    mockRepo.findById.mockResolvedValueOnce(order);
+
+    await orderService.updateStatus(901, { status: "CANCELLED" }, 7);
+    // 3 × 1 կգ relative to base unit 500 գ = 6 units (2 + 6 = 8), NOT 3
+    expect(cheese.update).toHaveBeenCalledWith({ stock: 8 }, expect.any(Object));
+
+    // removeOrder also honors stored stockUnits after unit/packOptions changed
+    cheese.unit = "1 կգ";
+    cheese.packOptions = ["1 կգ"];
+    cheese.stock = 1;
+    const activeOrder = makeOrder("PENDING_APPROVAL", { id: 902 });
+    mockOrderModel.findByPk.mockResolvedValueOnce(activeOrder);
+    mockOrderItemModel.findAll.mockResolvedValueOnce([
+      { productId: 9, quantity: 2, selectedPack: "1 կգ", stockUnits: 4 },
+    ]);
+    mockProductModel.findAll.mockResolvedValueOnce([cheese]);
+
+    await orderService.removeOrder(902);
+    expect(cheese.update).toHaveBeenLastCalledWith({ stock: 5 }, expect.any(Object));
+    expect(activeOrder.update).toHaveBeenCalledWith(
+      expect.objectContaining({ deletedAt: expect.any(Date) }),
+      expect.any(Object),
+    );
+  });
+
+  test("BUG-12: uses admin defaultDeliveryDistrict and validates strictly when deliveryDistricts is empty", async () => {
+    // 1. Default district in list (not first element)
+    expect(
+      orderService.resolveDeliveryDistrict("", {
+        defaultDeliveryDistrict: "Հառիճ",
+        deliveryDistricts: ["Ք․ Արթիկ", "Հառիճ", "Նահապետավան"],
+      }),
+    ).toBe("Հառիճ");
+
+    // 2. Default not in list falls back to first configured district
+    expect(
+      orderService.resolveDeliveryDistrict("", {
+        defaultDeliveryDistrict: "Հին Գյուղ",
+        deliveryDistricts: ["Պեմզաշեն", "Հառիճ"],
+      }),
+    ).toBe("Պեմզաշեն");
+
+    // 3. Empty deliveryDistricts uses admin defaultDeliveryDistrict
+    expect(
+      orderService.resolveDeliveryDistrict("", {
+        defaultDeliveryDistrict: "Ք․ Մարալիկ",
+        deliveryDistricts: [],
+      }),
+    ).toBe("Ք․ Մարալիկ");
+
+    // 4. Empty deliveryDistricts accepts exact admin defaultDeliveryDistrict
+    expect(
+      orderService.resolveDeliveryDistrict("Ք․ Մարալիկ", {
+        defaultDeliveryDistrict: "Ք․ Մարալիկ",
+        deliveryDistricts: [],
+      }),
+    ).toBe("Ք․ Մարալիկ");
+
+    // 5. Empty deliveryDistricts rejects arbitrary unconfigured district with 400
+    expect(() =>
+      orderService.resolveDeliveryDistrict("Երևան", {
+        defaultDeliveryDistrict: "Ք․ Մարալիկ",
+        deliveryDistricts: [],
+      }),
+    ).toThrow(expect.objectContaining({ statusCode: 400 }));
+
+    // 6. Missing Contact/default falls back to Ք․ Արթիկ
+    expect(orderService.resolveDeliveryDistrict("", {})).toBe("Ք․ Արթիկ");
+
+    // 7. End-to-end createOrder persists admin defaultDeliveryDistrict when omitted
+    mockContactModel.findOne.mockResolvedValueOnce({
+      freeDeliveryThreshold: 10000,
+      deliveryFee: 800,
+      defaultDeliveryDistrict: "Ք․ Մարալիկ",
+      deliveryDistricts: [],
+    });
+    const p1 = makeProduct({ id: 1, sku: "pm-1", stock: 10 });
+    mockOrderModel.findOne.mockResolvedValue(null);
+    mockProductModel.findAll.mockResolvedValueOnce([p1]).mockResolvedValueOnce([p1]);
+    mockOrderModel.create.mockImplementation(async (data) => ({ id: 120, ...data }));
+    mockRepo.findById.mockResolvedValueOnce({ id: 120, deliveryDistrict: "Ք․ Մարալիկ" });
+
+    const { deliveryDistrict: _omit, ...bodyWithoutDistrict } = baseOrderBody;
+    const created = await orderService.createOrder(bodyWithoutDistrict);
+    expect(mockOrderModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({ deliveryDistrict: "Ք․ Մարալիկ" }),
+      expect.any(Object),
+    );
+    expect(created.deliveryDistrict).toBe("Ք․ Մարալիկ");
+
+    // 8. End-to-end createOrder rejects unsupported district when deliveryDistricts is null
+    mockContactModel.findOne.mockResolvedValueOnce({
+      freeDeliveryThreshold: 10000,
+      deliveryFee: 800,
+      defaultDeliveryDistrict: "Ք․ Մարալիկ",
+      deliveryDistricts: null,
+    });
+    await expect(
+      orderService.createOrder({ ...baseOrderBody, deliveryDistrict: "Չսպասարկվող" }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  test("BUG-13: Tier 1 pagination, unindexed merging, lazy decryption, and Tier 2 bounded chunk streaming", async () => {
+    const pii = require("../src/lib/piiCrypto");
+    const prevKey = process.env.PII_ENCRYPTION_KEY;
+    process.env.PII_ENCRYPTION_KEY = "b".repeat(64);
+    try {
+      const makeEncryptedRow = (id, overrides = {}) => ({
+        id,
+        orderNumber: `PM-${1000 + id}`,
+        customerName: "Արամ",
+        phone: pii.encryptPii("091234567"),
+        address: pii.encryptPii("Աբովյան 10"),
+        deliveryDistrict: "Ք․ Արթիկ",
+        locationResolvedAddress: null,
+        createdAt: new Date(Date.UTC(2026, 11, 22, 12, 0, id)),
+        ...overrides,
+      });
+
+      // A. Tier 1 pagination + unindexed row merge
+      const indexedRows = [
+        makeEncryptedRow(5, { address: pii.encryptPii("Գարեգին Նժդեհ 5") }),
+        makeEncryptedRow(3, { address: pii.encryptPii("Գարեգին Նժդեհ 3") }),
+      ];
+      const unindexedRow = makeEncryptedRow(4, { address: pii.encryptPii("Գարեգին Նժդեհ 4") });
+      mockRepo.findSearchCandidateIds.mockResolvedValueOnce({ ids: [5, 3], overflow: false });
+      mockRepo.hasUnindexedOrders.mockResolvedValueOnce(true);
+      mockRepo.fetchOrderSearchChunk
+        .mockResolvedValueOnce([unindexedRow]) // unindexed scan
+        .mockResolvedValueOnce([indexedRows[0], unindexedRow, indexedRows[1]]); // candidate chunk
+      mockRepo.findAndCountAll.mockResolvedValueOnce({ count: 1, rows: [unindexedRow] });
+
+      const page2 = await orderService.listOrders({ q: "Նժդեհ", page: 2, limit: 1 });
+      expect(page2.total).toBe(3);
+      expect(page2.orders).toHaveLength(1);
+      expect(page2.orders[0].id).toBe(4);
+      expect(mockRepo.findAndCountAll).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: [4] }, limit: 1, offset: 0 }),
+      );
+
+      // Out-of-range page returns empty orders with accurate total
+      mockRepo.findSearchCandidateIds.mockResolvedValueOnce({ ids: [5, 3], overflow: false });
+      mockRepo.hasUnindexedOrders.mockResolvedValueOnce(false);
+      mockRepo.fetchOrderSearchChunk.mockResolvedValueOnce(indexedRows);
+      const page99 = await orderService.listOrders({ q: "Նժդեհ", page: 99, limit: 10 });
+      expect(page99.total).toBe(2);
+      expect(page99.orders).toEqual([]);
+
+      // B. Lazy decryption: matching plaintext orderNumber avoids calling decryptPii
+      const decryptSpy = jest.spyOn(pii, "decryptPii");
+      const plainMatchRow = makeEncryptedRow(7, { orderNumber: "PM-777888" });
+      mockRepo.findSearchCandidateIds.mockResolvedValueOnce({ ids: [7], overflow: false });
+      mockRepo.fetchOrderSearchChunk.mockResolvedValueOnce([plainMatchRow]);
+      mockRepo.findAndCountAll.mockResolvedValueOnce({ count: 1, rows: [plainMatchRow] });
+
+      const byOrderNo = await orderService.listOrders({ q: "PM-777888", page: 1, limit: 10 });
+      expect(byOrderNo.total).toBe(1);
+      expect(decryptSpy).not.toHaveBeenCalled();
+      decryptSpy.mockRestore();
+
+      // C. Tier 2 bounded chunk streaming on overflow (2 chunks: 500 + 2 rows)
+      const chunk1 = Array.from({ length: 500 }, (_, i) =>
+        makeEncryptedRow(1000 - i, {
+          address: pii.encryptPii(i === 10 || i === 250 ? "Մասիս 9" : "Այլ 1"),
+        }),
+      );
+      const chunk2 = [
+        makeEncryptedRow(2, { address: pii.encryptPii("Մասիս 9") }),
+        makeEncryptedRow(1, { address: pii.encryptPii("Այլ 1") }),
+      ];
+      mockRepo.fetchOrderSearchChunk.mockClear();
+      mockRepo.findSearchCandidateIds.mockResolvedValueOnce({ ids: [], overflow: true });
+      mockRepo.fetchOrderSearchChunk
+        .mockResolvedValueOnce(chunk1)
+        .mockResolvedValueOnce(chunk2);
+      mockRepo.findAndCountAll.mockResolvedValueOnce({ count: 1, rows: [chunk2[0]] });
+
+      const streamRes = await orderService.listOrders({ q: "Մասիս", page: 3, limit: 1 });
+      expect(mockRepo.fetchOrderSearchChunk).toHaveBeenCalledTimes(2);
+      expect(streamRes.total).toBe(3);
+      expect(streamRes.orders[0].id).toBe(2);
     } finally {
       if (prevKey === undefined) delete process.env.PII_ENCRYPTION_KEY;
       else process.env.PII_ENCRYPTION_KEY = prevKey;

@@ -209,7 +209,14 @@ function validateContactUpdatePayload(body) {
     if (typeof val !== "string") {
       throw new AppError(`Անվավեր տեքստային դաշտ (${key})`, 400);
     }
-    const maxLen = key === "description" ? 2000 : key === "address" ? 500 : 150;
+    const maxLen =
+      key === "description"
+        ? 2000
+        : key === "address"
+          ? 500
+          : key === "defaultDeliveryDistrict"
+            ? 100
+            : 150;
     const trimmed = val.trim();
     if (trimmed.length > maxLen) {
       throw new AppError(`${key} դաշտը չափազանց երկար է`, 400);

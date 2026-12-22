@@ -20,6 +20,7 @@ const { sanitizeMediaUrl } = require("../security/sanitize");
 const {
   arePacksCompatible,
   filterCompatiblePackOptions,
+  computeLegacyOrderItemStockUnits,
 } = require("../utils/packPrice");
 const {
   validateProductBadge,
@@ -1313,7 +1314,38 @@ async function update(idOrSlug, body, reqFiles = null) {
     (parseBool(body?.clearImage) === true ||
       (typeof body?.image === "string" && /^https?:\/\//i.test(body.image.trim())));
 
+  const packOrUnitChanged =
+    (payload.unit !== undefined && payload.unit !== product.unit) ||
+    payload.packOptions !== undefined;
+
   await runInTransaction(async (t) => {
+    if (packOrUnitChanged) {
+      const OrderItemModel = DB.models?.OrderItem;
+      if (OrderItemModel && typeof OrderItemModel.findAll === "function") {
+        const legacyItems = await OrderItemModel.findAll({
+          where: { productId: product.id, stockUnits: null },
+          attributes: ["id", "quantity", "selectedPack", "stockUnits"],
+          transaction: t,
+        });
+        const snapshotProduct = {
+          unit: product.unit,
+          packOptions: product.packOptions,
+        };
+        for (const item of legacyItems || []) {
+          const computedUnits = computeLegacyOrderItemStockUnits(item, snapshotProduct);
+          if (computedUnits > 0) {
+            if (typeof item.update === "function") {
+              await item.update({ stockUnits: computedUnits }, { transaction: t });
+            } else if (typeof OrderItemModel.update === "function") {
+              await OrderItemModel.update(
+                { stockUnits: computedUnits },
+                { where: { id: item.id }, transaction: t },
+              );
+            }
+          }
+        }
+      }
+    }
     await repo.update(product, payload, t);
     if (shouldClearUploadedImage) {
       await File.destroy({
