@@ -156,8 +156,8 @@ module.exports = (con, DataTypes) => {
       indexes: [
         { fields: ["role"] },
         { fields: ["deleted"] },
-        { unique: true, fields: ["email"] },
-        { unique: true, fields: ["googleId"] },
+        { name: "users_email", unique: true, fields: ["email"] },
+        { name: "users_google_id", unique: true, fields: ["googleId"] },
       ],
       hooks: {
         beforeCreate: async (user) => {

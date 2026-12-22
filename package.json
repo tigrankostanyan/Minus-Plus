@@ -15,6 +15,8 @@
     "env:check": "node scripts/check-prod-env.mjs",
     "db:backup": "node scripts/backup-db.mjs",
     "db:restore": "node scripts/restore-db.mjs",
+    "db:schema:plan": "node scripts/db-sync.mjs --plan",
+    "db:sync:prod": "node scripts/db-sync.mjs --apply --confirm",
     "start:server": "node apps/server/app.js",
     "start:web": "npm --prefix apps/web run start"
   }

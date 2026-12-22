@@ -63,7 +63,11 @@ module.exports = (con, DataTypes) => {
     },
     {
       timestamps: true,
-      indexes: [{ fields: ["orderId"] }, { fields: ["productId"] }],
+      indexes: [
+        { fields: ["orderId"] },
+        { fields: ["productId"] },
+        { name: "idx_order_items_stock_status", fields: ["stockUnitsStatus"] },
+      ],
     },
   );
 };

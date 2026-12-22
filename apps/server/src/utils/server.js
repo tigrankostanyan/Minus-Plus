@@ -7,6 +7,7 @@ const { logJson } = require("./logger");
 const PORT = process.env.PORT || 3300;
 const HOST = process.env.HOST || "127.0.0.1";
 const DB_RETRY_MAX_DELAY_MS = 30 * 1000;
+
 module.exports = function server(app) {
   if (process.env.NODE_ENV === "production" && !isPiiEncryptionEnabled()) {
     console.error(
@@ -25,9 +26,7 @@ module.exports = function server(app) {
   }
   const DB = require("../models");
 
-  // Bind the HTTP listener first: gating it on the DB sync means a
-  // restarting/slow database leaves the server silently not listening,
-  // and every request (including login) dies with an empty reply.
+  // Bind the HTTP listener first: gating it on the DB sync
   const server = app.listen(PORT, HOST, () =>
     console.log(`App running on http://${HOST}:${PORT}...`),
   );
@@ -51,12 +50,12 @@ module.exports = function server(app) {
       try {
         const { jobQueue } = require("./queue");
         if (jobQueue && typeof jobQueue.close === "function") {
-          closeQueue = jobQueue.close().catch(() => {});
+          closeQueue = jobQueue.close().catch(() => { });
         }
-      } catch (_) {}
+      } catch (_) { }
       await Promise.allSettled([
-        DB.con.close().catch(() => {}),
-        typeof redis.quit === "function" ? redis.quit().catch(() => {}) : Promise.resolve(),
+        DB.con.close().catch(() => { }),
+        typeof redis.quit === "function" ? redis.quit().catch(() => { }) : Promise.resolve(),
         closeQueue,
       ]);
       process.exit(code);
@@ -76,10 +75,7 @@ module.exports = function server(app) {
   process.on("SIGTERM", () => gracefulShutdown(0, "SIGTERM received."));
   process.on("SIGINT", () => gracefulShutdown(0, "SIGINT received."));
 
-  // Automatically create missing tables on boot via non-destructive `sync()`
-  // (CREATE TABLE IF NOT EXISTS — never `alter: true`, which in MySQL/Sequelize
-  // creates duplicate UNIQUE indexes). Schema changes on existing tables are
-  // managed explicitly via `npm run migrate:up`. Set DB_SYNC_ON_BOOT=false to skip.
+  // Automatically create missing tables on boot via non-destru syncctive
   const shouldSyncOnBoot = process.env.DB_SYNC_ON_BOOT !== "false";
 
   // Retry with capped backoff so the API self-heals after a DB restart.

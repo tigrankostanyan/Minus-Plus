@@ -34,7 +34,6 @@ module.exports = (con, DataTypes) => {
       orderNumber: {
         type: DataTypes.STRING(32),
         allowNull: false,
-        unique: true,
       },
       userId: {
         type: DataTypes.INTEGER,
@@ -172,12 +171,10 @@ module.exports = (con, DataTypes) => {
       idempotencyKey: {
         type: DataTypes.STRING(64),
         allowNull: true,
-        unique: true,
       },
       trackingToken: {
         type: DataTypes.STRING(64),
         allowNull: true,
-        unique: true,
       },
       statusHistory: {
         type: DataTypes.JSON,
@@ -198,6 +195,9 @@ module.exports = (con, DataTypes) => {
         withDeleted: {},
       },
       indexes: [
+        { name: "orderNumber", unique: true, fields: ["orderNumber"] },
+        { name: "idempotencyKey", unique: true, fields: ["idempotencyKey"] },
+        { name: "trackingToken", unique: true, fields: ["trackingToken"] },
         { fields: ["userId"] },
         { fields: ["userId", "createdAt"] },
         { fields: ["phone"] },
@@ -206,6 +206,11 @@ module.exports = (con, DataTypes) => {
         { fields: ["deliveryDistrict"] },
         { fields: ["createdAt"] },
         { fields: ["deletedAt"] },
+        { name: "idx_orders_deleted_created_id", fields: ["deletedAt", "createdAt", "id"] },
+        {
+          name: "idx_orders_deleted_search_ver_id",
+          fields: ["deletedAt", "searchTokenVersion", "id"],
+        },
       ],
     },
   );

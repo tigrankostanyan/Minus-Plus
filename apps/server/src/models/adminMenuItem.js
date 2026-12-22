@@ -11,7 +11,6 @@ module.exports = (con, DataTypes) => {
       tabKey: {
         type: DataTypes.STRING,
         allowNull: false,
-        unique: true,
       },
       sortControl: {
         type: DataTypes.INTEGER,
@@ -21,6 +20,7 @@ module.exports = (con, DataTypes) => {
     },
     {
       timestamps: true,
+      indexes: [{ name: "tabKey", unique: true, fields: ["tabKey"] }],
     },
   );
 };

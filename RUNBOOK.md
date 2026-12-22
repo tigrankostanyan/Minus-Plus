@@ -15,7 +15,9 @@ Background Worker: Bull Email Queue (`node src/workers/emailWorker.js`) ──�
 ```
 
 ### Critical Design Rules
-- **No `sync({ alter: true })` on boot:** Schema changes happen solely via `npm run migrate:up` (`SequelizeMeta`).
+- **Sequelize Model-First schema management (no separate migrations):** All tables, columns, indexes, constraints, and associations are defined in `apps/server/src/models/`.
+  - **Development:** Server boot runs `sequelize.sync({ alter: true })` (never `force: true`).
+  - **Production:** Server boot runs non-destructive `sequelize.sync()` (`CREATE TABLE IF NOT EXISTS` only — never `alter: true` or `force: true` on boot). Structural changes on existing production tables are applied explicitly via `npm run db:schema:plan` followed by `npm run db:sync:prod` (which takes a mandatory pre-sync backup and runs non-destructive `alter: { drop: false }`).
 - **Fail-closed Redis in production:** If `NODE_ENV=production` and Redis is unreachable/unconfigured, `api` refuses to degrade to an in-memory cache (preventing rate-limit bypass or lost OTP/lockouts).
 - **Anonymous customers, MFA-protected admin:** Customers never create accounts; `REQUIRE_ADMIN_MFA=true` is enforced for admin sessions in production.
 
@@ -31,11 +33,12 @@ Background Worker: Bull Email Queue (`node src/workers/emailWorker.js`) ──�
    npm --prefix apps/web ci
    NODE_ENV=production npm run env:check -- --strict
    ```
-2. Back up DB & apply pending migrations:
+2. Inspect planned DB schema changes, take a backup, and apply controlled schema sync (if any changes are listed):
    ```bash
-   npm run db:backup
-   npm run migrate:up
+   NODE_ENV=production npm run db:schema:plan
+   NODE_ENV=production npm run db:sync:prod
    ```
+   (`db:sync:prod` automatically runs `npm run db:backup` before applying any `ALTER` statements and refuses `force: true`.)
 3. Build frontend assets & reload PM2 cleanly:
    ```bash
    SITE_URL=https://plusminus.am VITE_SITE_URL=https://plusminus.am npm run build
@@ -76,16 +79,16 @@ Expected JSON output: `"status": "db_backup_verified"` and non-zero `sqlBytes`.
    ```bash
    npm run db:restore -- ../plus-minus-backups/<backup-file>.sql.gz.enc --confirm
    ```
-4. Run `npm run migrate:status` and restart services.
+4. Run `NODE_ENV=production npm run db:schema:plan` to verify schema consistency and restart services.
 
 ---
 
-## 4. Database Migrations & Rollback
+## 4. Database Schema Management (Model-First) & Rollback
 
-- Check applied vs pending: `npm run migrate:status`
-- Apply all pending: `npm run migrate:up`
-- Revert last migration: `npm run migrate:down`
-- Never manually `ALTER TABLE` on production without checking `SequelizeMeta` consistency.
+- Inspect planned schema changes (read-only dry-run): `npm run db:schema:plan`
+- Apply controlled production schema changes (mandatory backup + `alter: { drop: false }`): `NODE_ENV=production npm run db:sync:prod`
+- Never use `sequelize.sync({ force: true })` on any real database.
+- If a schema change needs to be rolled back, restore the pre-sync backup created automatically by `db:sync:prod` using `npm run db:restore -- <backup-file> --confirm`.
 
 ---
 
@@ -112,5 +115,5 @@ Expected JSON output: `"status": "db_backup_verified"` and non-zero `sqlBytes`.
 
 ### E. Application Release Rollback
 1. Re-checkout the previous release tag/commit.
-2. If a DB migration ran in the failed release and is backward-incompatible, run `npm run migrate:down` (or restore pre-deploy backup if data changed).
+2. If a schema change in the failed release is backward-incompatible, restore the pre-sync backup created by `db:sync:prod` (`npm run db:restore -- <backup-file> --confirm`).
 3. Rebuild (`npm run build`) and reload `plusminus-api`, `plusminus-worker`, and `plusminus-web` via PM2, then verify `/api/v1/health` and storefront smoke checks.

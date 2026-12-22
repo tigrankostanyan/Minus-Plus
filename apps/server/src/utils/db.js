@@ -3,16 +3,14 @@ const mysql = require("mysql2/promise");
 const dbName = process.env.DB_NAME;
 const dbUsername = process.env.DB_USERNAME;
 const dbPassword = process.env.DB_PASSWORD;
+
 // 'localhost' may resolve to ::1 first and slow/fail the connect; use IPv4.
 const dbSocket = process.env.DB_SOCKET || null;
-const dbHost =
-  process.env.DB_HOST === "localhost" ? "127.0.0.1" : process.env.DB_HOST;
+const dbHost = process.env.DB_HOST === "localhost" ? "127.0.0.1" : process.env.DB_HOST;
 const dbPort = Number(process.env.DB_PORT) || 3306;
 const SAFE_DB_NAME_RE = /^[a-zA-Z0-9_-]{1,64}$/;
-const dbConfig = {
-  ...(dbSocket
-    ? { dialectOptions: { socketPath: dbSocket } }
-    : { host: dbHost, port: dbPort }),
+
+const dbConfig = { ...(dbSocket ? { dialectOptions: { socketPath: dbSocket } } : { host: dbHost, port: dbPort }),
   dialect: "mysql",
   logging: false,
   pool: {
@@ -54,7 +52,6 @@ async function ensureDatabaseExists(opts = {}) {
     );
   } catch (err) {
     // Managed/shared MySQL users often lack global CREATE DATABASE privilege
-    // when the database is already pre-provisioned; let Sequelize connect next.
     if (err?.code !== "ER_DBACCESS_DENIED_ERROR" && err?.errno !== 1044) {
       throw err;
     }

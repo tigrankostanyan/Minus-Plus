@@ -13,7 +13,7 @@ Production-hardened monorepo for the **Plus-Minus** online grocery & storefront 
 ```
 Plus-Minus/
 ├── apps/
-│   ├── server/          # Express REST API, Sequelize models, migrations, worker, Jest suite
+│   ├── server/          # Express REST API, Sequelize models (Model-First), worker
 │   └── web/             # TanStack Start SSR storefront & admin SPA, node:test suite
 ├── deploy/
 │   ├── ecosystem.config.cjs  # PM2 single-VPS process definitions
@@ -21,6 +21,7 @@ Plus-Minus/
 ├── scripts/
 │   ├── backup-db.mjs    # Gzipped + optional AES-256-GCM encrypted mysqldump backup
 │   ├── restore-db.mjs   # Verified decrypt/gunzip + guarded MySQL restore
+│   ├── db-sync.mjs      # Controlled Model-First schema plan & production sync (with pre-sync backup)
 │   ├── check-prod-env.mjs    # Safe env validator (no secret echo)
 │   ├── verify-e2e.mjs   # Headless Chrome CDP multi-viewport & checkout focus E2E
 │   └── dev.mjs          # Unified local dev runner
@@ -28,7 +29,7 @@ Plus-Minus/
 ├── docs/archive/PROJECT_AUDIT.md     # Phase 0 architecture & baseline audit
 ├── docs/archive/PERFORMANCE_REPORT.md
 ├── SECURITY_NOTES.md
-├── RUNBOOK.md           # Operations, migrations, backups & incident playbooks
+├── RUNBOOK.md           # Operations, Model-First schema sync, backups & incident playbooks
 ├── docs/archive/GO_LIVE_CHECKLIST.md # Verified pre-launch gate
 └── CHANGELOG.md
 ```
@@ -42,10 +43,10 @@ Plus-Minus/
    npm --prefix apps/server install
    npm --prefix apps/web install
    ```
-3. Run database migrations & optional initial seed:
+3. Review database schema plan (optional; in development, server boot automatically runs `sequelize.sync({ alter: true })`):
    ```bash
-   npm run migrate:status
-   npm run migrate:up
+   npm run db:schema:plan
+   # (Production controlled sync: NODE_ENV=production npm run db:sync:prod)
    ```
 4. Start dev servers (API on `:3300`, Web on `:5000`):
    ```bash
@@ -61,7 +62,8 @@ Plus-Minus/
 | `npm test` | Run Jest server suite + `node:test` web unit suite |
 | `npm run e2e` | Run headless Chrome multi-viewport & checkout E2E (`scripts/verify-e2e.mjs`) |
 | `npm run env:check` | Validate required env vars (pass `--strict` on production server) |
-| `npm run migrate:up` | Apply pending Sequelize migrations (`SequelizeMeta`) |
+| `npm run db:schema:plan` | Inspect Model-First schema diff against MySQL without modifying data |
+| `npm run db:sync:prod` | Controlled production schema sync (mandatory backup + non-destructive alter, never `force: true`) |
 | `npm run db:backup` | Create compressed (+ encrypted if `BACKUP_ENCRYPTION_KEY` is set) DB backup |
 | `npm run db:restore -- <file> --verify-only` | Verify backup integrity without touching DB |
 

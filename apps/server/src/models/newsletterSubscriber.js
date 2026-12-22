@@ -11,7 +11,6 @@ module.exports = (con, DataTypes) => {
       email: {
         type: DataTypes.STRING(255),
         allowNull: false,
-        unique: true,
         validate: { isEmail: true },
       },
       isActive: {
@@ -22,7 +21,10 @@ module.exports = (con, DataTypes) => {
     },
     {
       timestamps: true,
-      indexes: [{ fields: ["isActive"] }],
+      indexes: [
+        { name: "email", unique: true, fields: ["email"] },
+        { fields: ["isActive"] },
+      ],
     },
   );
 };

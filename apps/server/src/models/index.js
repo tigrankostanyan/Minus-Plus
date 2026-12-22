@@ -12,6 +12,7 @@ DB.models = {
   HeroSlide: require("./heroSlide")(connect, Sequelize.DataTypes),
   Order: require("./order")(connect, Sequelize.DataTypes),
   OrderItem: require("./orderItem")(connect, Sequelize.DataTypes),
+  OrderSearchToken: require("./orderSearchToken")(connect, Sequelize.DataTypes),
   File: require("./file")(connect, Sequelize.DataTypes),
   Contact: require("./contact")(connect, Sequelize.DataTypes),
   ContactMessage: require("./contactMessage")(connect, Sequelize.DataTypes),
@@ -106,6 +107,18 @@ DB.models.Product.hasMany(DB.models.OrderItem, {
 DB.models.OrderItem.belongsTo(DB.models.Product, {
   foreignKey: "productId",
   as: "product",
+});
+DB.models.Order.hasMany(DB.models.OrderSearchToken, {
+  foreignKey: "orderId",
+  as: "searchTokens",
+  onDelete: "CASCADE",
+  onUpdate: "CASCADE",
+});
+DB.models.OrderSearchToken.belongsTo(DB.models.Order, {
+  foreignKey: "orderId",
+  as: "order",
+  onDelete: "CASCADE",
+  onUpdate: "CASCADE",
 });
 
 // Polymorphic File associations

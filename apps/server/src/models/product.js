@@ -11,12 +11,10 @@ module.exports = (con, DataTypes) => {
       sku: {
         type: DataTypes.STRING(64),
         allowNull: false,
-        unique: true,
       },
       slug: {
         type: DataTypes.STRING(160),
         allowNull: false,
-        unique: true,
       },
       name: {
         type: DataTypes.STRING(255),
@@ -135,6 +133,8 @@ module.exports = (con, DataTypes) => {
         withDeleted: {},
       },
       indexes: [
+        { name: "sku", unique: true, fields: ["sku"] },
+        { name: "slug", unique: true, fields: ["slug"] },
         { fields: ["categoryId"] },
         { fields: ["subcategoryId"] },
         { fields: ["isActive"] },
@@ -154,6 +154,7 @@ module.exports = (con, DataTypes) => {
         { name: "idx_products_active_featured", fields: ["isActive", "deletedAt", "isFeatured", "isPopular", "id"] },
         { name: "idx_products_active_new", fields: ["isActive", "deletedAt", "isNew", "isPopular", "id"] },
         { name: "idx_products_active_oldprice", fields: ["isActive", "deletedAt", "oldPrice", "price"] },
+        { type: "FULLTEXT", name: "idx_products_ft_search", fields: ["name", "producer", "sku"] },
       ],
     },
   );

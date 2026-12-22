@@ -11,7 +11,6 @@ module.exports = (con, DataTypes) => {
       code: {
         type: DataTypes.STRING(64),
         allowNull: false,
-        unique: true,
       },
       title: {
         type: DataTypes.STRING(255),
@@ -53,7 +52,11 @@ module.exports = (con, DataTypes) => {
     },
     {
       timestamps: true,
-      indexes: [{ fields: ["isActive"] }, { fields: ["sortControl"] }],
+      indexes: [
+        { name: "code", unique: true, fields: ["code"] },
+        { fields: ["isActive"] },
+        { fields: ["sortControl"] },
+      ],
     },
   );
 };

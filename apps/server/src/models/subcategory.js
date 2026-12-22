@@ -20,7 +20,6 @@ module.exports = (con, DataTypes) => {
       slug: {
         type: DataTypes.STRING(120),
         allowNull: false,
-        unique: true,
       },
       name: {
         type: DataTypes.STRING(150),
@@ -35,6 +34,7 @@ module.exports = (con, DataTypes) => {
     {
       timestamps: true,
       indexes: [
+        { name: "slug", unique: true, fields: ["slug"] },
         { fields: ["categoryId"] },
         { fields: ["parentId"] },
         { fields: ["sortControl"] },

@@ -17,7 +17,6 @@ module.exports = (con, DataTypes) => {
       sessionTokenHash: {
         type: DataTypes.CHAR(64),
         allowNull: false,
-        unique: true,
         field: 'session_token_hash',
       },
 
@@ -103,6 +102,7 @@ module.exports = (con, DataTypes) => {
       createdAt: 'createdAt',
       updatedAt: false,
       indexes: [
+        { name: 'session_token_hash', unique: true, fields: ['session_token_hash'] },
         { fields: ['user_id'] },
         { fields: ['is_valid'] },
         { fields: ['expires_at'] },
