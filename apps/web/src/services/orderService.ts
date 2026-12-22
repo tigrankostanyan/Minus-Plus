@@ -82,6 +82,7 @@ export interface CreateOrderApiInput {
   notes?: string
   location?: OrderLocation
   website?: string
+  turnstileToken?: string
   items: Array<{ productId: string; selectedPack: string; quantity: number }>
 }
 

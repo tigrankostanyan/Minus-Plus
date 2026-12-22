@@ -31,7 +31,14 @@ import { formatDram, getMaxPackQuantity } from '~/utils/format'
 import { getLineStockUnits } from '~/utils/cartHelpers'
 import { useDeviceLocation } from '~/store/deviceLocationStore'
 import { buildOsmEmbedUrl, requestCurrentLocation } from '~/utils/geolocation'
-import { generateIdempotencyKey } from '~/utils/idempotency'
+import {
+  generateIdempotencyKey,
+  hashIdempotencyPayload,
+  readPersistedIdempotency,
+  writePersistedIdempotency,
+  type PersistedIdempotencyEntry,
+} from '~/utils/idempotency'
+import { TurnstileWidget } from '~/components/cart/TurnstileWidget'
 import { isValidArmenianPhone, PHONE_ERROR_MESSAGE } from '~/utils/phone'
 import { getSafeMapsUrl } from '~/utils/safeHtml'
 import { getEffectiveStock } from '~/utils/stockStorage'
@@ -43,36 +50,6 @@ interface CheckoutModalProps {
 
 type CheckoutField = 'name' | 'phone' | 'address'
 type FieldErrors = Partial<Record<CheckoutField, string>>
-
-const IDEMPOTENCY_STORAGE_KEY = 'pm_checkout_idempotency_v1'
-
-function readPersistedIdempotency(): { signature: string; key: string } | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = sessionStorage.getItem(IDEMPOTENCY_STORAGE_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as { signature?: unknown; key?: unknown }
-    if (typeof parsed.signature === 'string' && typeof parsed.key === 'string' && parsed.key) {
-      return { signature: parsed.signature, key: parsed.key }
-    }
-    return null
-  } catch {
-    return null
-  }
-}
-
-function writePersistedIdempotency(entry: { signature: string; key: string } | null): void {
-  if (typeof window === 'undefined') return
-  try {
-    if (!entry) {
-      sessionStorage.removeItem(IDEMPOTENCY_STORAGE_KEY)
-    } else {
-      sessionStorage.setItem(IDEMPOTENCY_STORAGE_KEY, JSON.stringify(entry))
-    }
-  } catch {
-    // ignore storage quota errors
-  }
-}
 
 function buildLiveOrderItems(
   cartItems: ReturnType<typeof useCartItems>,
@@ -134,17 +111,25 @@ function CheckoutModalContent({
   submitting: boolean
   onSubmittingChange: (next: boolean) => void
   onOrderCompleted: () => void
-  idempotencyKeyRef: { current: { signature: string; key: string } | null }
+  idempotencyKeyRef: { current: PersistedIdempotencyEntry | null }
 }) {
   const cart = useCartItems()
   const { cartSubtotal, deliveryFee, cartTotal } = useCartTotals()
   const deliveryDistrict = useDeliveryDistrict()
   const deviceLoc = useDeviceLocation()
-  const { contact } = useStoreConfig()
+  const { contact, turnstileSiteKey } = useStoreConfig()
+  const effectiveTurnstileSiteKey =
+    (
+      turnstileSiteKey ||
+      (import.meta.env?.VITE_TURNSTILE_SITE_KEY as string | undefined) ||
+      ''
+    ).trim() || null
   const stockOverrides = useShopSelector((s) => s.stockOverrides)
   const { placeOrder } = useShopActions()
 
   const [step, setStep] = useState<'form' | 'confirm' | 'done'>('form')
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState(
@@ -288,6 +273,11 @@ function CheckoutModalContent({
       return
     }
 
+    if (effectiveTurnstileSiteKey && !turnstileToken) {
+      setError('Խնդրում ենք անցնել անվտանգության ստուգումը։')
+      return
+    }
+
     submittingRef.current = true
     setError(null)
     onSubmittingChange(true)
@@ -304,11 +294,11 @@ function CheckoutModalContent({
           : null,
         items: pendingOrder.items,
       }
-      const signature = JSON.stringify(signaturePayload)
+      const digest = await hashIdempotencyPayload(signaturePayload)
       const existingEntry = idempotencyKeyRef.current ?? readPersistedIdempotency()
       const idempotencyKey =
-        existingEntry?.signature === signature ? existingEntry.key : generateIdempotencyKey()
-      const nextEntry = { signature, key: idempotencyKey }
+        existingEntry?.digest === digest ? existingEntry.key : generateIdempotencyKey()
+      const nextEntry: PersistedIdempotencyEntry = { digest, key: idempotencyKey }
       idempotencyKeyRef.current = nextEntry
       writePersistedIdempotency(nextEntry)
 
@@ -322,15 +312,24 @@ function CheckoutModalContent({
         ...(pendingOrder.notes ? { notes: pendingOrder.notes } : {}),
         ...(pendingOrder.location ? { location: pendingOrder.location } : {}),
         ...(website ? { website } : {}),
+        ...(turnstileToken ? { turnstileToken } : {}),
         items: pendingOrder.items,
       })
 
       if (!apiRes) {
         setError('Չհաջողվեց կապ հաստատել սերվերի հետ։ Խնդրում ենք կրկին փորձել։')
+        if (effectiveTurnstileSiteKey) {
+          setTurnstileToken(null)
+          setTurnstileResetKey((k) => k + 1)
+        }
         return
       }
       if (!apiRes.ok) {
         setError(apiRes.message)
+        if (effectiveTurnstileSiteKey) {
+          setTurnstileToken(null)
+          setTurnstileResetKey((k) => k + 1)
+        }
         await shopStore.syncCartFromServer({ force: true })
         const latest = shopStore.getSnapshot()
         const { items: refreshedItems, totalItemsCount: refreshedCount } = buildLiveOrderItems(
@@ -550,6 +549,14 @@ function CheckoutModalContent({
                 <span className="text-[#0E9F5A]">{formatDram(pendingOrder.total)}</span>
               </div>
             </div>
+
+            {effectiveTurnstileSiteKey && (
+              <TurnstileWidget
+                siteKey={effectiveTurnstileSiteKey}
+                resetKey={turnstileResetKey}
+                onToken={setTurnstileToken}
+              />
+            )}
 
             {error && (
               <p
@@ -793,6 +800,14 @@ function CheckoutModalContent({
               />
             </div>
 
+            {effectiveTurnstileSiteKey && (
+              <TurnstileWidget
+                siteKey={effectiveTurnstileSiteKey}
+                resetKey={turnstileResetKey}
+                onToken={setTurnstileToken}
+              />
+            )}
+
             {error && (
               <p
                 role="alert"
@@ -828,7 +843,7 @@ export function CheckoutModal({ open, onClose }: CheckoutModalProps) {
   const [sessionKey, setSessionKey] = useState(0)
   const [prevOpen, setPrevOpen] = useState(open)
   const completedRef = useRef(false)
-  const idempotencyKeyRef = useRef<{ signature: string; key: string } | null>(null)
+  const idempotencyKeyRef = useRef<PersistedIdempotencyEntry | null>(null)
 
   if (open !== prevOpen) {
     setPrevOpen(open)

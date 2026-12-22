@@ -181,19 +181,27 @@ export function addProductToStoredCart(
   }
 
   const normalizedQty = Math.max(1, Math.floor(quantity))
-  const currentUnits = getStoredCartStockUnits(entries, product)
-  const available = getMaxPackQuantity(
-    liveStock - currentUnits,
+  const idx = entries.findIndex((entry) => matchesCartEntry(entry, product.id, pack, defaultPack))
+  const existingQty = idx === -1 ? 0 : entries[idx].quantity
+  const otherEntriesUnits =
+    idx === -1
+      ? getStoredCartStockUnits(entries, product)
+      : getStoredCartStockUnits(
+          entries.filter((_, i) => i !== idx),
+          product,
+        )
+  const maxTotalForPack = getMaxPackQuantity(
+    Math.max(0, liveStock - otherEntriesUnits),
     product.unit,
     product.packOptions,
     pack,
   )
+  const available = Math.max(0, maxTotalForPack - existingQty)
   if (available <= 0) {
     return { nextEntries: entries, status: 'at-cap', liveStock, addedQty: 0, pack }
   }
 
   const addQty = Math.min(normalizedQty, available)
-  const idx = entries.findIndex((entry) => matchesCartEntry(entry, product.id, pack, defaultPack))
   if (idx === -1 && entries.length >= MAX_CART_LINES) {
     return { nextEntries: entries, status: 'cart-full', liveStock, addedQty: 0, pack }
   }

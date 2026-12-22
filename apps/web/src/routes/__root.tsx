@@ -64,12 +64,12 @@ export const Route = createRootRoute({
 })
 
 function RootComponent() {
-  const { categories, contact, logoUrl } = Route.useLoaderData()
+  const { categories, contact, logoUrl, turnstileSiteKey } = Route.useLoaderData()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const isAdminRoute = pathname.startsWith('/admin')
   const storeConfigValue = useMemo(
-    () => ({ categories, contact, logoUrl }),
-    [categories, contact, logoUrl],
+    () => ({ categories, contact, logoUrl, turnstileSiteKey }),
+    [categories, contact, logoUrl, turnstileSiteKey],
   )
 
   return (

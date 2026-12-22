@@ -7,6 +7,7 @@ export interface StoreConfigValue {
   contact: StoreContact | null
   about?: AboutInfo | null
   logoUrl?: string | null
+  turnstileSiteKey?: string | null
 }
 
 const StoreConfigContext = createContext<StoreConfigValue>({
@@ -14,6 +15,7 @@ const StoreConfigContext = createContext<StoreConfigValue>({
   contact: null,
   about: null,
   logoUrl: null,
+  turnstileSiteKey: null,
 })
 
 export function StoreConfigProvider({

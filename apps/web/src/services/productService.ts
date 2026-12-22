@@ -753,6 +753,10 @@ export async function loadRootLayoutData() {
     categories,
     contact,
     logoUrl: getSiteLogoUrl(siteSettings),
+    turnstileSiteKey:
+      siteSettings?.turnstileEnabled && typeof siteSettings.turnstileSiteKey === 'string'
+        ? siteSettings.turnstileSiteKey.trim() || null
+        : null,
   }
 }
 

@@ -244,4 +244,6 @@ export interface SiteSettingsData {
   id?: number
   logo_url?: string | null
   files?: FileItem[]
+  turnstileEnabled?: boolean
+  turnstileSiteKey?: string | null
 }
