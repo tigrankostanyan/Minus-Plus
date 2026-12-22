@@ -1,0 +1,156 @@
+import type { AdminCategory, AdminProduct } from '~/services/adminApi'
+import type { ProductBadgeType } from '~/types/shop'
+import { flattenSubcategories } from '~/utils/categoryTree'
+import { toDatetimeLocalInput } from './helpers'
+
+export interface ProductFormFields {
+  name: string
+  sku: string
+  slug: string
+  categorySlug: string
+  subcategorySlug: string
+  price: string
+  discountPercent: string
+  discountEndsAt: string
+  unit: string
+  producer: string
+  stock: string
+  isActive: boolean
+  imageUrl: string
+  badgeType: '' | ProductBadgeType
+  badgeLabel: string
+  description: string
+  packOptionsText: string
+  tagsText: string
+  specShelfLife: string
+  specStorage: string
+  specCalories: string
+  isPopular: boolean
+  isFeatured: boolean
+  isNew: boolean
+  isTopSelling: boolean
+  isTrending: boolean
+  isDealOfTheDay: boolean
+  dealEndsAtHours: string
+}
+
+export function createEmptyProductFormFields(): ProductFormFields {
+  return {
+    name: '',
+    sku: '',
+    slug: '',
+    categorySlug: '',
+    subcategorySlug: '',
+    price: '',
+    discountPercent: '',
+    discountEndsAt: '',
+    unit: '1 հատ',
+    producer: 'Plus-Minus',
+    stock: '20',
+    isActive: true,
+    imageUrl: '',
+    badgeType: '',
+    badgeLabel: '',
+    description: '',
+    packOptionsText: '',
+    tagsText: '',
+    specShelfLife: '',
+    specStorage: '',
+    specCalories: '',
+    isPopular: false,
+    isFeatured: false,
+    isNew: false,
+    isTopSelling: false,
+    isTrending: false,
+    isDealOfTheDay: false,
+    dealEndsAtHours: '24',
+  }
+}
+
+export function buildProductFormFields(
+  product: AdminProduct | null,
+  categories: AdminCategory[],
+  defaultCategorySlug?: string,
+  defaultSubcategorySlug?: string,
+): ProductFormFields {
+  if (product) {
+    const hasDiscount = Boolean(product.oldPrice && product.oldPrice > product.price)
+    return {
+      name: product.name,
+      sku: product.id,
+      slug: product.slug,
+      categorySlug: product.category || categories[0]?.slug || '',
+      subcategorySlug:
+        product.subcategory ||
+        categories.find((c) => c.slug === product.category)?.subcategories[0]?.slug ||
+        '',
+      price: String(hasDiscount ? product.oldPrice : product.price),
+      discountPercent:
+        hasDiscount && product.oldPrice
+          ? String(Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100))
+          : '',
+      discountEndsAt: hasDiscount ? toDatetimeLocalInput(product.discountEndsAt) : '',
+      unit: product.unit || '1 հատ',
+      producer: product.producer || 'Plus-Minus',
+      stock: String(product.stock ?? 0),
+      isActive: Boolean(product.isActive),
+      imageUrl: product.image || '',
+      badgeType: product.badge?.type || '',
+      badgeLabel: product.badge?.label || '',
+      description: product.description || '',
+      packOptionsText: (product.packOptions || []).join(', '),
+      tagsText: (product.tags || []).join(', '),
+      specShelfLife: product.specs?.shelfLife || '',
+      specStorage: product.specs?.storage || '',
+      specCalories: product.specs?.calories || '',
+      isPopular: Boolean(product.isPopular),
+      isFeatured: Boolean(product.isFeatured),
+      isNew: Boolean(product.isNew),
+      isTopSelling: Boolean(product.isTopSelling),
+      isTrending: Boolean(product.isTrending),
+      isDealOfTheDay: Boolean(product.isDealOfTheDay),
+      dealEndsAtHours: String(product.dealEndsAtHours ?? 24),
+    }
+  }
+
+  const initialCat =
+    (defaultCategorySlug
+      ? categories.find((c) => c.slug === defaultCategorySlug)
+      : undefined) ?? categories[0]
+  const flatInitialSubs = flattenSubcategories(initialCat?.subcategories ?? [])
+  const initialSub =
+    (defaultSubcategorySlug
+      ? flatInitialSubs.find((s) => s.slug === defaultSubcategorySlug)
+      : undefined) ?? flatInitialSubs[0]
+
+  return {
+    name: '',
+    sku: `pm-${Date.now().toString(36).slice(-5)}${Math.floor(10 + Math.random() * 89)}`,
+    slug: '',
+    categorySlug: initialCat?.slug || '',
+    subcategorySlug: initialSub?.slug || '',
+    price: '',
+    discountPercent: '',
+    discountEndsAt: '',
+    unit: '500 գ',
+    producer: 'Plus-Minus',
+    stock: '25',
+    isActive: true,
+    imageUrl: '',
+    badgeType: '',
+    badgeLabel: '',
+    description: '',
+    packOptionsText: '',
+    tagsText: 'հայկական',
+    specShelfLife: '',
+    specStorage: '',
+    specCalories: '',
+    isPopular: false,
+    isFeatured: false,
+    isNew: true,
+    isTopSelling: false,
+    isTrending: false,
+    isDealOfTheDay: false,
+    dealEndsAtHours: '24',
+  }
+}

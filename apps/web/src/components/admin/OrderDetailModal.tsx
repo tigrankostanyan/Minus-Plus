@@ -1,13 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Clock, ExternalLink, MapPin, Phone, User } from 'lucide-react'
-import {
-  DELIVERY_TIMEFRAME_PRESETS,
-  ORDER_ALLOWED_TRANSITIONS,
-  ORDER_STATUSES,
-  formatConfirmedOrderMessage,
-  getOrderStatusLabel,
-  getPaymentMethodLabel,
-} from '~/constants/orders'
 import { useToastActions } from '~/context/ToastContext'
 import {
   updateOrderStatus,
@@ -15,50 +6,17 @@ import {
   type OrderStatus,
   type PaymentStatus,
 } from '~/services/adminApi'
-import { formatDram } from '~/utils/format'
-import { getSafeMapsUrl } from '~/utils/safeHtml'
-import {
-  ADMIN_INPUT_CLASS,
-  ADMIN_LABEL_CLASS,
-  ADMIN_TEXTAREA_CLASS,
-  AdminSelect,
-} from './AdminFormControls'
-import { AdminModal, StatusPill, formatAdminDate, type PillTone } from './AdminUi'
-import { OrderItemThumbnail } from './OrderItemsDrawer'
+import { ADMIN_LABEL_CLASS, ADMIN_TEXTAREA_CLASS } from './AdminFormControls'
+import { AdminModal, formatAdminDate } from './AdminUi'
+import { OrderDetailItemsAndTotals } from './orderDetail/OrderDetailItemsAndTotals'
+import { OrderDetailSummaryCards } from './orderDetail/OrderDetailSummaryCards'
 
-export const ORDER_STATUS_OPTIONS: readonly OrderStatus[] = ORDER_STATUSES
-
-export const PAYMENT_STATUS_OPTIONS: Array<{ value: PaymentStatus; label: string }> = [
-  { value: 'pending', label: 'Վճարված չէ' },
-  { value: 'paid', label: 'Վճարված է' },
-  { value: 'refunded', label: 'Վերադարձված' },
-]
-
-export function getOrderStatusTone(status: string): PillTone {
-  switch (status) {
-    case 'CONFIRMED':
-    case 'DELIVERED':
-    case 'Առաքված է':
-      return 'emerald'
-    case 'PENDING_APPROVAL':
-    case 'Ընդունված է':
-    case 'Պատրաստվում է':
-      return 'amber'
-    case 'OUT_FOR_DELIVERY':
-    case 'Ճանապարհին է':
-      return 'sky'
-    case 'CANCELLED':
-    case 'Չեղարկված է':
-      return 'rose'
-    default:
-      return 'slate'
-  }
-}
-
-export function getPaymentStatusLabel(status: PaymentStatus): string {
-  if (status === 'failed') return 'Վճարված չէ'
-  return PAYMENT_STATUS_OPTIONS.find((x) => x.value === status)?.label ?? status
-}
+export {
+  ORDER_STATUS_OPTIONS,
+  PAYMENT_STATUS_OPTIONS,
+  getOrderStatusTone,
+  getPaymentStatusLabel,
+} from './orderDetail/orderStatusHelpers'
 
 export function OrderDetailModal({
   open,
@@ -109,8 +67,7 @@ export function OrderDetailModal({
     }
     const normalizedPayment: PaymentStatus =
       order.paymentStatus === 'failed' ? 'pending' : order.paymentStatus
-    // Only reset form fields when opening or switching to a different order;
-    // ignore SSE/poll reference refreshes for the same order so unsaved edits are never wiped.
+    // Preserve unsaved edits when SSE/poll refreshes the same open order.
     if (initializedOrderRef.current?.id === order.id) {
       const init = initializedOrderRef.current
       if (
@@ -141,14 +98,25 @@ export function OrderDetailModal({
   const activeOrder = order ?? displayOrder
   if (!activeOrder) return null
 
-  const mapsUrl = getSafeMapsUrl(
-    activeOrder.locationMapsUrl,
-    activeOrder.locationLat,
-    activeOrder.locationLng,
-  )
-
   const needsTimeframe = false
   const showTimeframeEditor = status === 'CONFIRMED'
+
+  const handleReloadLatest = () => {
+    const normalizedPayment: PaymentStatus =
+      activeOrder.paymentStatus === 'failed' ? 'pending' : activeOrder.paymentStatus
+    setStatus(activeOrder.status)
+    setDeliveryTimeframe(activeOrder.deliveryTimeframe || '')
+    setPaymentStatus(normalizedPayment)
+    setNotes(activeOrder.notes || '')
+    initializedOrderRef.current = {
+      id: activeOrder.id,
+      status: activeOrder.status,
+      paymentStatus: normalizedPayment,
+      deliveryTimeframe: activeOrder.deliveryTimeframe || '',
+      notes: activeOrder.notes || '',
+    }
+    setExternallyUpdated(false)
+  }
 
   const handleSave = async () => {
     if (saving) return
@@ -212,235 +180,33 @@ export function OrderDetailModal({
             <span>Այս պատվերը թարմացվել է սերվերում այլ ադմինի կողմից։ Ձեր մուտքագրած տվյալները պահպանված են։</span>
             <button
               type="button"
-              onClick={() => {
-                const normalizedPayment: PaymentStatus =
-                  activeOrder.paymentStatus === 'failed' ? 'pending' : activeOrder.paymentStatus
-                setStatus(activeOrder.status)
-                setDeliveryTimeframe(activeOrder.deliveryTimeframe || '')
-                setPaymentStatus(normalizedPayment)
-                setNotes(activeOrder.notes || '')
-                initializedOrderRef.current = {
-                  id: activeOrder.id,
-                  status: activeOrder.status,
-                  paymentStatus: normalizedPayment,
-                  deliveryTimeframe: activeOrder.deliveryTimeframe || '',
-                  notes: activeOrder.notes || '',
-                }
-                setExternallyUpdated(false)
-              }}
+              onClick={handleReloadLatest}
               className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
             >
               Բեռնել թարմը
             </button>
           </div>
         )}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="space-y-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFB] p-3.5 text-xs">
-            <p className="font-bold text-[#1A2433]">Գնորդի տվյալներ</p>
-            <div className="flex items-center gap-2 text-[#4B5563]">
-              <User className="h-3.5 w-3.5 shrink-0 text-[#10B468]" />
-              <span className="font-semibold text-[#1A2433]">{activeOrder.customerName}</span>
-            </div>
-            <div className="flex items-center gap-2 text-[#4B5563]">
-              <Phone className="h-3.5 w-3.5 shrink-0 text-[#10B468]" />
-              <a
-                href={`tel:${activeOrder.phone.replace(/[^\d+]/g, '')}`}
-                className="font-semibold text-[#0E9F5A] hover:underline"
-              >
-                {activeOrder.phone}
-              </a>
-            </div>
-            <div className="flex items-start gap-2 text-[#4B5563]">
-              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B468]" />
-              <span>
-                <strong className="text-[#1A2433]">{activeOrder.deliveryDistrict}</strong> —{' '}
-                {activeOrder.address}
-              </span>
-            </div>
-            {mapsUrl && (
-              <a
-                href={mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-lg bg-[#E6FCF1] px-2.5 py-1 text-[11px] font-semibold text-[#0E9F5A] hover:bg-[#E6FCF1]"
-              >
-                <span>Բացել Google Maps-ում</span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            )}
-          </div>
 
-          <div className="space-y-2.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFB] p-3.5 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-[#1A2433]">Կարգավիճակ</span>
-              <StatusPill tone={getOrderStatusTone(status)}>
-                {getOrderStatusLabel(status)}
-              </StatusPill>
-            </div>
-            <div>
-              <span className="mb-1 block text-[11px] font-semibold text-[#6B7280]">
-                Պատվերի ընթացք
-              </span>
-              <AdminSelect
-                size="sm"
-                value={status}
-                onChange={(val) => {
-                  const next = val as OrderStatus
-                  setStatus(next)
-                  setError(null)
-                }}
-                ariaLabel="Պատվերի ընթացք"
-                options={(() => {
-                  const validSet = new Set<OrderStatus>([
-                    activeOrder.status,
-                    ...(ORDER_ALLOWED_TRANSITIONS[activeOrder.status] ?? []),
-                  ])
-                  return ORDER_STATUS_OPTIONS.filter((opt) => validSet.has(opt)).map((opt) => ({
-                    value: opt,
-                    label: getOrderStatusLabel(opt),
-                  }))
-                })()}
-              />
-            </div>
-            <div>
-              <span className="mb-1 block text-[11px] font-semibold text-[#6B7280]">
-                Վճարում ({getPaymentMethodLabel(activeOrder.paymentMethod)})
-              </span>
-              <AdminSelect
-                size="sm"
-                value={paymentStatus}
-                onChange={(val) => setPaymentStatus(val as PaymentStatus)}
-                ariaLabel="Վճարման կարգավիճակ"
-                options={PAYMENT_STATUS_OPTIONS.map((opt) => ({
-                  value: opt.value,
-                  label: opt.label,
-                }))}
-              />
-            </div>
-          </div>
-        </div>
+        <OrderDetailSummaryCards
+          activeOrder={activeOrder}
+          status={status}
+          paymentStatus={paymentStatus}
+          deliveryTimeframe={deliveryTimeframe}
+          showTimeframeEditor={showTimeframeEditor}
+          needsTimeframe={needsTimeframe}
+          onStatusChange={(next) => {
+            setStatus(next)
+            setError(null)
+          }}
+          onPaymentStatusChange={setPaymentStatus}
+          onDeliveryTimeframeChange={(value) => {
+            setDeliveryTimeframe(value)
+            if (error) setError(null)
+          }}
+        />
 
-        {showTimeframeEditor && (
-          <div className="space-y-2.5 rounded-lg border border-[#A8EDCC] bg-[#F3FDF8] p-3.5 text-xs">
-            <label className={ADMIN_LABEL_CLASS}>
-              <span className="inline-flex items-center gap-1.5 text-[#0E9F5A]">
-                <Clock className="h-3.5 w-3.5" />
-                <span>Առաքման ժամկետ {needsTimeframe ? '*' : ''}</span>
-              </span>
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {DELIVERY_TIMEFRAME_PRESETS.map((preset) => {
-                const selected = deliveryTimeframe.trim() === preset
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => {
-                      setDeliveryTimeframe(preset)
-                      setError(null)
-                    }}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
-                      selected
-                        ? 'border-[#10B468] bg-[#E6FCF1] text-[#0E9F5A]'
-                        : 'border-[#E5E7EB] bg-white text-[#4B5563] hover:border-[#A8EDCC]'
-                    }`}
-                  >
-                    {preset}
-                  </button>
-                )
-              })}
-            </div>
-            <input
-              type="text"
-              maxLength={120}
-              value={deliveryTimeframe}
-              onChange={(e) => {
-                setDeliveryTimeframe(e.target.value)
-                if (error) setError(null)
-              }}
-              placeholder="Օրինակ՝ 30-45 րոպե, 1-1.5 ժամ, 2 ժամ"
-              className={ADMIN_INPUT_CLASS}
-            />
-            {status === 'CONFIRMED' && deliveryTimeframe.trim() && (
-              <p className="rounded-lg bg-white px-3 py-2 text-[11px] font-semibold text-[#145335]">
-                {formatConfirmedOrderMessage(
-                  activeOrder.customerName,
-                  activeOrder.orderNumber,
-                  deliveryTimeframe.trim(),
-                )}
-              </p>
-            )}
-          </div>
-        )}
-
-        <div className="overflow-hidden rounded-lg border border-[#E5E7EB]">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280]">
-              <tr>
-                <th className="px-3.5 py-2.5 font-semibold">Ապրանք</th>
-                <th className="px-3.5 py-2.5 font-semibold">Փաթեթ</th>
-                <th className="px-3.5 py-2.5 font-semibold text-right">Գին</th>
-                <th className="px-3.5 py-2.5 font-semibold text-right">Քանակ</th>
-                <th className="px-3.5 py-2.5 font-semibold text-right">Գումար</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#F3F4F6]">
-              {(activeOrder.items ?? []).map((item) => (
-                <tr key={item.id}>
-                  <td className="px-3.5 py-2.5 font-medium text-[#1A2433]">
-                    <div className="flex items-center gap-2.5">
-                      <OrderItemThumbnail
-                        item={item}
-                        sizeClass="h-11 w-11"
-                        iconClass="h-4 w-4"
-                        roundedClass="rounded-lg"
-                      />
-                      <div className="min-w-0">
-                        <p className="font-semibold text-[#1A2433]">{item.productName}</p>
-                        {item.productSku && (
-                          <p className="text-[11px] text-[#9CA3AF]">{item.productSku}</p>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-3.5 py-2.5 text-[#6B7280]">{item.selectedPack}</td>
-                  <td className="px-3.5 py-2.5 text-right text-[#4B5563]">
-                    {formatDram(item.unitPrice)}
-                  </td>
-                  <td className="px-3.5 py-2.5 text-right font-semibold text-[#1A2433]">
-                    {item.quantity}
-                  </td>
-                  <td className="px-3.5 py-2.5 text-right font-bold text-[#1A2433]">
-                    {formatDram(item.lineTotal)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="space-y-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAFAFB] p-3.5 text-xs">
-          <div className="flex justify-between text-[#4B5563]">
-            <span>Ապրանքների արժեք՝</span>
-            <span className="font-semibold">{formatDram(activeOrder.subtotal)}</span>
-          </div>
-          {activeOrder.discountAmount > 0 && (
-            <div className="flex justify-between text-[#0E9F5A]">
-              <span>Զեղչ՝</span>
-              <span className="font-semibold">-{formatDram(activeOrder.discountAmount)}</span>
-            </div>
-          )}
-          <div className="flex justify-between text-[#4B5563]">
-            <span>Առաքում՝</span>
-            <span className="font-semibold">
-              {activeOrder.deliveryFee > 0 ? formatDram(activeOrder.deliveryFee) : 'Անվճար'}
-            </span>
-          </div>
-          <div className="flex justify-between border-t border-[#E5E7EB] pt-2 text-sm font-extrabold text-[#1A2433]">
-            <span>Ընդամենը՝</span>
-            <span className="text-[#0E9F5A]">{formatDram(activeOrder.total)}</span>
-          </div>
-        </div>
+        <OrderDetailItemsAndTotals order={activeOrder} />
 
         <div>
           <label className={ADMIN_LABEL_CLASS}>Նշում պատվերի վերաբերյալ</label>
