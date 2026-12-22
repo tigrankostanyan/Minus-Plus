@@ -4,9 +4,19 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+function resolveChromePath() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH
+  if (process.platform === 'darwin') {
+    return '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  }
+  if (process.platform === 'win32') {
+    return 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+  }
+  return 'google-chrome'
+}
+
 const BASE_URL = (process.env.E2E_BASE_URL || 'http://127.0.0.1:5051').replace(/\/+$/, '')
-const CHROME_PATH =
-  process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+const CHROME_PATH = resolveChromePath()
 const CDP_PORT = Number(process.env.E2E_CDP_PORT || 9229)
 
 class CdpClient {

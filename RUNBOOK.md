@@ -27,12 +27,14 @@ Background Worker: Bull Email Queue (`node src/workers/emailWorker.js`) ──�
 
 ### Linux VPS + PM2 + Nginx
 
-1. Pull code, install deps, validate env:
+1. Pull code, install production-only deps (no `jest`/`supertest` or `tests/` deployed), validate env:
    ```bash
    npm --prefix apps/server ci --omit=dev
    npm --prefix apps/web ci
+   rm -rf apps/server/tests apps/web/tests
    NODE_ENV=production npm run env:check -- --strict
    ```
+   *(If deploying via `rsync`/artifact, pass `--exclude 'tests/'` so test suites remain in GitHub only and are never shipped to production.)*
 2. Inspect planned DB schema changes, take a backup, and apply controlled schema sync (if any changes are listed):
    ```bash
    NODE_ENV=production npm run db:schema:plan
