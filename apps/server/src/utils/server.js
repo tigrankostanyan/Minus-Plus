@@ -4,6 +4,7 @@ const sse = require("../lib/sse");
 const { isPiiEncryptionEnabled } = require("../lib/piiCrypto");
 const { startRetention } = require("./retention");
 const { logJson } = require("./logger");
+const { syncDatabaseOnBoot } = require("./dbSync");
 const PORT = process.env.PORT || 3300;
 const HOST = process.env.HOST || "127.0.0.1";
 const DB_RETRY_MAX_DELAY_MS = 30 * 1000;
@@ -75,18 +76,15 @@ module.exports = function server(app) {
   process.on("SIGTERM", () => gracefulShutdown(0, "SIGTERM received."));
   process.on("SIGINT", () => gracefulShutdown(0, "SIGINT received."));
 
-  // Automatically create missing tables on boot via non-destru syncctive
-  const shouldSyncOnBoot = process.env.DB_SYNC_ON_BOOT !== "false";
-
+  // Model-First schema sync on boot via dbSync.syncDatabaseOnBoot:
+  // - Development: `sync({ alter: true, force: false })` (or `sync({ force: false })` if DB_SYNC_ALTER=false)
+  // - Production: non-destructive `sync({ force: false })` (CREATE TABLE IF NOT EXISTS only)
+  // - DB_SYNC_ON_BOOT=false: `authenticate()` only
   // Retry with capped backoff so the API self-heals after a DB restart.
   const connectWithRetry = (attempt = 1) => {
-    const dbCheck = shouldSyncOnBoot
-      ? DB.ensureDatabaseExists().then(() => DB.con.sync())
-      : DB.con.authenticate();
-
-    dbCheck
-      .then(() => {
-        console.log("DB connection ✔️");
+    syncDatabaseOnBoot(DB)
+      .then(({ mode }) => {
+        console.log(`DB connection ✔️ (${mode})`);
         startRetention();
       })
       .catch((e) => {
