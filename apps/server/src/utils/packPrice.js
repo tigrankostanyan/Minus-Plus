@@ -147,6 +147,44 @@ function computeLegacyOrderItemStockUnits(item, product) {
   return Math.max(1, Math.round(qty));
 }
 
+/**
+ * BUG-11: classify a legacy (pre-stockUnits) order item.
+ * Returns { units, status, reason } where status is "verified" when the current product
+ * definition provably matches what existed at order time, otherwise "needs_review"
+ * (units is then only an estimate and must be confirmed manually).
+ *
+ * Historical evidence used: product.updatedAt <= item.createdAt means the product (unit /
+ * packOptions) was not edited after the order, so current packaging is the original one.
+ * If the product was edited later, we additionally require the selected pack to still
+ * resolve and the stored unitPrice to equal the current pack price.
+ */
+function classifyLegacyOrderItemStockUnits(item, product) {
+  const units = computeLegacyOrderItemStockUnits({ ...item, stockUnits: null }, product);
+  if (!(units > 0)) return { units: 0, status: "needs_review", reason: "invalid_quantity" };
+  if (!product || (product.unit === undefined && product.packOptions === undefined)) {
+    return { units, status: "needs_review", reason: "product_missing" };
+  }
+  const ts = (v) => (v ? new Date(v).getTime() : NaN);
+  const productUpdated = ts(product.updatedAt);
+  const itemCreated = ts(item.createdAt);
+  if (Number.isFinite(productUpdated) && Number.isFinite(itemCreated) && productUpdated <= itemCreated) {
+    return { units, status: "verified", reason: "product_unchanged_since_order" };
+  }
+  const packs = filterCompatiblePackOptions(product.unit, parsePackOptionsValue(product.packOptions));
+  const selected = String(item.selectedPack || "").trim();
+  if (selected && !packs.includes(selected)) {
+    return { units, status: "needs_review", reason: "selected_pack_not_in_current_options" };
+  }
+  if (Number.isFinite(Number(product.price)) && Number.isFinite(Number(item.unitPrice))) {
+    const expected = getPackPrice(Number(product.price), product.unit, packs, selected);
+    if (expected === Number(item.unitPrice)) {
+      return { units, status: "verified", reason: "price_consistent" };
+    }
+    return { units, status: "needs_review", reason: "price_mismatch_product_changed" };
+  }
+  return { units, status: "needs_review", reason: "no_historical_evidence" };
+}
+
 function getPackStockUnits(quantity, baseUnit, packOptions, selectedPack) {
   const qty = Number(quantity);
   if (!Number.isFinite(qty) || qty <= 0) return 0;
@@ -171,4 +209,5 @@ module.exports = {
   getPackStockUnits,
   getPackPrice,
   computeLegacyOrderItemStockUnits,
+  classifyLegacyOrderItemStockUnits,
 };

@@ -643,8 +643,11 @@ function buildEncryptedOrderSearchMatcher(q) {
   const needle = q.normalize("NFC").toLowerCase();
   const phoneDigitsNeedle = q.replace(/\D/g, "");
   const normalizedPhoneNeedle = normalizeArmenianPhone(q);
-  const phoneKey = normalizedPhoneNeedle || q.replace(/\s+/g, "");
-  const phoneIdx = blindIndex(phoneKey);
+  // BUG-14: phoneBlindIndex is only meaningful for phone-like queries. Hashing arbitrary
+  // text made 1-2 char queries "indexable" with a blind index that can never match, which
+  // skipped the streaming fallback and returned zero results.
+  const isPhoneLike = /^[+\d\s()-]+$/.test(q) && phoneDigitsNeedle.length >= 8;
+  const phoneIdx = isPhoneLike ? blindIndex(normalizedPhoneNeedle || q.replace(/\s+/g, "")) : null;
   const { textTokenHashes, phoneTokenHashes } = extractQuerySearchTokens(q);
 
   const matches = (row) => {
@@ -918,6 +921,31 @@ async function listOrders(query = {}) {
   return { orders: rows, total: count, page, limit };
 }
 
+async function listStockReviewItems({ page = 1, limit = 50 } = {}) {
+  const safeLimit = Math.max(1, Math.min(100, parseInt(limit, 10) || 50));
+  const safePage = Math.max(1, parseInt(page, 10) || 1);
+  const { count, rows } = await OrderItem.findAndCountAll({
+    where: { stockUnitsStatus: "needs_review" },
+    order: [["id", "ASC"]],
+    limit: safeLimit,
+    offset: (safePage - 1) * safeLimit,
+  });
+  return { items: rows, total: count, page: safePage, limit: safeLimit };
+}
+
+async function resolveStockReviewItem(itemId, stockUnits) {
+  const units = Number(stockUnits);
+  if (!Number.isInteger(units) || units < 1 || units > 1000000) {
+    throw new AppError("stockUnits must be a positive integer", 400);
+  }
+  const item = await OrderItem.findByPk(itemId);
+  if (!item || item.stockUnitsStatus !== "needs_review") {
+    throw new AppError("Review item not found", 404);
+  }
+  await item.update({ stockUnits: units, stockUnitsStatus: "resolved" });
+  return item;
+}
+
 async function getById(id) {
   const order = await repo.findById(id);
   if (!order) throw new AppError("Պատվերը չի գտնվել", 404);
@@ -925,6 +953,18 @@ async function getById(id) {
 }
 
 async function restoreOrderInventory(items, t) {
+  // BUG-11: never restore stock from unverified legacy quantities.
+  const unresolved = items.filter(
+    (i) => i.stockUnitsStatus === "needs_review" && !(Number(i.stockUnits) > 0),
+  );
+  if (unresolved.length > 0) {
+    throw new AppError(
+      `Պատվերի ապրանքների քանակները պահանջում են ձեռքով ստուգում (order item ids: ${unresolved
+        .map((i) => i.id)
+        .join(", ")})`,
+      409,
+    );
+  }
   const itemsByProductId = new Map();
   for (const item of items) {
     if (!item.productId || !item.quantity) continue;
@@ -1115,6 +1155,8 @@ module.exports = {
   findByIdempotencyKey,
   listOrders,
   getById,
+  listStockReviewItems,
+  resolveStockReviewItem,
   updateStatus,
   removeOrder,
 };

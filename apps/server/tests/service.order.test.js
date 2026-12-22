@@ -776,4 +776,60 @@ describe("orderService.updateStatus (state machine & delivery timeframe)", () =>
       else process.env.PII_ENCRYPTION_KEY = prevKey;
     }
   });
+
+  const pii = require("../src/lib/piiCrypto");
+  describe("BUG-14: short / non-phone queries on encrypted orders", () => {
+    const prevKey = process.env.PII_ENCRYPTION_KEY;
+    beforeEach(() => {
+      process.env.PII_ENCRYPTION_KEY = "a".repeat(64);
+    });
+    afterEach(() => {
+      if (prevKey === undefined) delete process.env.PII_ENCRYPTION_KEY;
+      else process.env.PII_ENCRYPTION_KEY = prevKey;
+    });
+
+    const row = (id, o = {}) => ({
+      id,
+      orderNumber: `PM-${id}`,
+      customerName: "Other",
+      phone: pii.encryptPii("091234567"),
+      address: pii.encryptPii("Street 1"),
+      deliveryDistrict: "X",
+      locationResolvedAddress: null,
+      createdAt: new Date(Date.UTC(2026, 11, 22, 12, 0, id)),
+      ...o,
+    });
+
+    test.each([
+      ["Armenian 2 chars", "Աբ", { address: "Աբովյան 5" }],
+      ["Armenian 1 char", "Ա", { customerName: "Արամ" }],
+      ["Latin 2 chars", "ab", { address: "Abovyan 5" }],
+      ["numeric 2 digits", "91", {}],
+    ])("%s falls back to bounded streaming without blind index", async (_n, q, over) => {
+      const match = row(7, over);
+      mockRepo.fetchOrderSearchChunk.mockResolvedValueOnce([row(8, { phone: pii.encryptPii("055000000") }), match]);
+      mockRepo.findAndCountAll.mockResolvedValueOnce({ count: 1, rows: [match] });
+
+      const res = await orderService.listOrders({ q, page: 1, limit: 10 });
+
+      expect(mockRepo.findSearchCandidateIds).not.toHaveBeenCalled();
+      const args = mockRepo.fetchOrderSearchChunk.mock.calls[0][0];
+      expect(args.tokenFilter).toBeNull();
+      expect(args.limit).toBeLessThanOrEqual(500);
+      expect(res.total).toBe(1);
+      expect(res.orders[0].id).toBe(7);
+    });
+
+    test("non-phone text query never passes phoneBlindIndex", async () => {
+      mockRepo.findSearchCandidateIds.mockResolvedValueOnce({ ids: [], overflow: false });
+      await orderService.listOrders({ q: "Աբովյան", page: 1, limit: 10 });
+      expect(mockRepo.findSearchCandidateIds.mock.calls[0][0].phoneBlindIndex).toBeNull();
+    });
+
+    test("phone-like query still uses phoneBlindIndex", async () => {
+      mockRepo.findSearchCandidateIds.mockResolvedValueOnce({ ids: [], overflow: false });
+      await orderService.listOrders({ q: "091234567", page: 1, limit: 10 });
+      expect(mockRepo.findSearchCandidateIds.mock.calls[0][0].phoneBlindIndex).toEqual(expect.any(String));
+    });
+  });
 });

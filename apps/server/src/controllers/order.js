@@ -91,3 +91,13 @@ exports.deleteOrder = catchAsync(async (req, res) => {
   await orderService.removeOrder(req.params.id);
   res.status(200).json({ status: "success" });
 });
+
+exports.getStockReviewItems = catchAsync(async (req, res) => {
+  const result = await orderService.listStockReviewItems(req.query);
+  res.status(200).json({ status: "success", ...result });
+});
+
+exports.resolveStockReviewItem = catchAsync(async (req, res) => {
+  const item = await orderService.resolveStockReviewItem(req.params.itemId, req.body?.stockUnits);
+  res.status(200).json({ status: "success", item });
+});

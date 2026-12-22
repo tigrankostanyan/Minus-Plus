@@ -44,6 +44,18 @@ module.exports = (con, DataTypes) => {
         type: DataTypes.INTEGER,
         allowNull: true,
       },
+      stockUnitsStatus: {
+        type: DataTypes.STRING(16),
+        allowNull: true,
+      },
+      stockUnitsEstimate: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+      },
+      stockUnitsReviewReason: {
+        type: DataTypes.STRING(64),
+        allowNull: true,
+      },
       lineTotal: {
         type: DataTypes.INTEGER,
         allowNull: false,

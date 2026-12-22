@@ -20,6 +20,21 @@ router.get(
     registerAdminOrderClient(req.user.id, res, req);
   },
 );
+router.get(
+  "/stock-reviews",
+  adminIpAllowlist,
+  authenticate,
+  requireRole("admin"),
+  ctrls.order.getStockReviewItems,
+);
+router.patch(
+  "/stock-reviews/:itemId",
+  adminIpAllowlist,
+  security.csrfProtection,
+  authenticate,
+  requireRole("admin"),
+  ctrls.order.resolveStockReviewItem,
+);
 router.get("/", adminIpAllowlist, authenticate, requireRole("admin"), ctrls.order.getOrders);
 router.get("/:id", adminIpAllowlist, authenticate, requireRole("admin"), ctrls.order.getOrder);
 router.patch(
