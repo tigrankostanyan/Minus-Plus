@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { numberFieldError } from '~/utils/numberField'
 import { useToastActions } from '~/context/ToastContext'
 import {
   getDealImageUrl,
@@ -342,8 +343,14 @@ export function DealModal({
               value={discountPercent}
               onChange={(e) => setDiscountPercent(e.target.value)}
               placeholder="20"
+              aria-invalid={Boolean(numberFieldError(discountPercent, { min: 0, max: 99, label: 'Զեղչ' }))}
               className={ADMIN_INPUT_CLASS}
             />
+            {numberFieldError(discountPercent, { min: 0, max: 99, label: 'Զեղչ' }) && (
+              <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">
+                {numberFieldError(discountPercent, { min: 0, max: 99, label: 'Զեղչ' })}
+              </p>
+            )}
           </div>
           <div>
             <label className={ADMIN_LABEL_CLASS}>

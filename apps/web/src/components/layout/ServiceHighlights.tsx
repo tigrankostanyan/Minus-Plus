@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { BadgePercent, Leaf, RefreshCw, Truck } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
-import { formatDram } from '~/utils/format'
+import { formatDram, freeDeliveryText } from '~/utils/format'
 
 export const ServiceHighlights = memo(function ServiceHighlights() {
   const { contact } = useStoreConfig()
@@ -13,7 +13,7 @@ export const ServiceHighlights = memo(function ServiceHighlights() {
   const deliveryDesc =
     freeThreshold === 0
       ? 'Անվճար առաքում բոլոր պատվերների դեպքում'
-      : `Անվճար առաքում ${formatDram(freeThreshold)}-ից բարձր պատվերների դեպքում`
+      : freeDeliveryText(freeThreshold)
 
   const highlights = [
     {

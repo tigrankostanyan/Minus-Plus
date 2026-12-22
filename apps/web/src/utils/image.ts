@@ -1,6 +1,8 @@
 export const IMAGE_WIDTHS = {
   thumb: 160,
   card: 480,
+  promoMobile: 480,
+  heroMobile: 640,
   banner: 1400,
   gallery: 900,
   zoom: 1400,
@@ -31,4 +33,10 @@ export function getProductCardSrcSet(url: string): string | undefined {
   const thumb = url.replace('/images/products/large/', '/images/products/thumb/')
   const small = url.replace('/images/products/large/', '/images/products/small/')
   return `${thumb} 160w, ${small} 400w`
+}
+
+export function getPromoBannerSrcSet(url: string): string | undefined {
+  if (!url || !url.includes('/images/promo_banners/large/')) return undefined
+  const small = url.replace('/images/promo_banners/large/', '/images/promo_banners/small/')
+  return `${small} 480w, ${url} 1400w`
 }

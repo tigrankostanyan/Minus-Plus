@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { PromoBannerItem } from '~/types/shop'
-import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
+import { getPromoBannerSrcSet, IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
 
 interface PromoBannersRowProps {
   banners: PromoBannerItem[]
@@ -23,7 +23,9 @@ export const PromoBannersRow = memo(function PromoBannersRow({ banners }: PromoB
             className="group relative block aspect-[16/9] overflow-hidden rounded-[10px] bg-[#14201A] shadow-[0_8px_24px_-14px_rgba(16,24,20,0.4)] transition-shadow duration-300 hover:shadow-[0_14px_30px_-14px_rgba(16,180,104,0.35)]"
           >
             <img
-              src={optimizeImageUrl(banner.image, IMAGE_WIDTHS.banner)}
+              src={optimizeImageUrl(banner.image, IMAGE_WIDTHS.promoMobile)}
+              srcSet={getPromoBannerSrcSet(banner.image)}
+              sizes="(max-width: 767px) 94vw, 33vw"
               alt={banner.title || banner.category}
               width={640}
               height={360}

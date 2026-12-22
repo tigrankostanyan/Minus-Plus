@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, CheckCircle2 } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { RevealOnScroll } from '~/components/common/RevealOnScroll'
-import { InfoPageHeaderBar } from '~/components/info/InfoPageHeaderBar'
 import { extractBrandName } from '~/utils/brand'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import { getAboutImageUrl } from '~/lib/media'
@@ -14,6 +13,15 @@ const PAGE_DESCRIPTION =
 
 const HERO_PRODUCE_IMAGE =
   'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=85'
+
+const SHOWCASE_BAKERY_IMAGE =
+  'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=80'
+
+const SHOWCASE_FRESH_IMAGE =
+  'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=700&q=80'
+
+const SHOWCASE_BASKET_IMAGE =
+  'https://images.unsplash.com/photo-1543168256-418811576931?auto=format&fit=crop&w=700&q=80'
 
 const DEAL_CARD_IMAGE =
   'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=240&q=80'
@@ -46,6 +54,8 @@ function AboutPage() {
   const defaultDistrict = contact?.defaultDeliveryDistrict?.trim() || 'Արթիկ'
   const freeThreshold = contact?.freeDeliveryThreshold || 10000
   const formattedThreshold = formatNumber(freeThreshold)
+  const rawWorkingHours = contact?.workingHours?.daily?.trim() || '09:00–23:00'
+  const workingHoursDisplay = rawWorkingHours.replace(/\s*[-–—]\s*/, '–')
 
   const content = about?.content ?? null
 
@@ -77,12 +87,12 @@ function AboutPage() {
       eyebrow: 'ԱՆՎՃԱՐ ԱՌԱՔՈՒՄ',
       value: formattedThreshold,
       suffix: ' ֏',
-      description: `Սկսած ${formattedThreshold} դրամ պատվերից առաքումը ${defaultDistrict}-ում և հարակից համայնքներում իրականացվում է անվճար։`,
+      description: `Անվճար առաքում՝ ${formattedThreshold} ֏ և ավելի արժեքով պատվերների դեպքում՝ ${defaultDistrict}-ում և հարակից համայնքներում։`,
     },
     {
-      eyebrow: 'ՀՈԳԱՏԱՐՈՒԹՅՈՒՆ',
-      value: '24',
-      suffix: '/7',
+      eyebrow: 'ԱՇԽԱՏԱՆՔԱՅԻՆ ԺԱՄԵՐ',
+      value: workingHoursDisplay,
+      suffix: '',
       description:
         'Ամենօրյա աջակցություն և պատվերների ճշգրիտ հավաքագրում՝ մեր թիմի անմիջական վերահսկողությամբ։',
     },
@@ -90,12 +100,26 @@ function AboutPage() {
 
   const metrics =
     content?.metrics && content.metrics.length > 0
-      ? content.metrics.map((m, i) => ({
-          eyebrow: m.eyebrow?.trim() || defaultMetrics[i]?.eyebrow || '',
-          value: m.value?.trim() || defaultMetrics[i]?.value || '',
-          suffix: m.suffix ?? defaultMetrics[i]?.suffix ?? '',
-          description: m.description?.trim() || defaultMetrics[i]?.description || '',
-        }))
+      ? content.metrics.map((m, i) => {
+          const isLegacy247 = m.value?.trim() === '24' && m.suffix?.trim() === '/7'
+          if (isLegacy247) {
+            return {
+              eyebrow:
+                m.eyebrow?.trim() && m.eyebrow.trim() !== 'ՀՈԳԱՏԱՐՈՒԹՅՈՒՆ'
+                  ? m.eyebrow.trim()
+                  : 'ԱՇԽԱՏԱՆՔԱՅԻՆ ԺԱՄԵՐ',
+              value: workingHoursDisplay,
+              suffix: '',
+              description: m.description?.trim() || defaultMetrics[i]?.description || '',
+            }
+          }
+          return {
+            eyebrow: m.eyebrow?.trim() || defaultMetrics[i]?.eyebrow || '',
+            value: m.value?.trim() || defaultMetrics[i]?.value || '',
+            suffix: m.suffix ?? defaultMetrics[i]?.suffix ?? '',
+            description: m.description?.trim() || defaultMetrics[i]?.description || '',
+          }
+        })
       : defaultMetrics
 
   const defaultPrinciples = [
@@ -157,115 +181,165 @@ function AboutPage() {
       ? content.ctaDescription.trim()
       : 'Մենք հետևողական ենք մեր գործունեության հիմնական սկզբունքներին՝ մատչելի գներ, պատասխանատու սպասարկում, հաճախորդի պահանջների նկատմամբ անհատական մոտեցում և համագործակցության վստահելի պայմաններ։ PlusMinus-ի նպատակն է ձևավորել առևտրի ժամանակակից մշակույթ, որտեղ գնումների հասանելիությունը, ժամանակի խնայողությունն ու մատչելիությունը դառնում են առաջնահերթություն։'
 
+  const showcaseCards = [
+    { src: heroImage, label: 'Թարմ միրգ և բանջարեղեն' },
+    { src: SHOWCASE_BAKERY_IMAGE, label: 'Թարմ հացաբուլկեղեն' },
+    { src: SHOWCASE_FRESH_IMAGE, label: 'Ընտրված բնական մթերք' },
+    { src: SHOWCASE_BASKET_IMAGE, label: 'Խնամքով հավաքված զամբյուղ' },
+  ]
+
   return (
-    <div className="container-pm py-5 sm:py-8 lg:py-10">
-      <InfoPageHeaderBar active="about" />
-
-      <section className="soft-reveal mt-8 sm:mt-10 lg:mt-12">
-        <div className="max-w-4xl">
-          <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-[#0E9F5A] uppercase">
-            <span className="h-2 w-2 rounded-full bg-[#1FD37F]" aria-hidden="true" />
-            <span>{heroEyebrow}</span>
-          </div>
-
-          <h1 className="mt-4 text-[26px] font-extrabold leading-[1.12] tracking-[-0.025em] text-[#17252D] min-[360px]:text-[30px] sm:text-5xl lg:text-[54px]">
-            {heroTitle ? (
-              heroTitle
-            ) : (
-              <>
-                PlusMinus.am – Գները՝ <span className="text-[#1FD37F]">մինուս</span>, խնայողությունը՝{' '}
-                <span className="text-[#1FD37F]">պլյուս</span>։
-              </>
-            )}
-          </h1>
+    <div className="bg-white">
+      {/* === FULL-BLEED CURVED WAVE HERO BANNER === */}
+      <section className="soft-reveal relative w-full overflow-hidden bg-white pt-10 pb-6 sm:pt-14 sm:pb-8 lg:pt-16">
+        {/* Soft glowing side-wave mint-emerald backdrop */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[76%] sm:h-[78%]"
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_75%_at_50%_18%,#ffffff_0%,rgba(255,255,255,0.92)_42%,rgba(214,247,230,0.72)_78%,rgba(167,243,208,0.88)_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(110,231,183,0.45)_0%,rgba(255,255,255,0)_26%,rgba(255,255,255,0)_74%,rgba(110,231,183,0.45)_100%)]" />
+          <svg
+            viewBox="0 0 1440 100"
+            preserveAspectRatio="none"
+            className="absolute inset-x-0 bottom-0 h-14 w-full sm:h-20"
+            aria-hidden="true"
+          >
+            <path d="M0,38 C320,96 1120,96 1440,30 L1440,100 L0,100 Z" fill="#ffffff" />
+          </svg>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:mt-12 lg:grid-cols-12 lg:gap-12">
-          <div className="flex flex-col justify-between space-y-6 lg:col-span-5 lg:pt-2">
-            <div className="space-y-4 text-[14.5px] leading-[1.75] text-[#4A5962] sm:text-[15.5px]">
+        <div className="relative mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
+          {/* Centered Editorial Title + Subtle Floating Accents */}
+          <div className="relative mx-auto max-w-2xl text-center">
+            {/* Left decorative accents */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden sm:block"
+            >
+              <span className="absolute top-6 left-2 h-3 w-3 rounded-full border-2 border-[#18222F] md:left-6" />
+              <span className="absolute top-1 left-9 h-1.5 w-1.5 rounded-full bg-[#10B468]/70 md:left-14" />
+              <span className="absolute top-10 left-0 h-1.5 w-1.5 rounded-full bg-[#34D399]/80 md:left-2" />
+              <span className="absolute top-14 left-5 h-2 w-2 rounded-full bg-[#10B468]/45 md:left-9" />
+              <span className="absolute top-4 -left-2 h-1.5 w-1.5 rounded-full bg-[#0E9F5A]/50 md:left-1" />
+            </div>
+
+            {/* Right decorative accents */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden sm:block"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="absolute -top-1 right-10 h-6 w-6 text-[#18222F] md:right-14"
+                fill="currentColor"
+              >
+                <path d="M12 1C12.7 7.4 16.6 11.3 23 12C16.6 12.7 12.7 16.6 12 23C11.3 16.6 7.4 12.7 1 12C7.4 11.3 11.3 7.4 12 1Z" />
+              </svg>
+              <span className="absolute top-8 right-2 h-3.5 w-3.5 rounded-full border-2 border-[#10B468] md:right-4" />
+              <span className="absolute top-15 right-8 h-2.5 w-2.5 rounded-full border-2 border-[#34D399] md:right-10" />
+              <span className="absolute top-18 right-0 h-1.5 w-1.5 rounded-full bg-[#0E9F5A]/60" />
+            </div>
+
+            <h1 className="text-[36px] font-extrabold leading-none tracking-[-0.03em] text-[#18222F] sm:text-[46px] lg:text-[52px]">
+              {heroEyebrow}
+            </h1>
+
+            <svg
+              viewBox="0 0 220 18"
+              fill="none"
+              aria-hidden="true"
+              className="mx-auto mt-2.5 h-4 w-[180px] sm:w-[220px]"
+            >
+              <path
+                d="M8 14 C68 3, 152 3, 212 12"
+                stroke="#10B468"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            <p className="mx-auto mt-4 max-w-xl text-[14.5px] font-medium leading-[1.68] text-[#3E4C59] sm:text-[16px]">
+              {heroTitle || 'PlusMinus.am – Գները՝ մինուս, խնայողությունը՝ պլյուս։'}
+            </p>
+          </div>
+
+          {/* 4 Overlapping Showcase Photo Cards */}
+          <div className="mt-9 grid grid-cols-2 gap-3.5 sm:mt-11 sm:gap-5 lg:grid-cols-4">
+            {showcaseCards.map((card, idx) => (
+              <div
+                key={card.label}
+                className="group relative aspect-[16/10] overflow-hidden rounded-[10px] border-2 border-white bg-[#F3FAF6] shadow-[0_16px_34px_-14px_rgba(16,45,32,0.24)]"
+              >
+                <img
+                  src={card.src}
+                  alt={card.label}
+                  width={700}
+                  height={440}
+                  decoding="async"
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0F1F18]/75 via-[#0F1F18]/25 to-transparent px-3.5 pt-8 pb-3">
+                  <span className="text-xs font-bold text-white sm:text-[13px]">{card.label}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* === MAIN BODY CONTAINER === */}
+      <div className="mx-auto max-w-[1320px] px-4 pt-8 pb-12 sm:px-6 sm:pt-12 sm:pb-16 lg:px-8">
+        {/* Story + Metrics Split Band */}
+        <RevealOnScroll
+          as="section"
+          aria-label="Մեր պատմությունը և ցուցանիշները"
+          className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12"
+        >
+          <div className="space-y-5 lg:col-span-7">
+            <p className="text-[11px] font-bold tracking-[0.14em] text-[#0E9F5A] uppercase">
+              Մեր պատմությունը
+            </p>
+            <div className="space-y-4 text-[14.5px] leading-[1.78] text-[#45505E] sm:text-[15.5px]">
               {storyParagraphs.map((paragraph, idx) => (
                 <p key={idx}>{paragraph}</p>
               ))}
             </div>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
-              <Link to="/shop" className="btn-primary gap-2 px-6 py-3.5 text-sm">
+              <Link to="/shop" className="btn-primary gap-2 px-6 py-3 text-sm">
                 <span>Բացահայտել տեսականին</span>
                 <ArrowRight className="h-4 w-4 shrink-0" />
               </Link>
               <a
                 href="#how-we-work"
-                className="inline-flex items-center px-2 py-2 text-sm font-bold text-[#253D4E] transition-colors hover:text-[#0E9F5A]"
+                className="inline-flex items-center px-2 py-2 text-sm font-bold text-[#18222F] transition-colors hover:text-[#0E9F5A]"
               >
                 Ինչպես ենք աշխատում
               </a>
             </div>
           </div>
 
-          <div className="lg:col-span-7">
-            <div className="relative overflow-hidden rounded-[26px] border border-[#E6ECE9] bg-[#F4F8F6] shadow-[0_24px_56px_-24px_rgba(20,45,35,0.22)]">
-              <img
-                src={heroImage}
-                alt={heroTitle || 'Թարմ միրգ և բանջարեղեն'}
-                width={1200}
-                height={760}
-                decoding="async"
-                className="h-[300px] w-full object-cover sm:h-[380px] lg:h-[430px]"
-              />
-
-              <div className="absolute inset-x-3.5 bottom-3.5 rounded-2xl border border-white/80 bg-white/95 p-3.5 shadow-[0_14px_34px_-12px_rgba(16,38,28,0.28)] backdrop-blur-md sm:inset-x-5 sm:bottom-5 sm:p-4">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:divide-x sm:divide-[#EAEFEC]">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E7FCF2] text-[#0E9F5A]">
-                      <CheckCircle2 className="h-5 w-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-medium text-[#64747D]">
-                        Ամենօրյա վերահսկողություն
-                      </p>
-                      <p className="truncate text-xs font-extrabold text-[#17252D] sm:text-[13px]">
-                        100% ստուգված թարմություն
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center sm:pl-5">
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-medium text-[#64747D]">Անվճար առաքում</p>
-                      <p className="truncate text-xs font-extrabold text-[#0E9F5A] sm:text-[13px]">
-                        {formattedThreshold} ֏-ից ավելի
-                      </p>
-                    </div>
-                  </div>
+          <div className="lg:col-span-5">
+            <div className="divide-y divide-[#E5ECE8] rounded-[10px] border border-[#E5ECE8] bg-[#FAFDFB] px-6 py-2">
+              {metrics.map((metric, idx) => (
+                <div key={`${metric.eyebrow}-${idx}`} className="space-y-1.5 py-5">
+                  <p className="text-[11px] font-bold tracking-[0.14em] text-[#7D8C95] uppercase">
+                    {metric.eyebrow}
+                  </p>
+                  <p className="text-3xl font-extrabold tracking-[-0.03em] text-[#18222F] tabular-nums sm:text-[38px]">
+                    {metric.value}
+                    <span className="text-[#10B468]">{metric.suffix}</span>
+                  </p>
+                  <p className="text-xs leading-relaxed text-[#5A6A73] sm:text-[13.5px]">
+                    {metric.description}
+                  </p>
                 </div>
-              </div>
+              ))}
             </div>
           </div>
-        </div>
-      </section>
-
-      <RevealOnScroll
-        as="section"
-        aria-label="Մեր ցուցանիշները"
-        className="mt-14 border-y border-[#E9EEEC] py-10 sm:mt-20 sm:py-12 lg:py-14"
-      >
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-10">
-          {metrics.map((metric, idx) => (
-            <div key={`${metric.eyebrow}-${idx}`} className="space-y-2.5">
-              <p className="text-[11px] font-bold tracking-[0.14em] text-[#7D8C95] uppercase">
-                {metric.eyebrow}
-              </p>
-              <p className="text-4xl font-extrabold tracking-[-0.03em] text-[#17252D] tabular-nums sm:text-[44px]">
-                {metric.value}
-                <span className="text-[#1FD37F]">{metric.suffix}</span>
-              </p>
-              <p className="max-w-xs text-xs leading-relaxed text-[#5A6A73] sm:text-[13.5px]">
-                {metric.description}
-              </p>
-            </div>
-          ))}
-        </div>
-      </RevealOnScroll>
+        </RevealOnScroll>
 
       <div id="how-we-work" className="mt-14 scroll-mt-24 sm:mt-20">
         <RevealOnScroll as="section" aria-labelledby="about-philosophy-heading">
@@ -288,7 +362,7 @@ function AboutPage() {
                 <Link
                   to="/shop"
                   search={{ tab: 'deals' }}
-                  className="group mt-7 flex items-center gap-3.5 rounded-2xl border border-[#F1E2C6] bg-[#FDF5E6] p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E5CF9F] hover:shadow-[0_12px_26px_-14px_rgba(145,105,35,0.28)]"
+                  className="group mt-7 flex items-center gap-3.5 rounded-[10px] border border-[#F1E2C6] bg-[#FDF5E6] p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E5CF9F] hover:shadow-[0_12px_26px_-14px_rgba(145,105,35,0.28)]"
                 >
                   <img
                     src={DEAL_CARD_IMAGE}
@@ -297,13 +371,13 @@ function AboutPage() {
                     height={56}
                     loading="lazy"
                     decoding="async"
-                    className="h-12 w-12 shrink-0 rounded-full border-2 border-white object-cover shadow-xs"
+                    className="h-12 w-12 shrink-0 rounded-[8px] border border-white object-cover shadow-xs"
                   />
                   <div className="min-w-0">
                     {dealCardEyebrow && (
                       <p className="text-[11px] font-bold text-[#0E9F5A]">{dealCardEyebrow}</p>
                     )}
-                    <p className="mt-0.5 text-xs font-extrabold leading-snug text-[#17252D] transition-colors group-hover:text-[#0E9F5A] sm:text-[13px]">
+                    <p className="mt-0.5 text-xs font-extrabold leading-snug text-[#1A2433] transition-colors group-hover:text-[#0E9F5A] sm:text-[13px]">
                       {dealCardTitle}
                     </p>
                   </div>
@@ -338,7 +412,7 @@ function AboutPage() {
       <RevealOnScroll
         as="section"
         aria-labelledby="about-cta-heading"
-        className="relative mt-16 overflow-hidden rounded-[28px] border border-[#F1E2C6] bg-gradient-to-r from-[#FDF4E3] via-[#FBF1DF] to-[#F8E9CE] p-7 sm:mt-20 sm:p-10 lg:p-12"
+        className="relative mt-16 overflow-hidden rounded-[10px] border border-[#F1E2C6] bg-gradient-to-r from-[#FDF4E3] via-[#FBF1DF] to-[#F8E9CE] p-7 sm:mt-20 sm:p-10 lg:p-12"
       >
         <div
           aria-hidden="true"
@@ -347,13 +421,13 @@ function AboutPage() {
 
         <div className="relative flex flex-col justify-between gap-7 lg:flex-row lg:items-center">
           <div className="max-w-xl space-y-3.5">
-            <span className="inline-block rounded-full bg-[#F0DDB8] px-3.5 py-1 text-[11px] font-bold text-[#4A3E1E]">
+            <span className="inline-block rounded-[6px] bg-[#F0DDB8] px-3 py-1 text-[11px] font-bold text-[#4A3E1E]">
               {ctaBadge}
             </span>
 
             <h2
               id="about-cta-heading"
-              className="text-2xl font-extrabold leading-[1.2] tracking-[-0.02em] text-[#17252D] sm:text-3xl lg:text-[34px]"
+              className="text-2xl font-extrabold leading-[1.2] tracking-[-0.02em] text-[#1A2433] sm:text-3xl lg:text-[34px]"
             >
               {ctaTitle}
             </h2>
@@ -391,6 +465,7 @@ function AboutPage() {
           </div>
         </div>
       </RevealOnScroll>
+      </div>
     </div>
   )
 }

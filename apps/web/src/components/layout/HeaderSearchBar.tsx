@@ -193,15 +193,6 @@ export function HeaderSearchBar({ categories }: { categories: Category[] }) {
 
   const handleSearch = (e: FormEvent) => {
     e.preventDefault()
-    if (dropdownOpen && activeIndex >= 0 && matches[activeIndex]) {
-      setDropdownOpen(false)
-      setActiveIndex(-1)
-      navigate({
-        to: '/product/$productId',
-        params: { productId: matches[activeIndex].id },
-      })
-      return
-    }
     submitSearch()
   }
 
@@ -219,6 +210,14 @@ export function HeaderSearchBar({ categories }: { categories: Category[] }) {
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       setActiveIndex((prev) => (prev <= 0 ? visibleCount - 1 : prev - 1))
+    } else if (e.key === 'Enter' && activeIndex >= 0 && matches[activeIndex]) {
+      e.preventDefault()
+      setDropdownOpen(false)
+      setActiveIndex(-1)
+      navigate({
+        to: '/product/$productId',
+        params: { productId: matches[activeIndex].id },
+      })
     }
   }
 

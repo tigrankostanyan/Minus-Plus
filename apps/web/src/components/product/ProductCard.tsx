@@ -4,7 +4,7 @@ import { Heart, Minus, Plus, ShoppingCart } from 'lucide-react'
 import {
   useCartPackQuantity,
   useIsWishlisted,
-  useProductCartQuantity,
+  useProductCartStockUnits,
   useProductStock,
   useShopActions,
 } from '~/hooks/useShopStore'
@@ -60,7 +60,7 @@ function ProductCardAction({
 }) {
   const defaultPack = getDefaultPack(product)
   const packQuantity = useCartPackQuantity(product.id, defaultPack)
-  const totalQuantity = useProductCartQuantity(product.id)
+  const totalQuantity = useProductCartStockUnits(product)
   const { addToCart, updateQuantity } = useShopActions()
   const outOfStock = liveStock <= 0
   const inCart = packQuantity > 0 && !outOfStock

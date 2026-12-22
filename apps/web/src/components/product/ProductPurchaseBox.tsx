@@ -6,16 +6,27 @@ import {
   useCartPackQuantity,
   useIsWishlisted,
   useProductCartQuantity,
+  useProductCartStockUnits,
   useProductStock,
   useShopActions,
 } from '~/hooks/useShopStore'
 import type { Product } from '~/types/shop'
-import { calcDiscountPercent, formatDram, getDefaultPack, getPackPrice } from '~/utils/format'
+import {
+  calcDiscountPercent,
+  filterCompatiblePackOptions,
+  formatDescriptionForPack,
+  formatDram,
+  getDefaultPack,
+  getMaxPackQuantity,
+  getPackPrice,
+} from '~/utils/format'
 import { sanitizeRichTextHtml } from '~/utils/html'
 import { PackSelector } from './PackSelector'
 
 interface ProductPurchaseBoxProps {
   product: Product
+  selectedPack?: string
+  onSelectPack?: (pack: string) => void
 }
 
 function InlineWishlistButton({ product }: { product: Product }) {
@@ -59,23 +70,48 @@ function MobileWishlistButton({ product }: { product: Product }) {
   )
 }
 
-export function ProductPurchaseBox({ product }: ProductPurchaseBoxProps) {
-  const [selectedPack, setSelectedPack] = useState(() => getDefaultPack(product))
+export function ProductPurchaseBox({
+  product,
+  selectedPack: controlledPack,
+  onSelectPack,
+}: ProductPurchaseBoxProps) {
+  const compatiblePackOptions = filterCompatiblePackOptions(product.unit, product.packOptions)
+  const [internalPack, setInternalPack] = useState(() =>
+    getDefaultPack({ unit: product.unit, packOptions: compatiblePackOptions }),
+  )
+  const selectedPack = controlledPack ?? internalPack
+  const handleSelectPack = onSelectPack ?? setInternalPack
   const [quantity, setQuantity] = useState(1)
 
   const liveStock = useProductStock(product.id, product.stock)
   const inCartTotalQty = useProductCartQuantity(product.id)
+  const inCartUnits = useProductCartStockUnits(product)
   const inCartPackQty = useCartPackQuantity(product.id, selectedPack)
   const { addToCart } = useShopActions()
 
-  const maxAddable = Math.max(0, liveStock - inCartTotalQty)
+  const maxAddable = getMaxPackQuantity(
+    liveStock - inCartUnits,
+    product.unit,
+    compatiblePackOptions,
+    selectedPack,
+  )
   const effectiveQuantity = maxAddable <= 0 ? 1 : Math.min(quantity, maxAddable)
 
-  const unitPrice = getPackPrice(product.price, product.unit, product.packOptions, selectedPack)
+  const unitPrice = getPackPrice(
+    product.price,
+    product.unit,
+    compatiblePackOptions,
+    selectedPack,
+  )
   const unitOldPrice = product.oldPrice
-    ? getPackPrice(product.oldPrice, product.unit, product.packOptions, selectedPack)
+    ? getPackPrice(product.oldPrice, product.unit, compatiblePackOptions, selectedPack)
     : undefined
   const discount = calcDiscountPercent(unitPrice, unitOldPrice)
+  const formattedDescription = formatDescriptionForPack(
+    product.description,
+    product.unit,
+    selectedPack,
+  )
 
   return (
     <div>
@@ -128,11 +164,11 @@ export function ProductPurchaseBox({ product }: ProductPurchaseBoxProps) {
       </div>
 
       <PackSelector
-        packOptions={product.packOptions}
+        packOptions={compatiblePackOptions}
         basePrice={product.price}
         baseUnit={product.unit}
         selectedPack={selectedPack}
-        onSelect={setSelectedPack}
+        onSelect={handleSelectPack}
       />
 
       <div className="mt-3.5 flex flex-wrap items-center gap-3 text-xs">
@@ -185,10 +221,10 @@ export function ProductPurchaseBox({ product }: ProductPurchaseBoxProps) {
         </button>
       </div>
 
-      {product.description && (
+      {formattedDescription && (
         <div
           className="mt-6 text-sm font-medium leading-relaxed text-[#253D4E] [&_b]:font-bold [&_strong]:font-bold [&_i]:italic [&_em]:italic [&_u]:underline [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5 [&_p]:my-1"
-          dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(product.description) }}
+          dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(formattedDescription) }}
         />
       )}
     </div>

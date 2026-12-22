@@ -37,7 +37,6 @@ export const ShopProductGrid = memo(function ShopProductGrid({
         <ProductCard
           key={product.id}
           product={product}
-          priority={idx < 2}
           deferred={idx >= 8}
         />
       ))}

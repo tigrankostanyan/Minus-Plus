@@ -47,7 +47,8 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
   const visibleCategories = expanded ? categories : categories.slice(0, INITIAL_VISIBLE)
 
   return (
-    <section aria-label="Գնումներ ըստ բաժինների" className="cv-auto-sm">
+    <section aria-label="Գնումներ ըստ բաժինների">
+      <h2 className="sr-only">Գնումներ ըստ բաժինների</h2>
       {/* SAS-style interactive rounded rectangular tab row */}
       <div className="relative mb-4 sm:mb-5">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 pr-6 sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:pb-0 sm:pr-0">
@@ -74,7 +75,7 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
           })}
           <Link
             to="/shop"
-            search={{ tab: 'popular' }}
+            search={{ tab: 'new' }}
             className="shrink-0 whitespace-nowrap rounded-[8px] bg-white px-3.5 py-2 text-xs font-medium text-[#1A2433] transition-colors hover:text-[#0E9F5A] sm:px-5 sm:py-2.5 sm:text-[14px]"
           >
             Նորույթ
@@ -129,7 +130,7 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
                   <h3 className="line-clamp-2 text-[12px] font-bold leading-snug text-[#1A2433] transition-colors group-hover:text-[#0E9F5A] min-[360px]:text-[13px] sm:text-[14px]">
                     {sub.name}
                   </h3>
-                  <span className="text-[10px] font-medium text-[#8D9299] sm:text-[11px]">
+                  <span className="text-[10px] font-medium text-[#5E6670] sm:text-[11px]">
                     {sub.itemCount} ապրանք
                   </span>
                 </div>
@@ -198,7 +199,7 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
                   <h3 className="line-clamp-2 text-[12px] font-bold leading-snug text-[#1A2433] transition-colors group-hover:text-[#0E9F5A] min-[360px]:text-[13px] sm:text-[14px]">
                     {cat.name}
                   </h3>
-                  <span className="text-[10px] font-medium text-[#8D9299] sm:text-[11px]">{cat.itemCount} ապրանք</span>
+                  <span className="text-[10px] font-medium text-[#5E6670] sm:text-[11px]">{cat.itemCount} ապրանք</span>
                 </div>
 
                 {photo ? (

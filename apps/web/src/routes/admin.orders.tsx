@@ -237,6 +237,8 @@ function AdminOrdersPage() {
           res.orders.find((o) => o.orderNumber.toUpperCase() === normalized) ?? res.orders[0]
         if (match) {
           setSelectedOrder(match)
+        } else {
+          showToast(`Պատվեր #${deepLinkOrderNumber} չի գտնվել`, 'Սխալ')
         }
       } catch {
         // Ignore deep-link lookup failure
@@ -245,6 +247,8 @@ function AdminOrdersPage() {
 
     return () => {
       controller.abort()
+      // Allow the lookup to run again if it was interrupted (e.g. React StrictMode remount).
+      if (openedDeepLinkRef.current === deepLinkOrderNumber) openedDeepLinkRef.current = null
     }
   }, [deepLinkOrderNumber])
 

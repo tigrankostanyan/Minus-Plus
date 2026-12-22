@@ -49,7 +49,7 @@ export const PopularProductsSection = memo(function PopularProductsSection({
   }, [products, activeTab])
 
   return (
-    <section className="mt-8 sm:mt-10">
+    <section className="cv-auto mt-8 sm:mt-10">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 sm:mb-4">
         <h2 className="section-heading">Պահանջված ապրանքներ</h2>
         <Link

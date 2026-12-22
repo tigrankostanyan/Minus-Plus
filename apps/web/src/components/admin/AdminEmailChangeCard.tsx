@@ -346,7 +346,7 @@ export function AdminEmailChangeCard({
               required
               value={newEmail}
               onChange={(e) => setNewEmail(e.target.value)}
-              placeholder="new-admin@plusminus.am"
+              placeholder="name@example.com"
               className="w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#10B468]"
             />
           </div>
@@ -360,7 +360,7 @@ export function AdminEmailChangeCard({
               required
               value={newEmailConfirm}
               onChange={(e) => setNewEmailConfirm(e.target.value)}
-              placeholder="new-admin@plusminus.am"
+              placeholder="name@example.com"
               className="w-full rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm outline-none focus:border-[#10B468]"
             />
           </div>

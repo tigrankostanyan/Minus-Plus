@@ -98,7 +98,7 @@ export function InfoModal() {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
+        <div className="pm-thin-scroll flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
           <Suspense fallback={null}>
             {activeTab === 'about' && <AboutTab />}
             {activeTab === 'delivery' && <DeliveryTab />}

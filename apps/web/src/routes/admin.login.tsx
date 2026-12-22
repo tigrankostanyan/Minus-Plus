@@ -281,7 +281,7 @@ function AdminLoginPage() {
                 </p>
               </div>
 
-              <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              <form method="post" onSubmit={handleSubmit} className="mt-6 space-y-4">
                 <div>
                   <label
                     htmlFor="admin-email"
@@ -301,7 +301,7 @@ function AdminLoginPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       onBlur={() => setEmail((v) => v.trim())}
-                      placeholder="admin@plusminus.am"
+                      placeholder="name@example.com"
                       className="w-full rounded-lg border border-[#E5E7EB] bg-white py-2.5 pr-3.5 pl-10 text-sm text-[#1A2433] outline-none transition-colors focus:border-[#10B468] focus:ring-3 focus:ring-[#10B468]/15 disabled:bg-[#F9FAFB]"
                     />
                   </div>
@@ -398,7 +398,7 @@ function AdminLoginPage() {
                 </p>
               </div>
 
-              <form onSubmit={handleMfaSubmit} className="mt-6 space-y-4">
+              <form method="post" onSubmit={handleMfaSubmit} className="mt-6 space-y-4">
                 {!useRecoveryMode ? (
                   <div>
                     <label

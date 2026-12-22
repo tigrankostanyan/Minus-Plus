@@ -1,4 +1,4 @@
-import { formatDram, getPackPrice } from '~/utils/format'
+import { filterCompatiblePackOptions, formatDram, getPackPrice } from '~/utils/format'
 
 interface PackSelectorProps {
   packOptions: string[]
@@ -15,14 +15,15 @@ export function PackSelector({
   selectedPack,
   onSelect,
 }: PackSelectorProps) {
-  if (!Array.isArray(packOptions) || packOptions.length === 0) return null
+  const compatibleOptions = filterCompatiblePackOptions(baseUnit, packOptions)
+  if (compatibleOptions.length <= 1) return null
 
   return (
     <div className="mt-4 sm:mt-5">
       <span className="block text-xs font-bold text-[#253D4E]">Քաշ / փաթեթավորում</span>
       <div className="mt-2 flex flex-wrap gap-2">
-        {packOptions.map((pack) => {
-          const packPrice = getPackPrice(basePrice, baseUnit, packOptions, pack)
+        {compatibleOptions.map((pack) => {
+          const packPrice = getPackPrice(basePrice, baseUnit, compatibleOptions, pack)
           const active = selectedPack === pack
           return (
             <button

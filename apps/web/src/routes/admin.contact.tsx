@@ -11,6 +11,7 @@ import { ImagePlus, Loader2, Plus, Trash2, X } from 'lucide-react'
 import logoImg from '~/assets/logo.webp'
 import { AdminPageReveal } from '~/components/admin/AdminPageReveal'
 import { useToastActions } from '~/context/ToastContext'
+import { validateImageFile } from '~/utils/imageFile'
 import { getSiteLogoUrl } from '~/lib/media'
 import {
   deleteSiteLogo,
@@ -134,8 +135,9 @@ function AdminContactPage() {
     e.target.value = ''
     if (!file || uploadingLogo) return
 
-    if (file.size > 10 * 1024 * 1024) {
-      showToast('Նկարի չափը չպետք է գերազանցի 10 ՄԲ-ը', 'Սխալ')
+    const fileProblem = validateImageFile(file)
+    if (fileProblem) {
+      showToast(fileProblem, 'Սխալ')
       return
     }
 

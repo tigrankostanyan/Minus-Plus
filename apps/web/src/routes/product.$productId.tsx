@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { createFileRoute, Link, notFound, useRouter } from '@tanstack/react-router'
 import { AlertCircle, ChevronRight, RefreshCw } from 'lucide-react'
 import { ProductCard } from '~/components/product/ProductCard'
@@ -7,7 +7,9 @@ import { ProductPurchaseBox } from '~/components/product/ProductPurchaseBox'
 import { ProductSpecsTabs } from '~/components/product/ProductSpecsTabs'
 import { loadProductDetail } from '~/services/productService'
 import { shopStore } from '~/store/shopStore'
+import type { Product } from '~/types/shop'
 import { buildCanonicalUrl } from '~/utils/canonical'
+import { filterCompatiblePackOptions, getDefaultPack } from '~/utils/format'
 import { serializeJsonLd } from '~/utils/safeHtml'
 import { stripHtmlTags } from '~/utils/html'
 
@@ -203,8 +205,7 @@ function ProductDetailPage() {
           />
         </div>
         <div className="md:col-span-7 lg:col-span-7">
-          <ProductPurchaseBox key={`purchase-${product.id}`} product={product} />
-          <ProductSpecsTabs key={`specs-${product.id}`} product={product} />
+          <ProductInfoColumn key={`info-${product.id}`} product={product} />
         </div>
       </div>
 
@@ -219,5 +220,23 @@ function ProductDetailPage() {
         </section>
       )}
     </div>
+  )
+}
+
+function ProductInfoColumn({ product }: { product: Product }) {
+  const compatiblePacks = filterCompatiblePackOptions(product.unit, product.packOptions)
+  const [selectedPack, setSelectedPack] = useState(() =>
+    getDefaultPack({ unit: product.unit, packOptions: compatiblePacks }),
+  )
+
+  return (
+    <>
+      <ProductPurchaseBox
+        product={product}
+        selectedPack={selectedPack}
+        onSelectPack={setSelectedPack}
+      />
+      <ProductSpecsTabs product={product} selectedPack={selectedPack} />
+    </>
   )
 }

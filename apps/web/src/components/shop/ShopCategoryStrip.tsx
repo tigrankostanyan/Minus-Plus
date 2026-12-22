@@ -75,15 +75,19 @@ export const ShopCategoryStrip = memo(function ShopCategoryStrip({
         search={{ tab: 'deals' }}
         className="group relative block h-[135px] overflow-hidden rounded-[10px] border border-[#EAECEE] bg-[#F5F4EF] sm:h-[165px] md:h-[190px]"
       >
-        <img
-          src="/hero-banners/shop-banner.jpg"
-          alt="Շաբաթվա լավագույն առաջարկները"
-          width={1400}
-          height={420}
-          loading="eager"
-          decoding="async"
-          className="h-full w-full object-cover object-right transition-transform duration-500 ease-out group-hover:scale-[1.02]"
-        />
+        <picture>
+          <source media="(min-width: 768px)" srcSet="/hero-banners/shop-banner.webp" />
+          <img
+            src="/hero-banners/shop-banner-mobile.webp"
+            alt="Շաբաթվա լավագույն առաջարկները"
+            width={640}
+            height={360}
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+            className="h-full w-full object-cover object-right transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+          />
+        </picture>
         <div className="pointer-events-none absolute inset-y-0 left-0 w-4/5 bg-gradient-to-r from-[#F7F6F2]/92 via-[#F7F6F2]/45 to-transparent sm:w-3/5" />
         <div className="absolute inset-y-0 left-0 flex max-w-[84%] flex-col justify-center px-4 min-[360px]:max-w-[76%] min-[360px]:px-5 sm:max-w-[55%] sm:px-8 md:px-10">
           <span className="inline-flex w-fit items-center rounded-[8px] bg-[#0E9F5A]/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0E9F5A] sm:text-[11px]">
@@ -150,7 +154,7 @@ export const ShopCategoryStrip = memo(function ShopCategoryStrip({
           <div className="col-span-2 rounded-[8px] bg-[#F6F7F9] px-2.5 py-2 text-center min-[380px]:col-span-1 min-[380px]:px-3 sm:text-left">
             <div className="flex items-center justify-center gap-1 text-xs font-extrabold text-[#1A2433] sm:justify-start sm:text-sm">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#0E9F5A]" />
-              <span className="whitespace-nowrap">{freeThreshold > 0 ? `${formatDram(freeThreshold)}+` : 'Անվճար'}</span>
+              <span className="whitespace-nowrap">{freeThreshold > 0 ? `${formatDram(freeThreshold)} և ավելի` : 'Անվճար'}</span>
             </div>
             <div className="text-[10px] text-[#6B7280] sm:text-[11px]">անվճար առաքում</div>
           </div>

@@ -6,13 +6,13 @@ import { SwipeToDeleteRow } from '~/components/common/SwipeToDeleteRow'
 import {
   useCartLineEffectiveQuantity,
   useIsWishlisted,
-  useProductCartQuantity,
+  useProductCartStockUnits,
   useProductStock,
   useShopActions,
 } from '~/hooks/useShopStore'
 import type { CartItem } from '~/types/shop'
-import { getCartItemUnitPrice } from '~/utils/cartHelpers'
-import { formatDram } from '~/utils/format'
+import { getCartItemUnitPrice, getLineStockUnits } from '~/utils/cartHelpers'
+import { formatDram, getMaxPackQuantity } from '~/utils/format'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
 
 interface CartItemRowProps {
@@ -30,17 +30,26 @@ export const CartItemRow = memo(function CartItemRow({
 }: CartItemRowProps) {
   const { product, quantity, selectedPack } = item
   const liveStock = useProductStock(product.id, product.stock)
-  const totalInCart = useProductCartQuantity(product.id)
+  const totalUnitsInCart = useProductCartStockUnits(product)
   const liked = useIsWishlisted(product.id)
   const { updateQuantity, removeFromCart, toggleWishlist } = useShopActions()
 
   const effectiveQuantity = useCartLineEffectiveQuantity(
     product.id,
     selectedPack,
-    liveStock <= 0 ? 0 : Math.min(quantity, liveStock),
+    liveStock <= 0
+      ? 0
+      : Math.min(
+          quantity,
+          getMaxPackQuantity(liveStock, product.unit, product.packOptions, selectedPack),
+        ),
   )
   const isDeactivated = liveStock <= 0 || effectiveQuantity <= 0
-  const atCap = totalInCart >= liveStock
+  const atCap =
+    totalUnitsInCart -
+      getLineStockUnits(product, selectedPack, quantity) +
+      getLineStockUnits(product, selectedPack, quantity + 1) >
+    liveStock
   const unitPrice = getCartItemUnitPrice(item)
   const lineTotal = isDeactivated ? 0 : unitPrice * effectiveQuantity
 

@@ -21,6 +21,8 @@ import {
 import type { ProductBadgeType } from '~/types/shop'
 import { useToastActions } from '~/context/ToastContext'
 import { flattenSubcategories } from '~/utils/categoryTree'
+import { validateImageFile } from '~/utils/imageFile'
+import { numberFieldError, stockFieldError, STOCK_INTEGER_MESSAGE } from '~/utils/numberField'
 
 const HY_TO_LAT: Record<string, string> = {
   ա: 'a', բ: 'b', գ: 'g', դ: 'd', ե: 'e', զ: 'z', է: 'e', ը: 'y', թ: 't',
@@ -340,9 +342,17 @@ export function ProductFormModal({
     setCropDirty(false)
   }
 
+  const priceError = numberFieldError(price, { min: 0, label: 'Գին' })
+  const discountError = numberFieldError(discountPercent, { min: 0, max: 99, label: 'Զեղչ' })
+  const stockError = stockFieldError(stock)
+
   const handleAddGallerySlides = (e: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? [])
+    let files = Array.from(e.target.files ?? [])
     e.target.value = ''
+    if (files.length === 0) return
+    const rejected = files.map(validateImageFile).find(Boolean)
+    if (rejected) showToast(rejected, 'Սխալ')
+    files = files.filter((f) => !validateImageFile(f))
     if (files.length === 0) return
     const newDrafts: ProductSlideDraft[] = files.map((file, idx) => {
       const previewUrl = URL.createObjectURL(file)
@@ -434,6 +444,10 @@ export function ProductFormModal({
         ? slug.trim()
         : `${baseSlug}-${trimmedSku.replace(/^pm-/, '')}`
     ).trim()
+    if (stockFieldError(stock)) {
+      showToast(STOCK_INTEGER_MESSAGE, 'Սխալ')
+      return
+    }
     const numericBasePrice = Number(price)
     const numericDiscount = discountPercent.trim() !== '' ? Number(discountPercent) : 0
 
@@ -530,7 +544,7 @@ export function ProductFormModal({
         fd.append('discountEndsAt', serializedDiscountEndsAt ?? '')
         fd.append('unit', unit.trim() || '1 հատ')
         fd.append('producer', producer.trim() || 'Plus-Minus')
-        fd.append('stock', String(Math.max(0, parseInt(stock, 10) || 0)))
+        fd.append('stock', String(Math.max(0, Math.trunc(Number(stock) || 0))))
         fd.append('isActive', String(isActive))
         fd.append('image', imageUrl.trim())
         fd.append('description', description.trim())
@@ -569,7 +583,7 @@ export function ProductFormModal({
           discountEndsAt: serializedDiscountEndsAt,
           unit: unit.trim() || '1 հատ',
           producer: producer.trim() || 'Plus-Minus',
-          stock: Math.max(0, parseInt(stock, 10) || 0),
+          stock: Math.max(0, Math.trunc(Number(stock) || 0)),
           isActive,
           image: imageUrl.trim() || null,
           badge,
@@ -702,8 +716,14 @@ export function ProductFormModal({
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               placeholder="680"
+              aria-invalid={Boolean(priceError)}
               className={ADMIN_INPUT_CLASS}
             />
+            {priceError && (
+              <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">
+                {priceError}
+              </p>
+            )}
           </div>
 
           <div>
@@ -717,8 +737,14 @@ export function ProductFormModal({
               value={discountPercent}
               onChange={(e) => setDiscountPercent(e.target.value)}
               placeholder="0"
+              aria-invalid={Boolean(discountError)}
               className={ADMIN_INPUT_CLASS}
             />
+            {discountError && (
+              <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">
+                {discountError}
+              </p>
+            )}
           </div>
 
           {hasValidDiscount && calculatedOldPrice !== null && (
@@ -804,10 +830,21 @@ export function ProductFormModal({
             <input
               type="number"
               min={0}
+              step={1}
               value={stock}
-              onChange={(e) => setStock(e.target.value)}
+              onChange={(e) => {
+                e.currentTarget.setCustomValidity('')
+                setStock(e.target.value)
+              }}
+              onInvalid={(e) => e.currentTarget.setCustomValidity(STOCK_INTEGER_MESSAGE)}
+              aria-invalid={Boolean(stockError)}
               className={ADMIN_INPUT_CLASS}
             />
+            {stockError && (
+              <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">
+                {stockError}
+              </p>
+            )}
           </div>
 
           <div className="sm:col-span-2">

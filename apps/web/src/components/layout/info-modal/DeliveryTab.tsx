@@ -1,6 +1,6 @@
 import { Clock, CreditCard, MapPin, Truck } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
-import { formatDram } from '~/utils/format'
+import { formatDram, freeDeliveryText } from '~/utils/format'
 
 export function DeliveryTab() {
   const { contact } = useStoreConfig()
@@ -38,7 +38,7 @@ export function DeliveryTab() {
           <p className="mt-1 text-xs">
             {deliveryDuration}-ում անմիջապես ձեր դռան մոտ
             {freeThreshold > 0
-              ? `։ Անվճար առաքում՝ սկսած ${formatDram(freeThreshold)}-ից։`
+              ? `։ ${freeDeliveryText(freeThreshold)}։`
               : '։'}
           </p>
         </div>

@@ -9,6 +9,7 @@ import {
 import type { CartItem, Product } from '~/types/shop'
 import type { CartTotals } from '~/utils/cartHelpers'
 import { getEffectiveStock } from '~/utils/stockStorage'
+import { getStoredCartStockUnits } from '~/utils/cartHelpers'
 
 // Selectors must return primitives or cached fields on ShopSnapshot so snapshots stay referentially stable
 export function useShopSelector<T>(selector: (snapshot: ShopSnapshot) => T): T {
@@ -25,6 +26,11 @@ export function useShopHydrated(): boolean {
 
 export function useProductCartQuantity(productId: string): number {
   return useShopSelector((s) => s.cartQuantityByProductId.get(productId) ?? 0)
+}
+
+/** Stock units (base packs) consumed by this product across ALL pack sizes in the cart. */
+export function useProductCartStockUnits(product: Product): number {
+  return useShopSelector((s) => getStoredCartStockUnits(s.cartEntries, product))
 }
 
 export function useCartPackQuantity(productId: string, selectedPack?: string): number {

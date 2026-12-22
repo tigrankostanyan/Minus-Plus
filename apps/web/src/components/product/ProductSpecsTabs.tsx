@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import type { Product } from '~/types/shop'
-import { formatDram } from '~/utils/format'
+import { formatDescriptionForPack, formatDram, freeDeliveryText } from '~/utils/format'
 import { sanitizeRichTextHtml } from '~/utils/html'
 
 interface ProductSpecsTabsProps {
   product: Product
+  selectedPack?: string
 }
 
-export function ProductSpecsTabs({ product }: ProductSpecsTabsProps) {
+export function ProductSpecsTabs({ product, selectedPack }: ProductSpecsTabsProps) {
   const [tab, setTab] = useState<'specs' | 'description' | 'delivery'>('specs')
   const { contact } = useStoreConfig()
   const freeThreshold = contact?.freeDeliveryThreshold ?? 0
@@ -22,7 +23,7 @@ export function ProductSpecsTabs({ product }: ProductSpecsTabsProps) {
   const specRows = [
     { label: 'Արտադրման երկիր', value: product.specs.origin },
     { label: 'Ապրանքանիշ', value: product.producer },
-    { label: 'Քաշ / ծավալ', value: product.specs.weight },
+    { label: 'Քաշ / ծավալ', value: selectedPack || product.specs.weight },
     { label: 'Պահպանման ժամկետ', value: product.specs.shelfLife },
     { label: 'Պահպանման պայմաններ', value: product.specs.storage },
     ...(product.specs.calories
@@ -81,7 +82,15 @@ export function ProductSpecsTabs({ product }: ProductSpecsTabsProps) {
             {product.description && (
               <div
                 className="[&_b]:font-bold [&_strong]:font-bold [&_i]:italic [&_em]:italic [&_u]:underline [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5 [&_p]:my-1"
-                dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(product.description) }}
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeRichTextHtml(
+                    formatDescriptionForPack(
+                      product.description,
+                      product.unit,
+                      selectedPack ?? product.unit,
+                    ),
+                  ),
+                }}
               />
             )}
             <p>
@@ -95,7 +104,7 @@ export function ProductSpecsTabs({ product }: ProductSpecsTabsProps) {
           <ul className="list-disc space-y-2 pl-5 text-xs leading-relaxed sm:text-sm">
             {freeThreshold > 0 ? (
               <li>
-                Անվճար առաքում՝ {formatDram(freeThreshold)} և ավելի պատվերների դեպքում։
+                {freeDeliveryText(freeThreshold)}։
               </li>
             ) : (
               <li>Անվճար առաքում բոլոր պատվերների համար։</li>

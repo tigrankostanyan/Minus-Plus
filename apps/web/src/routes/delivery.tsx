@@ -1,31 +1,37 @@
+import { useMemo, useState, type FormEvent } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   ArrowRight,
-  Banknote,
+  BadgePercent,
   CheckCircle2,
-  ClipboardCheck,
   Clock,
   CreditCard,
+  Headphones,
+  MapPin,
   PackageCheck,
-  Phone,
+  ShieldCheck,
   ShoppingBag,
-  Sparkles,
+  Store,
   Truck,
+  Wallet,
 } from 'lucide-react'
 import { RevealOnScroll } from '~/components/common/RevealOnScroll'
 import {
   buildDeliveryFaqItems,
   DeliveryFaqSection,
 } from '~/components/info/DeliveryFaqSection'
-import { DeliveryZonesSection } from '~/components/info/DeliveryZonesSection'
-import { InfoPageHeaderBar } from '~/components/info/InfoPageHeaderBar'
+import {
+  DeliveryPromoVisual,
+  DeliveryVanScene,
+} from '~/components/info/DeliveryIllustrations'
+import { DEFAULT_DELIVERY_ZONES } from '~/components/info/DeliveryZonesSection'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import { buildCanonicalUrl } from '~/utils/canonical'
 import { serializeJsonLd } from '~/utils/safeHtml'
 
 const PAGE_TITLE = 'Առաքում և վճարում | Plus-Minus'
 const PAGE_DESCRIPTION =
-  'Թարմ մթերքների արագ առաքում Ք. Արթիկում և հարակից համայնքներում՝ 35–50 րոպեում։ Անվճար առաքում 10,000 Դ-ից սկսած, կանխիկ և անկանխիկ վճարում։'
+  'Թարմ մթերքների արագ առաքում Ք. Արթիկում և հարակից համայնքներում՝ 35–50 րոպեում։ Անվճար առաքում՝ 10,000 ֏ և ավելի արժեքով պատվերների դեպքում, կանխիկ և անկանխիկ վճարում։'
 
 export const Route = createFileRoute('/delivery')({
   head: () => ({
@@ -35,36 +41,15 @@ export const Route = createFileRoute('/delivery')({
       { property: 'og:title', content: PAGE_TITLE },
       { property: 'og:description', content: PAGE_DESCRIPTION },
     ],
-    links: [
-      { rel: 'canonical', href: buildCanonicalUrl('/delivery') },
-    ],
+    links: [{ rel: 'canonical', href: buildCanonicalUrl('/delivery') }],
   }),
   component: DeliveryPage,
 })
 
-const ORDER_STEPS = [
-  {
-    step: '1',
-    title: 'Ընտրեք ապրանքները',
-    description: 'Ավելացրեք անհրաժեշտ մթերքները զամբյուղում՝ առանց ավելորդ գրանցումների։',
-    icon: ShoppingBag,
-  },
-  {
-    step: '2',
-    title: 'Հաստատեք պատվերը',
-    description: 'Լրացրեք տվյալները, ուղարկեք պատվերը և հետևեք կարգավիճակին։',
-    icon: ClipboardCheck,
-  },
-  {
-    step: '3',
-    title: 'Ստացեք տեղում',
-    description: 'Առաքիչը կապ կհաստատի և կհասցնի պատվերը նշված ժամկետում։',
-    icon: PackageCheck,
-  },
-] as const
-
 function DeliveryPage() {
   const { contact } = useStoreConfig()
+  const [zoneQuery, setZoneQuery] = useState('')
+  const [checkedQuery, setCheckedQuery] = useState<string | null>(null)
 
   const phone = contact?.phone?.trim() || ''
   const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined
@@ -81,31 +66,119 @@ function DeliveryPage() {
       ? contact.freeDeliveryThreshold
       : 10000
 
+  const zones = useMemo(() => {
+    const fromConfig = contact?.deliveryDistricts?.filter((d) => d.trim().length > 0)
+    return fromConfig && fromConfig.length > 0 ? fromConfig : DEFAULT_DELIVERY_ZONES
+  }, [contact?.deliveryDistricts])
+
   const formattedFee =
-    deliveryFee === 0 ? 'Անվճար' : `${deliveryFee.toLocaleString('en-US')} Դ`
+    deliveryFee === 0 ? 'Անվճար' : `${deliveryFee.toLocaleString('en-US')} ֏`
   const formattedThreshold =
     freeThreshold === 0
-      ? 'Բոլոր պատվերների համար'
-      : `${freeThreshold.toLocaleString('en-US')} Դ`
+      ? 'բոլոր պատվերների համար'
+      : `${freeThreshold.toLocaleString('en-US')} ֏ և ավելի արժեքով պատվերների դեպքում`
 
-  const highlightBadges = [
-    {
-      icon: Sparkles,
-      title:
-        freeThreshold === 0
-          ? 'Անվճար առաքում՝ բոլոր պատվերների համար'
-          : `Անվճար առաքում՝ ${formattedThreshold}-ից սկսած`,
-      subtitle: 'Խնայեք առաքման արժեքը մեծ գնումների դեպքում',
-    },
+  const matchedZone = useMemo(() => {
+    const q = (checkedQuery ?? '').trim().toLowerCase()
+    if (!q) return null
+    return (
+      zones.find((z) => {
+        const cleanZone = z.replace(/^Ք[.․]?\s*/i, '').toLowerCase()
+        return cleanZone.includes(q) || z.toLowerCase().includes(q) || q.includes(cleanZone)
+      }) ?? null
+    )
+  }, [checkedQuery, zones])
+
+  const handleZoneCheck = (e: FormEvent) => {
+    e.preventDefault()
+    const clean = zoneQuery.trim()
+    if (!clean) {
+      document.getElementById('delivery-faq')?.scrollIntoView({ behavior: 'smooth' })
+      return
+    }
+    setCheckedQuery(clean)
+  }
+
+  const trustFeatures = [
     {
       icon: Truck,
-      title: `Ստանդարտ առաքում՝ ${formattedFee}`,
-      subtitle: 'Միասնական սակագին բոլոր համայնքների համար',
+      title: 'Արագ առաքում',
+      desc: `Ստացեք Ձեր պատվերը ${deliveryDuration}-ում`,
+    },
+    {
+      icon: ShieldCheck,
+      title: 'Թարմ և ապահով',
+      desc: 'Որակի և ժամկետների լիարժեք վերահսկում',
+    },
+    {
+      icon: PackageCheck,
+      title: 'Ճշգրիտ հավաքագրում',
+      desc: 'Խնամքով փաթեթավորում ամեն քայլում',
+    },
+    {
+      icon: Headphones,
+      title: 'Ամենօրյա աջակցություն',
+      desc: `Միշտ կապի մեջ ենք՝ ${workingHours}`,
+    },
+  ]
+
+  const serviceCards = [
+    {
+      icon: Truck,
+      title: 'Ստանդարտ առաքում',
+      desc:
+        freeThreshold === 0
+          ? `Ամենօրյա մթերքների անվճար առաքում ${defaultDistrict}-ում և բոլոր համայնքներում։`
+          : `Ամենօրյա մթերքների առաքում միասնական ${formattedFee} սակագնով, անվճար առաքում՝ ${formattedThreshold}։`,
+      linkLabel: 'Սկսել գնումները',
+      to: '/shop' as const,
+    },
+    {
+      icon: Clock,
+      title: 'Էքսպրես առաքում',
+      desc: `Շտապ պատվերների արագ հավաքագրում և առաքում ընդամենը ${deliveryDuration}-ի ընթացքում։`,
+      linkLabel: 'Հաճախ տրվող հարցեր',
+      href: '#delivery-faq',
     },
     {
       icon: CreditCard,
-      title: 'Կանխիկ և քարտով',
-      subtitle: 'Վճարեք տեղում՝ կանխիկ կամ քարտով (POS տերմինալով)',
+      title: 'Կանխիկ և POS վճարում',
+      desc: 'Վճարեք պատվերը ստանալիս՝ կանխիկ կամ շարժական POS տերմինալով (ArCa, VISA, Mastercard)։',
+      linkLabel: 'Իմանալ ավելին',
+      href: '#delivery-faq',
+    },
+    {
+      icon: Store,
+      title: 'Ստացում խանութից',
+      desc: 'Պատվիրեք օնլայն և վերցրեք պատրաստի զամբյուղը մեր խանութից՝ Ձեզ հարմար ժամի։',
+      linkLabel: 'Խանութի հասցեն',
+      to: '/contact' as const,
+    },
+  ]
+
+  const whyChooseItems = [
+    {
+      icon: BadgePercent,
+      title: 'Մատչելի սակագներ',
+      desc:
+        freeThreshold === 0
+          ? 'Լիովին անվճար առաքում բոլոր պատվերների համար'
+          : `Միասնական ${formattedFee} սակագին և անվճար առաքում՝ ${formattedThreshold}`,
+    },
+    {
+      icon: ShoppingBag,
+      title: 'Հեշտ պատվիրում',
+      desc: 'Պատվիրեք հաշված վայրկյանների ընթացքում՝ առանց գրանցման',
+    },
+    {
+      icon: ShieldCheck,
+      title: 'Ստուգում տեղում',
+      desc: 'Ստուգեք մթերքների թարմությունն ու տեսքը ստանալիս',
+    },
+    {
+      icon: Wallet,
+      title: 'Վճարման ընտրություն',
+      desc: 'Վճարեք կանխիկ կամ քարտով՝ POS տերմինալով տեղում',
     },
   ]
 
@@ -129,240 +202,295 @@ function DeliveryPage() {
   })
 
   return (
-    <div className="container-pm space-y-10 py-5 sm:space-y-14 sm:py-8 lg:py-10">
+    <div className="bg-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqJsonLd }} />
 
-      <InfoPageHeaderBar active="delivery" />
+      {/* === FULL-BLEED TOP HERO + 4-COLUMN TRUST BAND === */}
+      <section className="w-full bg-[#F2FBF6]">
+        <div className="mx-auto max-w-[1320px] px-4 pt-6 pb-4 sm:px-6 sm:pt-8 sm:pb-5 lg:px-8 lg:pt-8 lg:pb-4">
+          <div className="soft-reveal grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
+            {/* Left Copy & Search Input */}
+            <div className="space-y-5 lg:col-span-6">
+              <span className="inline-block rounded-[6px] bg-[#E0F5EA] px-3.5 py-1.5 text-[11px] font-extrabold tracking-[0.13em] text-[#0E8A4D] uppercase">
+                Արագ և հուսալի առաքում
+              </span>
 
-      <section className="soft-reveal relative overflow-hidden rounded-3xl border border-[#DCEEE4] bg-gradient-to-br from-[#F3FBF7] via-white to-[#E9F9F0] p-5 shadow-[0_14px_40px_-22px_rgba(24,117,75,0.2)] sm:p-8 lg:p-12">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#1FD37F]/10 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-[#DEF9EC]/80 blur-3xl"
-        />
+              <h1 className="text-[32px] font-extrabold leading-[1.09] tracking-[-0.03em] text-[#18222F] sm:text-[46px] lg:text-[54px]">
+                Ձեր գնումները՝
+                <br />
+                մեր հոգածությամբ
+              </h1>
 
-        <div className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-7">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#BCE3C9] bg-white/90 px-3.5 py-1.5 text-xs font-bold text-[#0E9F5A] shadow-2xs">
-              <Truck className="h-3.5 w-3.5" />
-              Առաքում և վճարում
-            </span>
+              <p className="max-w-[460px] text-sm leading-[1.68] text-[#4E5D6C] sm:text-[15.5px]">
+                Առաքում ենք Ձեր ամենօրյա թարմ մթերքները ապահով և ճիշտ ժամանակին՝{' '}
+                {defaultDistrict}-ում և հարակից համայնքներում։ Պարզ, արագ և հուսալի առաքում
+                Ձեր առօրյա կարիքների համար։
+              </p>
 
-            <h1 className="text-2xl font-extrabold leading-[1.2] tracking-tight text-[#253D4E] sm:text-4xl lg:text-[2.65rem]">
-              Թարմ մթերքները՝ {deliveryDuration}-ում Ձեր դռան մոտ
-            </h1>
+              {/* Floating White Location / Zone Search Bar */}
+              <form onSubmit={handleZoneCheck} className="max-w-[430px] pt-2">
+                <label htmlFor="delivery-zone-check" className="sr-only">
+                  Ստուգեք Ձեր բնակավայրը
+                </label>
+                <div className="flex items-center gap-2 rounded-[8px] border border-[#E2F1E8] bg-white py-1.5 pr-1.5 pl-3.5 shadow-[0_14px_34px_-12px_rgba(14,75,45,0.13)] transition-colors focus-within:border-[#10B468]">
+                  <MapPin className="h-4.5 w-4.5 shrink-0 text-[#2E3B48]" aria-hidden="true" />
+                  <input
+                    id="delivery-zone-check"
+                    type="text"
+                    value={zoneQuery}
+                    onChange={(e) => {
+                      setZoneQuery(e.target.value)
+                      if (checkedQuery !== null) setCheckedQuery(null)
+                    }}
+                    placeholder="Ստուգեք Ձեր բնակավայրը..."
+                    className="min-w-0 flex-1 bg-transparent py-1.5 text-[13.5px] text-[#18222F] placeholder:text-[#8A96A3] outline-none sm:text-sm"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Ստուգել առաքման տարածքը"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] bg-[#10B468] text-white shadow-[0_6px_14px_-3px_rgba(16,180,104,0.45)] transition-colors hover:bg-[#0E9F5A]"
+                  >
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
 
-            <p className="max-w-2xl text-sm leading-relaxed text-[#4B5862] sm:text-base">
-              Արագ առաքում {defaultDistrict}-ում և հարակից համայնքներում՝ ամեն օր {workingHours}
-            </p>
+                {checkedQuery && (
+                  <div
+                    className={`mt-2.5 flex items-start gap-2 rounded-[8px] border px-3.5 py-2.5 text-xs font-medium shadow-2xs ${
+                      matchedZone
+                        ? 'border-[#A8EDCC] bg-white text-[#0E8A4D]'
+                        : 'border-[#E5E8EC] bg-white text-[#45505E]'
+                    }`}
+                  >
+                    <CheckCircle2
+                      className={`mt-0.5 h-4 w-4 shrink-0 ${
+                        matchedZone ? 'text-[#10B468]' : 'text-[#8D9299]'
+                      }`}
+                    />
+                    {matchedZone ? (
+                      <span>
+                        <strong>{matchedZone}</strong>՝ առաքումը գործում է ({deliveryDuration})։
+                        Ստանդարտ՝ {formattedFee}, անվճար առաքում՝ {formattedThreshold}։
+                      </span>
+                    ) : (
+                      <span>
+                        «{checkedQuery}» բնակավայրի առաքման պայմանները ճշտվում են անհատապես
+                        {phone ? (
+                          <>
+                            ՝{' '}
+                            <a href={telHref} className="font-bold text-[#0E9F5A] hover:underline">
+                              {phone}
+                            </a>
+                          </>
+                        ) : null}
+                        ։
+                      </span>
+                    )}
+                  </div>
+                )}
+              </form>
+            </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link to="/shop" className="btn-primary px-5 py-3 text-xs sm:text-sm">
-                <span>Սկսել գնումները</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              {phone && (
-                <a href={telHref} className="btn-milk px-4 py-3 text-xs sm:text-sm">
-                  <Phone className="h-4 w-4 text-[#0E9F5A]" />
-                  <span>{phone}</span>
-                </a>
-              )}
+            {/* Right Photorealistic Delivery Van + Boxes + Arch */}
+            <div className="lg:col-span-6">
+              <DeliveryVanScene />
             </div>
           </div>
+        </div>
 
-          <div className="space-y-3 lg:col-span-5">
-            {highlightBadges.map((badge) => {
-              const Icon = badge.icon
+        {/* 4-Column Trust Strip with Vertical Hairline Dividers */}
+        <div className="border-y border-[#DFEFE6] bg-[#EAF7F0]">
+          <div className="mx-auto max-w-[1320px] px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#CFE6D9]">
+              {trustFeatures.map((item, idx) => {
+                const Icon = item.icon
+                return (
+                  <div
+                    key={item.title}
+                    className={`flex items-center gap-3.5 ${
+                      idx === 0
+                        ? 'lg:pr-6'
+                        : idx === trustFeatures.length - 1
+                          ? 'lg:pl-7'
+                          : 'lg:px-7'
+                    }`}
+                  >
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] bg-[#D8F1E3] text-[#0E9F5A]">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[14.5px] font-extrabold text-[#18222F]">{item.title}</p>
+                      <p className="mt-0.5 text-xs leading-[1.45] text-[#5B6875]">{item.desc}</p>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* === MAIN BODY SECTIONS === */}
+      <div className="mx-auto max-w-[1320px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-18">
+        {/* OUR SERVICES (4 Vertical Tinted Cards) */}
+        <RevealOnScroll as="section">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span
+                aria-hidden="true"
+                className="mb-3 block h-[2.5px] w-8 rounded-[6px] bg-[#10B468]"
+              />
+              <h2 className="text-[26px] font-extrabold tracking-[-0.025em] text-[#18222F] sm:text-[32px]">
+                Մեր ծառայությունները
+              </h2>
+              <p className="mt-2 max-w-md text-[13.5px] leading-[1.6] text-[#5B6875] sm:text-sm">
+                Առաջարկում ենք առաքման և սպասարկման հարմար տարբերակներ՝ հարմարեցված Ձեր
+                կարիքներին։
+              </p>
+            </div>
+
+            <Link
+              to="/shop"
+              className="inline-flex items-center gap-2 text-[13px] font-bold text-[#18222F] transition-colors hover:text-[#0E9F5A]"
+            >
+              <span>Ամբողջ տեսականին</span>
+              <ArrowRight className="h-4 w-4 text-[#10B468]" />
+            </Link>
+          </div>
+
+          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {serviceCards.map((card) => {
+              const Icon = card.icon
               return (
                 <div
-                  key={badge.title}
-                  className="flex items-start gap-3.5 rounded-2xl border border-[#DCEEE4] bg-white/95 p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1FD37F]/60 hover:shadow-md"
+                  key={card.title}
+                  className="group flex flex-col justify-between rounded-[10px] bg-[#F3FAF6] p-6 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EAF7F0] hover:shadow-[0_14px_30px_-16px_rgba(16,120,72,0.18)] sm:p-7"
                 >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#DEF9EC] text-[#0E9F5A]">
-                    <Icon className="h-5 w-5" />
-                  </div>
                   <div>
-                    <h2 className="text-sm font-extrabold text-[#253D4E]">{badge.title}</h2>
-                    <p className="mt-0.5 text-xs leading-relaxed text-[#47525A]">
-                      {badge.subtitle}
+                    <span className="flex h-11 w-11 items-center justify-center rounded-[8px] bg-[#DEF7E9] text-[#0E9F5A] transition-colors group-hover:bg-[#10B468] group-hover:text-white">
+                      <Icon className="h-5 w-5" />
+                    </span>
+
+                    <h3 className="mt-6 text-[16.5px] font-extrabold tracking-[-0.01em] text-[#18222F]">
+                      {card.title}
+                    </h3>
+                    <p className="mt-2.5 text-[13px] leading-[1.62] text-[#5B6875]">
+                      {card.desc}
                     </p>
+                  </div>
+
+                  <div className="mt-6 pt-1">
+                    {'to' in card && card.to ? (
+                      <Link
+                        to={card.to}
+                        className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#18222F] transition-colors group-hover:text-[#0E9F5A]"
+                      >
+                        <span>{card.linkLabel}</span>
+                        <ArrowRight className="h-3.5 w-3.5 text-[#10B468] transition-transform group-hover:translate-x-0.5" />
+                      </Link>
+                    ) : (
+                      <a
+                        href={card.href}
+                        className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#18222F] transition-colors group-hover:text-[#0E9F5A]"
+                      >
+                        <span>{card.linkLabel}</span>
+                        <ArrowRight className="h-3.5 w-3.5 text-[#10B468] transition-transform group-hover:translate-x-0.5" />
+                      </a>
+                    )}
                   </div>
                 </div>
               )
             })}
           </div>
-        </div>
-      </section>
+        </RevealOnScroll>
 
-      <RevealOnScroll as="section" aria-labelledby="delivery-steps-heading" className="space-y-6">
-        <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCEEE4] bg-[#F8FAF9] px-3 py-1 text-xs font-bold text-[#0E9F5A]">
-            Պարզ և արագ
-          </span>
-          <h2
-            id="delivery-steps-heading"
-            className="mt-2.5 text-xl font-extrabold tracking-tight text-[#253D4E] sm:text-2xl lg:text-3xl"
-          >
-            Ինչպես է աշխատում պատվերը
-          </h2>
-        </div>
+        {/* SPECIAL OFFER PROMO BANNER */}
+        <RevealOnScroll
+          as="section"
+          className="mt-14 overflow-hidden rounded-[10px] bg-[#D6F5E5] sm:mt-16"
+        >
+          <div className="grid grid-cols-1 items-center lg:grid-cols-12">
+            <div className="px-6 pt-8 pb-4 sm:px-10 sm:pt-10 sm:pb-6 lg:col-span-6 lg:py-11 lg:pr-4 lg:pl-12">
+              <p className="text-[11.5px] font-bold tracking-[0.14em] text-[#18222F]/75 uppercase">
+                Հատուկ առաջարկ
+              </p>
 
-        <div className="relative grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-3">
-          <div
+              <h2 className="mt-2.5 text-[26px] font-extrabold leading-[1.13] tracking-[-0.025em] text-[#18222F] sm:text-[34px] lg:text-[38px]">
+                {freeThreshold === 0 ? (
+                  <>
+                    Անվճար առաքում՝
+                    <br />
+                    բոլոր պատվերների համար
+                  </>
+                ) : (
+                  <>
+                    Անվճար առաքում՝
+                    <br />
+                    {formattedThreshold}
+                  </>
+                )}
+              </h2>
+
+              <p className="mt-3.5 max-w-md text-[13.5px] leading-[1.65] text-[#3B5246] sm:text-[14.5px]">
+                Պատվիրեք այսօր և ստացեք թարմ մթերքների արագ ու խնամքով առաքում անմիջապես Ձեր
+                դռան մոտ։
+              </p>
+
+              <div className="mt-6">
+                <Link to="/shop" className="btn-primary px-6 py-3 text-sm">
+                  <span>Սկսել գնումները</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="flex items-end justify-end lg:col-span-6">
+              <DeliveryPromoVisual />
+            </div>
+          </div>
+        </RevealOnScroll>
+
+        {/* WHY CHOOSE PLUSMINUS (4 Clean Columns) */}
+        <RevealOnScroll as="section" className="mt-14 sm:mt-16">
+          <span
             aria-hidden="true"
-            className="pointer-events-none absolute left-[16%] right-[16%] top-12 hidden border-t-2 border-dashed border-[#BCE3C9] md:block"
+            className="mb-3 block h-[2.5px] w-8 rounded-[6px] bg-[#10B468]"
           />
+          <h2 className="text-[26px] font-extrabold tracking-[-0.025em] text-[#18222F] sm:text-[32px]">
+            Ինչո՞ւ ընտրել PlusMinus-ը
+          </h2>
 
-          {ORDER_STEPS.map((item) => {
-            const Icon = item.icon
-            return (
-              <div
-                key={item.step}
-                className="group relative rounded-2xl border border-[#ECECEC] bg-white p-6 transition-all duration-250 hover:-translate-y-1 hover:border-[#BCE3C9] hover:shadow-[0_14px_30px_-14px_rgba(37,61,78,0.14)] sm:rounded-3xl"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#DEF9EC] text-[#0E9F5A] transition-colors group-hover:bg-[#1FD37F] group-hover:text-white">
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-full border border-[#BCE3C9] bg-[#F3FBF7] px-2.5 text-xs font-extrabold text-[#0E9F5A]">
-                    Քայլ {item.step}
+          <div className="mt-8 grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+            {whyChooseItems.map((item) => {
+              const Icon = item.icon
+              return (
+                <div key={item.title}>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-[8px] bg-[#E6FCF1] text-[#0E9F5A]">
+                    <Icon className="h-5 w-5" />
                   </span>
-                </div>
-
-                <h3 className="mt-5 text-base font-extrabold text-[#253D4E] sm:text-lg">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#47525A] sm:text-sm">
-                  {item.description}
-                </p>
-              </div>
-            )
-          })}
-        </div>
-      </RevealOnScroll>
-
-      <RevealOnScroll>
-        <DeliveryZonesSection
-          deliveryFee={deliveryFee}
-          freeThreshold={freeThreshold}
-          workingHours={workingHours}
-          phone={phone}
-          defaultDistrict={defaultDistrict}
-          deliveryDuration={deliveryDuration}
-        />
-      </RevealOnScroll>
-
-      <RevealOnScroll as="section" className="space-y-10">
-        <div className="space-y-5">
-          <div>
-            <h2 className="text-xl font-extrabold tracking-tight text-[#253D4E] sm:text-2xl lg:text-3xl">
-              Վճարման եղանակներ
-            </h2>
-            <p className="mt-1.5 text-sm text-[#47525A]">
-              Ընտրեք Ձեզ առավել հարմար տարբերակը պատվերի ձևակերպման ժամանակ։
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
-            <div className="rounded-2xl border border-[#ECECEC] bg-white p-6 transition-all duration-200 hover:border-[#BCE3C9] hover:shadow-[0_12px_28px_-14px_rgba(37,61,78,0.12)] sm:rounded-3xl">
-              <div className="flex items-center gap-3.5">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#DEF9EC] text-[#0E9F5A]">
-                  <Banknote className="h-6 w-6" />
-                </div>
-                <div>
-                  <h3 className="text-base font-extrabold text-[#253D4E] sm:text-lg">
-                    Կանխիկ վճարում
+                  <h3 className="mt-4 text-[15.5px] font-extrabold text-[#18222F]">
+                    {item.title}
                   </h3>
-                  <p className="text-xs font-medium text-[#0E9F5A]">Առաքումը ստանալիս՝ տեղում</p>
+                  <p className="mt-1.5 text-[13px] leading-[1.6] text-[#5B6875]">{item.desc}</p>
                 </div>
-              </div>
-              <p className="mt-4 text-xs leading-relaxed text-[#4B5862] sm:text-sm">
-                Վճարեք անմիջապես առաքիչին՝ պատվերը ստուգելուց և ընդունելուց հետո։ Առաքիչը
-                մշտապես ունենում է անհրաժեշտ մանրադրամ՝ հարմարավետ հաշվարկի համար։
-              </p>
-              <ul className="mt-4 space-y-2 text-xs text-[#47525A]">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1FD37F]" />
-                  <span>Ոչ մի նախնական կանխավճար կամ քարտային տվյալ</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1FD37F]" />
-                  <span>ՀԴՄ կտրոն և մանրամասն հաշիվ ապրանքների հետ միասին</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="rounded-2xl border border-[#ECECEC] bg-white p-6 transition-all duration-200 hover:border-[#BCE3C9] hover:shadow-[0_12px_28px_-14px_rgba(37,61,78,0.12)] sm:rounded-3xl">
-              <div className="flex items-center gap-3.5">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#DEF9EC] text-[#0E9F5A]">
-                  <CreditCard className="h-6 w-6" />
-                </div>
-                <div>
-                  <h3 className="text-base font-extrabold text-[#253D4E] sm:text-lg">
-                    Քարտով / Անկանխիկ
-                  </h3>
-                  <p className="text-xs font-medium text-[#0E9F5A]">
-                    POS տերմինալով տեղում
-                  </p>
-                </div>
-              </div>
-              <p className="mt-4 text-xs leading-relaxed text-[#4B5862] sm:text-sm">
-                Վճարեք անկանխիկ՝ շարժական POS տերմինալով պատվերը ստանալիս՝ արագ և անվտանգ
-                գործարքի համար։
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {['Visa', 'MasterCard', 'ArCa'].map((method) => (
-                  <span
-                    key={method}
-                    className="rounded-full border border-[#DCEEE4] bg-[#F3FBF7] px-3 py-1 text-xs font-bold text-[#0E9F5A]"
-                  >
-                    {method}
-                  </span>
-                ))}
-              </div>
-            </div>
+              )
+            })}
           </div>
+        </RevealOnScroll>
+
+        {/* FAQ */}
+        <div id="delivery-faq" className="mt-16 scroll-mt-36 sm:mt-20">
+          <RevealOnScroll as="section">
+            <DeliveryFaqSection
+              phone={phone}
+              workingHours={workingHours}
+              deliveryFee={deliveryFee}
+              freeThreshold={freeThreshold}
+              deliveryDuration={deliveryDuration}
+            />
+          </RevealOnScroll>
         </div>
-
-        <DeliveryFaqSection
-          phone={phone}
-          workingHours={workingHours}
-          deliveryFee={deliveryFee}
-          freeThreshold={freeThreshold}
-          deliveryDuration={deliveryDuration}
-        />
-
-        <div className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-[#BCE3C9] bg-gradient-to-r from-[#F3FBF7] to-[#DEF9EC]/60 p-5 sm:flex-row sm:items-center sm:p-6">
-          <div className="flex items-start gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-[#0E9F5A] shadow-2xs">
-              <Clock className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-extrabold text-[#253D4E] sm:text-base">
-                Ունե՞ք հատուկ հարց կամ շտապ պատվեր
-              </h3>
-              <p className="mt-0.5 text-xs text-[#4B5862] sm:text-sm">
-                Մեր թիմը կապի մեջ է ամեն օր՝ {workingHours}։
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            {phone && (
-              <a href={telHref} className="btn-primary px-4 py-2.5 text-xs">
-                <Phone className="h-4 w-4" />
-                <span>Զանգահարել {phone}</span>
-              </a>
-            )}
-            <Link to="/about" className="btn-milk px-4 py-2.5 text-xs">
-              <span>Մեր մասին</span>
-            </Link>
-          </div>
-        </div>
-      </RevealOnScroll>
+      </div>
     </div>
   )
 }

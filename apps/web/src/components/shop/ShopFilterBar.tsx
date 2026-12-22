@@ -129,7 +129,7 @@ export function ShopFilterBar({
             </button>
           </div>
 
-          <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+          <div className="pm-thin-scroll flex-1 space-y-6 overflow-y-auto px-5 py-5">
             {controlsProps.onToggleDeals && (
               <button
                 type="button"
@@ -192,7 +192,7 @@ export function ShopFilterBar({
                 <div className="rounded-[8px] bg-[#F5F6F8] px-3 py-2">
                   <span className="block text-[10px] font-medium text-[#6B7280]">Սկսած</span>
                   <span className="text-xs font-bold tabular-nums text-[#1A2433]">
-                    {formatDram(PRICE_FILTER_MIN)}
+                    {formatDram(0)}
                   </span>
                 </div>
                 <div className="rounded-[8px] bg-[#F5F6F8] px-3 py-2">

@@ -3,10 +3,14 @@ import assert from 'node:assert/strict'
 
 import {
   calcDiscountPercent,
+  filterCompatiblePackOptions,
+  formatDescriptionForPack,
   formatDram,
   getDefaultPack,
   getPackPrice,
+  parsePackMeasure,
 } from '../src/utils/format.ts'
+import { PRICE_FILTER_MIN } from '../src/constants/shop.ts'
 import { getSafeMapsUrl, serializeJsonLd } from '../src/utils/safeHtml.ts'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '../src/utils/image.ts'
 import {
@@ -41,6 +45,40 @@ test('getPackPrice scales mass/volume packs deterministically to nearest 10 AMD'
   assert.equal(getDefaultPack({ unit: '500 գ', packOptions: ['250 գ', '500 գ', '1 կգ'] }), '500 գ')
   assert.equal(getPackPrice(1000, '500 գ', ['250 գ', '500 գ', '1 կգ'], '1 կգ'), 2000)
   assert.equal(getPackPrice(1000, '500 գ', ['250 գ', '500 գ', '1 կգ'], '250 գ'), 500)
+})
+
+test('parsePackMeasure handles standard, multipack, and Armenian household units', () => {
+  assert.deepEqual(parsePackMeasure('2 լ'), { value: 2000, unitGroup: 'vol' })
+  assert.deepEqual(parsePackMeasure('30 գ'), { value: 30, unitGroup: 'mass' })
+  assert.deepEqual(parsePackMeasure('6×500 մլ'), { value: 3000, unitGroup: 'vol' })
+  assert.deepEqual(parsePackMeasure('30 հատ'), { value: 30, unitGroup: 'count' })
+  assert.deepEqual(parsePackMeasure('4 գլան'), { value: 4, unitGroup: 'roll' })
+  assert.deepEqual(parsePackMeasure('10 մ'), { value: 10, unitGroup: 'length' })
+})
+
+test('filterCompatiblePackOptions drops mismatched unit groups while preserving base unit', () => {
+  assert.deepEqual(filterCompatiblePackOptions('2 լ', ['2 լ', '30 գ', '500 մլ']), ['2 լ', '500 մլ'])
+  assert.deepEqual(filterCompatiblePackOptions('30 հատ', ['30 հատ', '500 մլ', '10 հատ']), [
+    '30 հատ',
+    '10 հատ',
+  ])
+  assert.deepEqual(filterCompatiblePackOptions('500 մլ', ['30 գ']), ['500 մլ'])
+})
+
+test('formatDescriptionForPack updates base pack text without mutating HTML tags or nutrition units', () => {
+  const desc = '<p>«Բորխես» Քունջութի ձեթ, 2 լ — բարձրորակ ապրանք (884 կկալ / 100 գ)</p>'
+  assert.equal(
+    formatDescriptionForPack(desc, '2 լ', '500 մլ'),
+    '<p>«Բորխես» Քունջութի ձեթ, 500 մլ — բարձրորակ ապրանք (884 կկալ / 100 գ)</p>',
+  )
+  assert.equal(
+    formatDescriptionForPack('100 գ — 120 կկալ / 100 գ', '100 գ', '250 գ'),
+    '250 գ — 120 կկալ / 100 գ',
+  )
+})
+
+test('PRICE_FILTER_MIN includes 260 and 300 AMD catalog products', () => {
+  assert.ok(PRICE_FILTER_MIN <= 260)
 })
 
 test('getSafeMapsUrl blocks javascript:/untrusted hosts and permits Google Maps HTTPS', () => {

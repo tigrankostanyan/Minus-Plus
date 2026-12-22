@@ -1,5 +1,5 @@
 import type { CartItem, Product, StoredCartItem } from '~/types/shop'
-import { getDefaultPack, getPackPrice } from '~/utils/format'
+import { getDefaultPack, getMaxPackQuantity, getPackPrice, getPackStockUnits } from '~/utils/format'
 import { getEffectiveStock } from '~/utils/stockStorage'
 
 export { getDefaultPack }
@@ -36,6 +36,21 @@ function resolveEntryPack(product: Product, selectedPack?: string): string {
     return clean
   }
   return getDefaultPack(product)
+}
+
+/** Stock units (base packs) consumed by `quantity` of `pack` of this product. */
+export function getLineStockUnits(product: Product, pack: string, quantity: number): number {
+  return getPackStockUnits(quantity, product.unit, product.packOptions, pack)
+}
+
+/** Total stock units consumed by every cart entry of this product, across all pack sizes. */
+export function getStoredCartStockUnits(entries: StoredCartItem[], product: Product): number {
+  let total = 0
+  for (const entry of entries) {
+    if (entry.id !== product.id) continue
+    total += getLineStockUnits(product, resolveEntryPack(product, entry.selectedPack), entry.quantity)
+  }
+  return total
 }
 
 function matchesCartEntry(
@@ -95,8 +110,20 @@ export function computeEffectiveCartLineQuantities(
     const remaining = remainingStockById.has(pid)
       ? (remainingStockById.get(pid) ?? 0)
       : getEffectiveStock(pid, item.product.stock, stockOverrides)
-    const effectiveQty = remaining <= 0 ? 0 : Math.min(item.quantity, remaining)
-    remainingStockById.set(pid, Math.max(0, remaining - effectiveQty))
+    const effectiveQty =
+      remaining <= 0
+        ? 0
+        : Math.min(
+            item.quantity,
+            getMaxPackQuantity(
+              remaining,
+              item.product.unit,
+              item.product.packOptions,
+              item.selectedPack,
+            ),
+          )
+    const used = effectiveQty > 0 ? getLineStockUnits(item.product, item.selectedPack, effectiveQty) : 0
+    remainingStockById.set(pid, Math.max(0, remaining - used))
     effectiveByKey.set(`${pid}::${item.selectedPack}`, effectiveQty)
   }
 
@@ -154,8 +181,13 @@ export function addProductToStoredCart(
   }
 
   const normalizedQty = Math.max(1, Math.floor(quantity))
-  const currentInCart = getStoredCartQuantity(entries, product.id)
-  const available = Math.max(0, liveStock - currentInCart)
+  const currentUnits = getStoredCartStockUnits(entries, product)
+  const available = getMaxPackQuantity(
+    liveStock - currentUnits,
+    product.unit,
+    product.packOptions,
+    pack,
+  )
   if (available <= 0) {
     return { nextEntries: entries, status: 'at-cap', liveStock, addedQty: 0, pack }
   }
@@ -190,7 +222,10 @@ export function addMultipleProductsToStoredCart(
 ): { nextEntries: StoredCartItem[]; addedCount: number } {
   let addedCount = 0
   const nextEntries = toStoredCartEntries(entries)
-  const totalByProductId = buildStoredCartQuantityMap(nextEntries)
+  const totalByProductId = new Map<string, number>()
+  for (const product of products) {
+    totalByProductId.set(product.id, getStoredCartStockUnits(nextEntries, product))
+  }
   const indexByPackKey = new Map<string, number>()
 
   for (let i = 0; i < nextEntries.length; i++) {
@@ -270,14 +305,24 @@ export function updateStoredCartQuantity(
   const liveStock = cachedProduct
     ? getEffectiveStock(productId, cachedProduct.stock, stockOverrides)
     : normalizedQty
-  const otherPacksQty = Math.max(0, getStoredCartQuantity(entries, productId) - target.quantity)
+  const targetPack = cachedProduct ? resolveEntryPack(cachedProduct, target.selectedPack) : ''
+  const otherUnits = cachedProduct
+    ? Math.max(
+        0,
+        getStoredCartStockUnits(entries, cachedProduct) -
+          getLineStockUnits(cachedProduct, targetPack, target.quantity),
+      )
+    : 0
   const isDecrement = normalizedQty < target.quantity
   // When stock dropped below combined multi-pack quantities, allow decrementing
   // this line cleanly against liveStock instead of accidentally deleting it.
   const maxForLine = cachedProduct
-    ? isDecrement
-      ? Math.max(0, liveStock)
-      : Math.max(0, liveStock - otherPacksQty)
+    ? getMaxPackQuantity(
+        isDecrement ? Math.max(0, liveStock) : Math.max(0, liveStock - otherUnits),
+        cachedProduct.unit,
+        cachedProduct.packOptions,
+        targetPack,
+      )
     : normalizedQty
   const clamped = Math.min(normalizedQty, maxForLine)
 
@@ -298,7 +343,12 @@ export function deductStockFromCart(
   const next = { ...stockOverrides }
   for (const item of cart) {
     const cur = getEffectiveStock(item.product.id, item.product.stock, next)
-    if (cur > 0) next[item.product.id] = Math.max(0, cur - item.quantity)
+    if (cur > 0) {
+      next[item.product.id] = Math.max(
+        0,
+        cur - getLineStockUnits(item.product, item.selectedPack, item.quantity),
+      )
+    }
   }
   return next
 }
@@ -321,8 +371,15 @@ export function computeCartTotals(
       ? (remainingStockById.get(item.product.id) ?? 0)
       : getEffectiveStock(item.product.id, item.product.stock, stockOverrides)
     if (remaining <= 0) continue
-    const effectiveQty = Math.min(item.quantity, remaining)
-    remainingStockById.set(item.product.id, remaining - effectiveQty)
+    const effectiveQty = Math.min(
+      item.quantity,
+      getMaxPackQuantity(remaining, item.product.unit, item.product.packOptions, item.selectedPack),
+    )
+    if (effectiveQty <= 0) continue
+    remainingStockById.set(
+      item.product.id,
+      Math.max(0, remaining - getLineStockUnits(item.product, item.selectedPack, effectiveQty)),
+    )
     cartCount += effectiveQty
     cartSubtotal += getCartItemUnitPrice(item) * effectiveQty
   }

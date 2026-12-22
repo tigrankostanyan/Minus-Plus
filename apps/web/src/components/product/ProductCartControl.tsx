@@ -3,7 +3,7 @@ import { Plus, ShoppingCart } from 'lucide-react'
 import { QuantityStepper } from '~/components/common/QuantityStepper'
 import {
   useCartPackQuantity,
-  useProductCartQuantity,
+  useProductCartStockUnits,
   useProductStock,
   useShopActions,
 } from '~/hooks/useShopStore'
@@ -34,7 +34,7 @@ export const ProductCartControl = memo(function ProductCartControl({
 }: ProductCartControlProps) {
   const defaultPack = getDefaultPack(product)
   const quantity = useCartPackQuantity(product.id, defaultPack)
-  const totalQuantity = useProductCartQuantity(product.id)
+  const totalQuantity = useProductCartStockUnits(product)
   const liveStock = useProductStock(product.id, product.stock)
   const { addToCart, updateQuantity } = useShopActions()
   const atStockCap = totalQuantity >= liveStock

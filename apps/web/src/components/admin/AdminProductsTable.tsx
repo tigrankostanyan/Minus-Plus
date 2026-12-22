@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { stockFieldError, STOCK_INTEGER_MESSAGE } from '~/utils/numberField'
 import { Check, ChevronRight, Loader2, Pencil, Trash2, X } from 'lucide-react'
 import { AdminCheckbox } from '~/components/admin/AdminFormControls'
 import {
@@ -72,6 +73,7 @@ export function AdminProductsTable({
 }: AdminProductsTableProps) {
   const [editingStockId, setEditingStockId] = useState<number | null>(null)
   const [editingStockValue, setEditingStockValue] = useState('')
+  const [stockEditError, setStockEditError] = useState<string | null>(null)
   const [savingStockId, setSavingStockId] = useState<number | null>(null)
   const sentinelRef = useRef<HTMLDivElement | null>(null)
 
@@ -109,7 +111,12 @@ export function AdminProductsTable({
 
   const handleSaveStock = async (p: AdminProduct) => {
     if (savingStockId === p.dbId) return
-    const nextStock = Math.max(0, parseInt(editingStockValue, 10) || 0)
+    if (stockFieldError(editingStockValue) || editingStockValue.trim() === '') {
+      setStockEditError(STOCK_INTEGER_MESSAGE)
+      return
+    }
+    setStockEditError(null)
+    const nextStock = Number(editingStockValue)
     setSavingStockId(p.dbId)
     try {
       await onUpdateStock(p, nextStock)
@@ -274,9 +281,14 @@ export function AdminProductsTable({
                         <input
                           type="number"
                           min={0}
+                          step={1}
                           autoFocus
                           value={editingStockValue}
-                          onChange={(e) => setEditingStockValue(e.target.value)}
+                          aria-invalid={Boolean(stockEditError)}
+                          onChange={(e) => {
+                            setEditingStockValue(e.target.value)
+                            setStockEditError(null)
+                          }}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') void handleSaveStock(p)
                             if (e.key === 'Escape') setEditingStockId(null)
@@ -292,6 +304,11 @@ export function AdminProductsTable({
                         >
                           <Check className="h-3.5 w-3.5" />
                         </button>
+                        {stockEditError && (
+                          <span role="alert" className="text-[10px] font-semibold text-rose-600">
+                            {stockEditError}
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={() => setEditingStockId(null)}
@@ -307,6 +324,7 @@ export function AdminProductsTable({
                         onClick={() => {
                           setEditingStockId(p.dbId)
                           setEditingStockValue(String(p.stock))
+                          setStockEditError(null)
                         }}
                         title="Սեղմեք՝ մնացորդը արագ փոխելու համար"
                         className="rounded-lg px-2 py-1 font-semibold text-[#1A2433] transition-colors hover:bg-[#F3F4F6]"

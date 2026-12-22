@@ -2,7 +2,6 @@ import { startTransition, useEffect, useState } from 'react'
 import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
 import { Heart, Home, Info, LayoutGrid, ShoppingCart } from 'lucide-react'
 import { useCartCount, useWishlistCount } from '~/hooks/useShopStore'
-import { closeInfoModal, useInfoModalTab } from '~/store/infoModalStore'
 import { MobileNavWaveBackdrop } from './MobileNavWaveBackdrop'
 
 type NavRoutePath = '/' | '/shop' | '/cart' | '/wishlist' | '/about' | '/delivery'
@@ -164,12 +163,11 @@ export function MobileBottomNav() {
   const router = useRouter()
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const activeInfoTab = useInfoModalTab()
   const [optimisticIndex, setOptimisticIndex] = useState<number | null>(null)
   const keyboardOpen = useMobileKeyboardOpen()
 
   let routeIndex = 0
-  if (activeInfoTab !== null || pathname === '/about' || pathname === '/delivery') {
+  if (pathname === '/about' || pathname === '/delivery') {
     routeIndex = 4
   } else if (pathname === '/wishlist') {
     routeIndex = 3
@@ -203,7 +201,6 @@ export function MobileBottomNav() {
     if (index !== displayIndex) {
       setOptimisticIndex(index)
     }
-    closeInfoModal()
     if (pathname !== to) {
       requestAnimationFrame(() => {
         startTransition(() => {

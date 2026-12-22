@@ -3,6 +3,7 @@ import type { OrderLocation } from '~/types/shop'
 import { requestCurrentLocation } from '~/utils/geolocation'
 
 const STORAGE_KEY = 'pm_device_location_v1'
+const MANUAL_ADDRESS_STORAGE_KEY = 'pm_manual_address_v1'
 const MAX_AGE_MS = 30 * 60_000
 
 export type DeviceLocationStatus = 'idle' | 'locating' | 'granted' | 'denied' | 'error'
@@ -10,6 +11,7 @@ export type DeviceLocationStatus = 'idle' | 'locating' | 'granted' | 'denied' | 
 export interface DeviceLocationState {
   status: DeviceLocationStatus
   location: OrderLocation | null
+  manualAddress: string | null
   shortLabel: string | null
   error: string | null
   manualOverride: boolean
@@ -24,6 +26,7 @@ function extractShortLabel(resolvedAddress?: string): string | null {
 let state: DeviceLocationState = {
   status: 'idle',
   location: null,
+  manualAddress: null,
   shortLabel: null,
   error: null,
   manualOverride: false,
@@ -42,6 +45,30 @@ function emit() {
 function setState(patch: Partial<DeviceLocationState>) {
   state = { ...state, ...patch }
   emit()
+}
+
+function readManualAddress(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem(MANUAL_ADDRESS_STORAGE_KEY)
+    const trimmed = raw?.trim() || ''
+    return trimmed.length >= 2 ? trimmed : null
+  } catch {
+    return null
+  }
+}
+
+function writeManualAddress(address: string | null) {
+  if (typeof window === 'undefined') return
+  try {
+    if (!address) {
+      window.localStorage.removeItem(MANUAL_ADDRESS_STORAGE_KEY)
+    } else {
+      window.localStorage.setItem(MANUAL_ADDRESS_STORAGE_KEY, address)
+    }
+  } catch {
+    // ignore storage quota errors
+  }
 }
 
 function readCachedLocation(): OrderLocation | null {
@@ -86,6 +113,7 @@ export async function detectDeviceLocation(options?: { userInitiated?: boolean }
   if (controller.signal.aborted) return
 
   if (result.ok) {
+    writeManualAddress(null)
     writeCachedLocation(result.location)
     const shortLabel =
       extractShortLabel(result.location.resolvedAddress) ||
@@ -93,6 +121,8 @@ export async function detectDeviceLocation(options?: { userInitiated?: boolean }
     setState({
       status: 'granted',
       location: result.location,
+      manualAddress: null,
+      manualOverride: false,
       shortLabel,
       error: null,
     })
@@ -101,11 +131,43 @@ export async function detectDeviceLocation(options?: { userInitiated?: boolean }
       result.error.includes('մերժված') ||
       result.error.includes('Թույլատրեք') ||
       result.error.includes('անջատված')
+    const preserveManual = Boolean(state.manualAddress) && !options?.userInitiated
     setState({
       status: isDenied ? 'denied' : 'error',
       error: result.error,
+      ...(preserveManual
+        ? {
+            shortLabel: extractShortLabel(state.manualAddress ?? undefined) || state.manualAddress,
+          }
+        : {}),
     })
   }
+}
+
+export function setManualAddress(address: string) {
+  const trimmed = address.trim()
+  if (trimmed.length < 2) return
+  activeController?.abort()
+  writeManualAddress(trimmed)
+  setState({
+    manualAddress: trimmed,
+    manualOverride: true,
+    shortLabel: extractShortLabel(trimmed) || trimmed,
+    error: null,
+  })
+}
+
+export function clearManualAddress() {
+  writeManualAddress(null)
+  const fallbackLabel = state.location
+    ? extractShortLabel(state.location.resolvedAddress) ||
+      `${state.location.lat.toFixed(3)}, ${state.location.lng.toFixed(3)}`
+    : null
+  setState({
+    manualAddress: null,
+    manualOverride: false,
+    shortLabel: fallbackLabel,
+  })
 }
 
 export function markManualLocationOverride() {
@@ -116,14 +178,28 @@ export function initDeviceLocation() {
   if (initialized || typeof window === 'undefined') return
   initialized = true
 
+  const savedManual = readManualAddress()
+  if (savedManual) {
+    setState({
+      manualAddress: savedManual,
+      manualOverride: true,
+      shortLabel: extractShortLabel(savedManual) || savedManual,
+      error: null,
+    })
+  }
+
   const cached = readCachedLocation()
   if (cached) {
     setState({
       status: 'granted',
       location: cached,
-      shortLabel: extractShortLabel(cached.resolvedAddress),
+      ...(!savedManual ? { shortLabel: extractShortLabel(cached.resolvedAddress) } : {}),
       error: null,
     })
+  }
+
+  if (savedManual) {
+    return
   }
 
   if (navigator.permissions?.query) {
@@ -131,6 +207,7 @@ export function initDeviceLocation() {
       .query({ name: 'geolocation' })
       .then((perm) => {
         perm.onchange = () => {
+          if (state.manualOverride) return
           if (perm.state === 'granted') {
             void detectDeviceLocation()
           } else if (perm.state === 'denied') {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { ChevronDown, Loader2, LocateFixed, MapPin, Phone } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
@@ -6,9 +6,10 @@ import { useDeliveryDistrict, useShopActions } from '~/hooks/useShopStore'
 import {
   detectDeviceLocation,
   initDeviceLocation,
+  setManualAddress,
   useDeviceLocation,
 } from '~/store/deviceLocationStore'
-import { formatDram } from '~/utils/format'
+import { formatDram, freeDeliveryText } from '~/utils/format'
 
 export function TopUtilityBar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
@@ -19,6 +20,7 @@ export function TopUtilityBar() {
   const { setDeliveryDistrict } = useShopActions()
   const deviceLoc = useDeviceLocation()
   const [open, setOpen] = useState(false)
+  const [manualInput, setManualInput] = useState('')
   const pickerRef = useRef<HTMLDivElement>(null)
 
   const districts = contact?.deliveryDistricts ?? []
@@ -26,6 +28,12 @@ export function TopUtilityBar() {
   useEffect(() => {
     initDeviceLocation()
   }, [])
+
+  useEffect(() => {
+    if (open) {
+      setManualInput(deviceLoc.manualAddress || deviceLoc.location?.resolvedAddress || '')
+    }
+  }, [open, deviceLoc.manualAddress, deviceLoc.location?.resolvedAddress])
 
   useEffect(() => {
     if (!deviceLoc.shortLabel) return
@@ -39,16 +47,28 @@ export function TopUtilityBar() {
     }
   }, [deviceLoc.shortLabel, districts, setDeliveryDistrict, storedDistrict])
 
+  const savedAddress = deviceLoc.manualAddress || deviceLoc.location?.resolvedAddress || ''
+
+  const handleManualSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    const trimmed = manualInput.trim()
+    if (trimmed.length < 2) return
+    setManualAddress(trimmed)
+    setOpen(false)
+  }
+
   const displayLabel = deviceLoc.shortLabel
     ? deviceLoc.shortLabel
     : deviceLoc.status === 'locating'
       ? 'Որոշվում է...'
       : deviceLoc.status === 'denied' || deviceLoc.status === 'error'
-        ? 'Հասցեն անջատված է'
+        ? 'Նշեք հասցեն'
         : 'Որոշել տեղանքը'
 
   const isLocationOff =
-    !deviceLoc.shortLabel && (deviceLoc.status === 'denied' || deviceLoc.status === 'error')
+    !deviceLoc.manualAddress &&
+    !deviceLoc.shortLabel &&
+    (deviceLoc.status === 'denied' || deviceLoc.status === 'error')
 
   useEffect(() => {
     if (!open) return
@@ -104,7 +124,7 @@ export function TopUtilityBar() {
               <div
                 role="dialog"
                 aria-label="Սարքի գտնվելու վայրը"
-                className="admin-popover-enter absolute left-0 top-full z-50 mt-1.5 w-[260px] overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white p-2.5 text-[#1A2433] shadow-[0_14px_32px_-8px_rgba(16,24,20,0.28)]"
+                className="admin-popover-enter absolute left-0 top-full z-50 mt-1.5 w-[296px] overflow-hidden rounded-[10px] border border-[#E5E7EB] bg-white p-3 text-[#1A2433] shadow-[0_14px_32px_-8px_rgba(16,24,20,0.28)]"
               >
                 <button
                   type="button"
@@ -126,17 +146,74 @@ export function TopUtilityBar() {
                   </span>
                 </button>
 
-                {deviceLoc.location?.resolvedAddress && (
-                  <p className="mt-2 rounded-[6px] bg-[#F8FAF9] px-2.5 py-1.5 text-[11px] leading-snug text-[#45505E]">
-                    Ֆիքսված վայրը՝ <strong className="text-[#1A2433]">{deviceLoc.location.resolvedAddress}</strong>
+                {savedAddress && (
+                  <p className="mt-2 rounded-[8px] bg-[#F8FAF9] px-2.5 py-1.5 text-[11px] leading-snug text-[#45505E]">
+                    Ֆիքսված վայրը՝ <strong className="text-[#1A2433]">{savedAddress}</strong>
                   </p>
                 )}
 
-                {isLocationOff && (
-                  <p className="mt-2 rounded-[6px] bg-amber-50 px-2.5 py-1.5 text-[11px] leading-snug text-amber-800">
-                    {deviceLoc.error ||
-                      'Հասցեն անջատված է։ Սեղմեք վերևի կոճակը կամ թույլատրեք գտնվելու վայրը բրաուզերում։'}
-                  </p>
+                {!deviceLoc.manualAddress &&
+                  (deviceLoc.status === 'denied' || deviceLoc.status === 'error') && (
+                    <p className="mt-2 rounded-[8px] bg-amber-50 px-2.5 py-1.5 text-[11px] leading-snug text-amber-800">
+                      {deviceLoc.error ||
+                        'Հասցեն անջատված է։ Սեղմեք վերևի կոճակը կամ մուտքագրեք հասցեն ստորև։'}
+                    </p>
+                  )}
+
+                <form onSubmit={handleManualSubmit} className="mt-2.5 space-y-1.5 border-t border-[#F1F3F5] pt-2.5">
+                  <label
+                    htmlFor="header-manual-address"
+                    className="block text-[11px] font-bold text-[#253D4E]"
+                  >
+                    Մուտքագրել հասցեն ձեռքով
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      id="header-manual-address"
+                      type="text"
+                      value={manualInput}
+                      onChange={(e) => setManualInput(e.target.value)}
+                      placeholder="Օրինակ՝ Ք․ Արթիկ, Աբովյան 12"
+                      className="min-w-0 flex-1 rounded-[8px] border border-[#DDE2E7] bg-white px-2.5 py-1.5 text-xs text-[#1A2433] placeholder:text-[#8D9299] outline-none transition-colors focus:border-[#10B468]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={manualInput.trim().length < 2}
+                      className="shrink-0 rounded-[8px] bg-[#10B468] px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-[#0E9F5A] disabled:opacity-50"
+                    >
+                      Պահպանել
+                    </button>
+                  </div>
+                </form>
+
+                {districts.length > 0 && (
+                  <div className="mt-2.5 space-y-1.5">
+                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                      Առաքման բնակավայրեր
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {districts.map((district) => {
+                        const isSelected = savedAddress === district || deviceLoc.shortLabel === district
+                        return (
+                          <button
+                            key={district}
+                            type="button"
+                            onClick={() => {
+                              setManualAddress(district)
+                              setOpen(false)
+                            }}
+                            className={`rounded-[6px] border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                              isSelected
+                                ? 'border-[#10B468] bg-[#ECF9F2] text-[#0E9F5A]'
+                                : 'border-[#E5E7EB] bg-[#F8FAF9] text-[#374151] hover:border-[#BCE3C9] hover:text-[#0E9F5A]'
+                            }`}
+                          >
+                            {district}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
                 )}
               </div>
             )}
@@ -163,7 +240,7 @@ export function TopUtilityBar() {
         <div className="flex items-center gap-4">
           {contact && contact.freeDeliveryThreshold > 0 && (
             <p className="hidden font-semibold text-white lg:block">
-              Անվճար առաքում՝ սկսած {formatDram(contact.freeDeliveryThreshold)}-ից
+              {freeDeliveryText(contact.freeDeliveryThreshold)}
             </p>
           )}
           {phone && (

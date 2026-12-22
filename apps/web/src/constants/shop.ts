@@ -1,6 +1,6 @@
 import type { SortOption } from '~/types/shop'
 
-export const PRICE_FILTER_MIN = 400
+export const PRICE_FILTER_MIN = 100
 export const PRICE_FILTER_MAX = 50000
 
 export const ATTRIBUTE_OPTIONS = [

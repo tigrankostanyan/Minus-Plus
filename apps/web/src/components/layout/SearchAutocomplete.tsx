@@ -48,7 +48,10 @@ export function SearchAutocomplete({
       role="listbox"
       aria-label="Որոնման արդյունքներ"
       data-lenis-prevent
-      className="admin-popover-enter absolute inset-x-0 top-full z-50 mt-2 max-h-[72vh] origin-top overflow-y-auto overscroll-contain rounded-2xl border border-[#DEF9EC] bg-white p-2 shadow-2xl sm:p-3"
+      onMouseEnter={() => {
+        if (activeIndex !== -1) onHoverIndex(-1)
+      }}
+      className="admin-popover-enter pm-thin-scroll absolute inset-x-0 top-full z-50 mt-2 max-h-[72vh] origin-top overflow-y-auto overscroll-contain rounded-2xl border border-[#DEF9EC] bg-white p-2 shadow-2xl sm:p-3"
     >
       {validationError && (
         <SearchValidationAlert variant="inline" message={validationError} className="mb-2" />
@@ -144,7 +147,6 @@ export function SearchAutocomplete({
                 key={product.id}
                 role="option"
                 aria-selected={highlighted}
-                onMouseEnter={() => onHoverIndex(index)}
                 onClick={() => onSelectProduct(product.id)}
                 className={`flex cursor-pointer items-start gap-2.5 rounded-xl px-2 py-2 transition-colors min-[400px]:items-center sm:gap-3 sm:px-3 ${
                   highlighted ? 'bg-[#F3FBF7] ring-1 ring-[#DEF9EC]' : 'hover:bg-[#F8FAF9]'

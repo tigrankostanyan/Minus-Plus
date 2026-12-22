@@ -27,10 +27,12 @@ import {
 import { createOrderApi } from '~/services/orderService'
 import { shopStore } from '~/store/shopStore'
 import type { CheckoutPaymentMethod, OrderLocation, OrderRecord } from '~/types/shop'
-import { formatDram } from '~/utils/format'
+import { formatDram, getMaxPackQuantity } from '~/utils/format'
+import { getLineStockUnits } from '~/utils/cartHelpers'
 import { useDeviceLocation } from '~/store/deviceLocationStore'
 import { buildOsmEmbedUrl, requestCurrentLocation } from '~/utils/geolocation'
 import { generateIdempotencyKey } from '~/utils/idempotency'
+import { isValidArmenianPhone, PHONE_ERROR_MESSAGE } from '~/utils/phone'
 import { getSafeMapsUrl } from '~/utils/safeHtml'
 import { getEffectiveStock } from '~/utils/stockStorage'
 
@@ -85,9 +87,15 @@ function buildLiveOrderItems(
     const remaining = remainingStockById.has(pid)
       ? remainingStockById.get(pid)!
       : getEffectiveStock(pid, item.product.stock, overrides)
-    const effectiveQty = Math.min(item.quantity, remaining)
-    remainingStockById.set(pid, Math.max(0, remaining - effectiveQty))
+    const effectiveQty = Math.min(
+      item.quantity,
+      getMaxPackQuantity(remaining, item.product.unit, item.product.packOptions, item.selectedPack),
+    )
     if (effectiveQty <= 0) continue
+    remainingStockById.set(
+      pid,
+      Math.max(0, remaining - getLineStockUnits(item.product, item.selectedPack, effectiveQty)),
+    )
 
     activeItems.push({
       productId: pid,
@@ -139,7 +147,9 @@ function CheckoutModalContent({
   const [step, setStep] = useState<'form' | 'confirm' | 'done'>('form')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
-  const [address, setAddress] = useState(() => deviceLoc.location?.resolvedAddress || '')
+  const [address, setAddress] = useState(
+    () => deviceLoc.manualAddress || deviceLoc.location?.resolvedAddress || '',
+  )
   const [notes, setNotes] = useState('')
   const [location, setLocation] = useState<OrderLocation | null>(() => deviceLoc.location)
   const [locating, setLocating] = useState(false)
@@ -227,8 +237,8 @@ function CheckoutModalContent({
     if (trimmedName.length < 2) {
       errors.name = 'Մուտքագրեք Անուն Ազգանուն (առնվազն 2 նիշ)'
     }
-    if (digits.length < 8) {
-      errors.phone = 'Մուտքագրեք վավեր հեռախոսահամար (առնվազն 8 թվանշան)'
+    if (!isValidArmenianPhone(trimmedPhone)) {
+      errors.phone = PHONE_ERROR_MESSAGE
     }
     if (finalAddress.length < 4 || finalAddress.endsWith(',')) {
       errors.address = 'Մուտքագրեք առաքման հասցեն (առնվազն 4 նիշ)'
@@ -378,13 +388,13 @@ function CheckoutModalContent({
 
   const canContinue =
     name.trim().length >= 2 &&
-    phone.replace(/\D/g, '').length >= 8 &&
+    isValidArmenianPhone(phone) &&
     (address.trim().length >= 4 || Boolean(location))
 
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-3xl bg-white shadow-2xl sm:max-h-[90dvh]"
+      className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-[10px] bg-white shadow-2xl sm:max-h-[90dvh]"
     >
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#F0F4F2] px-4 py-3.5 sm:px-6 sm:py-4">
         <h3 id="checkout-modal-title" className="text-base font-extrabold text-[#253D4E] sm:text-xl">
@@ -399,13 +409,13 @@ function CheckoutModalContent({
           disabled={submitting}
           onClick={onClose}
           aria-label="Փակել"
-          className="shrink-0 rounded-full p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#253D4E] disabled:pointer-events-none disabled:opacity-40"
+          className="shrink-0 rounded-[8px] p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#253D4E] disabled:pointer-events-none disabled:opacity-40"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
+      <div className="pm-thin-scroll flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
         {step === 'done' && submittedOrder ? (
           <div className="space-y-4 py-2 text-center">
             <CheckCircle2 className="mx-auto h-14 w-14 text-[#0E9F5A]" />
@@ -413,7 +423,7 @@ function CheckoutModalContent({
               <p className="text-xs font-bold tracking-wide text-[#47525A] uppercase">
                 Պատվերի համար
               </p>
-              <p className="mt-1 inline-block rounded-xl bg-[#DEF9EC] px-3.5 py-1 text-lg font-extrabold text-[#0E9F5A]">
+              <p className="mt-1 inline-block rounded-[8px] bg-[#DEF9EC] px-3.5 py-1 text-lg font-extrabold text-[#0E9F5A]">
                 #{submittedOrder.id}
               </p>
             </div>
@@ -422,7 +432,7 @@ function CheckoutModalContent({
               Շնորհակալություն պատվերի համար։ Ձեր պատվերը հաջողությամբ գրանցվել է, մեր աշխատակիցը շուտով կապ կհաստատի Ձեզ հետ։
             </p>
 
-            <div className="space-y-1.5 rounded-2xl border border-[#ECECEC] bg-[#F8FAF9] px-3.5 py-3 text-left text-xs text-[#4B5862]">
+            <div className="space-y-1.5 rounded-[10px] border border-[#ECECEC] bg-[#F8FAF9] px-3.5 py-3 text-left text-xs text-[#4B5862]">
               <div className="flex justify-between gap-2">
                 <span className="font-semibold text-[#253D4E]">Առաքման հասցե՝</span>
                 <span className="text-right">{submittedOrder.address}</span>
@@ -440,7 +450,7 @@ function CheckoutModalContent({
             </div>
 
             {submittedOrder.location && (
-              <div className="rounded-2xl border border-[#BCE3C9] bg-[#F3FBF7] p-3 text-center">
+              <div className="rounded-[10px] border border-[#BCE3C9] bg-[#F3FBF7] p-3 text-center">
                 <p className="text-xs font-bold text-[#0E9F5A]">
                   Ճշգրիտ GPS կոորդինատները կցված են պատվերին
                 </p>
@@ -455,7 +465,7 @@ function CheckoutModalContent({
                       href={safeMapUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-[#BCE3C9] bg-white px-3 py-1.5 text-xs font-bold text-[#0E9F5A] transition-colors hover:bg-[#DEF9EC]"
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-[8px] border border-[#BCE3C9] bg-white px-3 py-1.5 text-xs font-bold text-[#0E9F5A] transition-colors hover:bg-[#DEF9EC]"
                     >
                       <MapPin className="h-3.5 w-3.5 shrink-0" />
                       <span>Դիտել առաքման կետը Google Maps-ում</span>
@@ -470,7 +480,7 @@ function CheckoutModalContent({
               <button
                 type="button"
                 onClick={onClose}
-                className="btn-primary w-full py-3 text-sm"
+                className="btn-primary w-full rounded-[8px] py-3 text-sm"
               >
                 Շարունակել գնումները
               </button>
@@ -478,8 +488,8 @@ function CheckoutModalContent({
           </div>
         ) : step === 'confirm' && pendingOrder ? (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-[#BCE3C9] bg-[#F3FBF7] p-4 text-center">
-              <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-[#DEF9EC] text-[#0E9F5A]">
+            <div className="rounded-[10px] border border-[#BCE3C9] bg-[#F3FBF7] p-4 text-center">
+              <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-[8px] bg-[#DEF9EC] text-[#0E9F5A]">
                 <ShieldCheck className="h-6 w-6" />
               </div>
               <p className="text-xs font-semibold text-[#4B5862]">
@@ -491,7 +501,7 @@ function CheckoutModalContent({
               </p>
             </div>
 
-            <div className="space-y-2 rounded-2xl border border-[#ECECEC] bg-[#F8FAF9] p-3.5 text-xs">
+            <div className="space-y-2 rounded-[10px] border border-[#ECECEC] bg-[#F8FAF9] p-3.5 text-xs">
               <div className="flex justify-between gap-2">
                 <span className="text-[#47525A]">Անուն Ազգանուն՝</span>
                 <span className="text-right font-bold text-[#253D4E]">
@@ -522,7 +532,7 @@ function CheckoutModalContent({
               )}
             </div>
 
-            <div className="space-y-1.5 rounded-2xl border border-[#ECECEC] bg-white p-3.5 text-xs">
+            <div className="space-y-1.5 rounded-[10px] border border-[#ECECEC] bg-white p-3.5 text-xs">
               <div className="flex justify-between text-[#47525A]">
                 <span>Ապրանքներ ({pendingOrder.totalItemsCount} հատ)՝</span>
                 <span className="font-semibold text-[#253D4E]">
@@ -544,7 +554,7 @@ function CheckoutModalContent({
             {error && (
               <p
                 role="alert"
-                className="rounded-xl bg-rose-50 px-3 py-2 text-center text-xs font-semibold text-rose-700"
+                className="rounded-[8px] bg-rose-50 px-3 py-2 text-center text-xs font-semibold text-rose-700"
               >
                 {error}
               </p>
@@ -558,7 +568,7 @@ function CheckoutModalContent({
                   setStep('form')
                   setError(null)
                 }}
-                className="btn-milk inline-flex items-center justify-center gap-1.5 px-4 py-3 text-xs disabled:opacity-50"
+                className="btn-milk inline-flex items-center justify-center gap-1.5 rounded-[8px] px-4 py-3 text-xs disabled:opacity-50"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>Փոխել</span>
@@ -567,7 +577,7 @@ function CheckoutModalContent({
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleInstantPlaceOrder()}
-                className="btn-primary flex-1 py-3 text-sm disabled:cursor-wait disabled:opacity-75"
+                className="btn-primary flex-1 rounded-[8px] py-3 text-sm disabled:cursor-wait disabled:opacity-75"
               >
                 {submitting ? (
                   <span className="inline-flex items-center gap-2">
@@ -647,6 +657,11 @@ function CheckoutModalContent({
                   {fieldErrors.phone}
                 </p>
               )}
+              {!fieldErrors.phone && phone.trim() !== '' && !isValidArmenianPhone(phone) && (
+                <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">
+                  Մուտքագրեք վավեր հեռախոսահամար
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -659,7 +674,7 @@ function CheckoutModalContent({
                     type="button"
                     onClick={handleDetectLocation}
                     disabled={locating}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#DEF9EC] px-2.5 py-1 text-[11px] font-bold text-[#0E9F5A] transition-colors hover:bg-[#BCE3C9] disabled:opacity-60"
+                    className="inline-flex items-center gap-1 rounded-[6px] bg-[#DEF9EC] px-2.5 py-1 text-[11px] font-bold text-[#0E9F5A] transition-colors hover:bg-[#BCE3C9] disabled:opacity-60"
                   >
                     {locating ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -695,15 +710,15 @@ function CheckoutModalContent({
               )}
 
               {locationError && (
-                <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">
+                <p className="rounded-[8px] border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">
                   {locationError}
                 </p>
               )}
 
               {location && (
-                <div className="space-y-2 rounded-2xl border border-[#BCE3C9] bg-[#F3FBF7] p-2.5">
+                <div className="space-y-2 rounded-[10px] border border-[#BCE3C9] bg-[#F3FBF7] p-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-[#DEF9EC] px-2 py-0.5 text-[11px] font-bold text-[#0E9F5A]">
+                    <span className="inline-flex items-center gap-1 rounded-[6px] bg-[#DEF9EC] px-2 py-0.5 text-[11px] font-bold text-[#0E9F5A]">
                       <MapPin className="h-3 w-3 shrink-0" />
                       <span>GPS կոորդինատները կցված են</span>
                     </span>
@@ -713,7 +728,7 @@ function CheckoutModalContent({
                         onClick={handleDetectLocation}
                         disabled={locating}
                         aria-label="Թարմացնել գտնվելու վայրը"
-                        className="rounded-lg p-1 text-[#0E9F5A] hover:bg-[#DEF9EC]"
+                        className="rounded-[6px] p-1 text-[#0E9F5A] hover:bg-[#DEF9EC]"
                       >
                         <RefreshCw className={`h-3.5 w-3.5 ${locating ? 'animate-spin' : ''}`} />
                       </button>
@@ -721,7 +736,7 @@ function CheckoutModalContent({
                         type="button"
                         onClick={handleClearLocation}
                         aria-label="Հեռացնել գտնվելու վայրը"
-                        className="rounded-lg p-1 text-[#47525A] hover:bg-white hover:text-rose-500"
+                        className="rounded-[6px] p-1 text-[#47525A] hover:bg-white hover:text-rose-500"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -731,7 +746,7 @@ function CheckoutModalContent({
                     title="Առաքման վայրը քարտեզում"
                     src={buildOsmEmbedUrl(location.lat, location.lng)}
                     loading="lazy"
-                    className="h-28 w-full rounded-xl border border-[#BCE3C9]/80 bg-white"
+                    className="h-28 w-full rounded-[8px] border border-[#BCE3C9]/80 bg-white"
                   />
                 </div>
               )}
@@ -749,7 +764,7 @@ function CheckoutModalContent({
                       key={opt.value}
                       type="button"
                       onClick={() => setPayment(opt.value)}
-                      className={`rounded-xl border px-2.5 py-2.5 text-center text-xs font-bold transition-colors ${
+                      className={`rounded-[8px] border px-2.5 py-2.5 text-center text-xs font-bold transition-colors ${
                         selected
                           ? 'border-[#1FD37F] bg-[#DEF9EC] text-[#0E9F5A]'
                           : 'border-[#ECECEC] bg-white text-[#47525A] hover:border-[#BCE3C9] hover:text-[#253D4E]'
@@ -781,7 +796,7 @@ function CheckoutModalContent({
             {error && (
               <p
                 role="alert"
-                className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700"
+                className="rounded-[8px] bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700"
               >
                 {error}
               </p>
@@ -797,7 +812,7 @@ function CheckoutModalContent({
             <button
               type="submit"
               disabled={submitting || !canContinue}
-              className="btn-primary w-full py-3.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-primary w-full rounded-[8px] py-3.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
             >
               Շարունակել
             </button>

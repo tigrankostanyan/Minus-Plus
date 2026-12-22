@@ -472,10 +472,10 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
               }`}
             >
               <img
-                src={optimizeImageUrl(item.image, IMAGE_WIDTHS.banner)}
+                src={optimizeImageUrl(item.image, IMAGE_WIDTHS.heroMobile)}
                 alt={item.title || 'Գլխավոր սլայդ'}
-                width={600}
-                height={360}
+                width={640}
+                height={320}
                 loading={idx === 0 ? 'eager' : 'lazy'}
                 fetchPriority={idx === 0 ? 'high' : undefined}
                 decoding="async"
@@ -553,17 +553,23 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
                 }}
                 className="group/slide relative block aspect-[2.2/1] w-full shrink-0 overflow-hidden"
               >
-                <img
-                  src={optimizeImageUrl(item.slide.image, IMAGE_WIDTHS.banner)}
-                  alt={item.slide.title || 'Գլխավոր սլայդ'}
-                  width={1200}
-                  height={480}
-                  loading={!item.isClone && item.realIndex === 0 ? 'eager' : 'lazy'}
-                  fetchPriority={!item.isClone && item.realIndex === 0 ? 'high' : undefined}
-                  decoding="async"
-                  draggable={false}
-                  className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover/slide:scale-[1.02]"
-                />
+                <picture>
+                  <source
+                    media="(min-width: 768px)"
+                    srcSet={optimizeImageUrl(item.slide.image, IMAGE_WIDTHS.banner)}
+                  />
+                  <img
+                    src={optimizeImageUrl(item.slide.image, IMAGE_WIDTHS.heroMobile)}
+                    alt={item.slide.title || 'Գլխավոր սլայդ'}
+                    width={1200}
+                    height={480}
+                    loading={!item.isClone && item.realIndex === 0 ? 'eager' : 'lazy'}
+                    fetchPriority={!item.isClone && item.realIndex === 0 ? 'high' : undefined}
+                    decoding="async"
+                    draggable={false}
+                    className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover/slide:scale-[1.02]"
+                  />
+                </picture>
               </Link>
             )
           })}

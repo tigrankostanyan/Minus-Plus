@@ -324,8 +324,8 @@ function AdminDashboardPage() {
           )}
         </div>
 
-        <div className="flex flex-col justify-between rounded-xl border border-[#E5E7EB] bg-white p-6 shadow-[0_8px_30px_rgba(15,23,42,0.04)] xl:col-span-5">
-          <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white p-6 shadow-[0_8px_30px_rgba(15,23,42,0.04)] xl:col-span-5">
+          <div className="mb-5 flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-extrabold text-[#1E293B]">
                 Ապրանքներն ըստ բաժինների
@@ -334,9 +334,7 @@ function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="my-auto">
-            <CategoryDonutChart data={categoryData} centerLabel="Ապրանք" />
-          </div>
+          <CategoryDonutChart data={categoryData} centerLabel="Ապրանք" />
         </div>
       </div>
 

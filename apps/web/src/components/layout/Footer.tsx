@@ -5,7 +5,7 @@ import { useStoreConfig } from '~/context/StoreConfigContext'
 import { scrollPageToTop } from '~/lib/smoothScroll'
 import { subscribeNewsletterApi } from '~/services/orderService'
 import type { Category } from '~/types/shop'
-import { formatDram } from '~/utils/format'
+import { formatDram, freeDeliveryText } from '~/utils/format'
 import { BrandLogo } from './BrandLogo'
 
 function sanitizeSocialHref(url?: string | null): string | null {
@@ -352,7 +352,7 @@ export const Footer = memo(function Footer({ categories }: { categories: Categor
               </h3>
               <p className="relative z-10 mt-1.5 text-xs leading-relaxed text-white/90">
                 {freeThreshold > 0
-                  ? `Անվճար առաքում՝ սկսած ${formatDram(freeThreshold)} պատվերից անմիջապես ձեր դռան մոտ։`
+                  ? `${freeDeliveryText(freeThreshold)}։`
                   : 'Պատվիրեք թարմ մթերքներ օնլայն և ստացեք անմիջապես ձեր դռան մոտ։'}
               </p>
 

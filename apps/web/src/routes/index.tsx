@@ -18,19 +18,40 @@ export const Route = createFileRoute('/')({
   loader: () => loadHomeData(),
   head: ({ loaderData }) => {
     const heroImage = loaderData?.heroSlides?.[0]?.image || undefined
+    const mobileHeroImage = heroImage
+      ? optimizeImageUrl(heroImage, IMAGE_WIDTHS.heroMobile)
+      : undefined
+    const hasSeparateMobileHero = Boolean(heroImage && mobileHeroImage && mobileHeroImage !== heroImage)
     return {
       links: [
         { rel: 'canonical', href: buildCanonicalUrl('/') },
-        ...(heroImage
+        ...(hasSeparateMobileHero
           ? [
               {
                 rel: 'preload',
                 as: 'image',
-                href: heroImage,
+                href: mobileHeroImage!,
+                media: '(max-width: 767px)',
+                fetchPriority: 'high' as const,
+              },
+              {
+                rel: 'preload',
+                as: 'image',
+                href: heroImage!,
+                media: '(min-width: 768px)',
                 fetchPriority: 'high' as const,
               },
             ]
-          : []),
+          : heroImage
+            ? [
+                {
+                  rel: 'preload',
+                  as: 'image',
+                  href: heroImage,
+                  fetchPriority: 'high' as const,
+                },
+              ]
+            : []),
       ],
     }
   },
@@ -111,7 +132,7 @@ function HomePage() {
                       alt={banner.title || banner.category}
                       width={720}
                       height={280}
-                      loading="eager"
+                      loading="lazy"
                       decoding="async"
                       className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                     />

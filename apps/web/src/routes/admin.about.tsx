@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { AdminPageReveal } from '~/components/admin/AdminPageReveal'
 import { useToastActions } from '~/context/ToastContext'
+import { validateImageFile } from '~/utils/imageFile'
 import { getAboutImageUrl } from '~/lib/media'
 import {
   deleteAboutImage,
@@ -50,12 +51,12 @@ const DEFAULT_METRICS: AboutMetricItem[] = [
     value: '10,000',
     suffix: ' ֏',
     description:
-      'Սկսած 10,000 դրամ պատվերից առաքումը Արթիկում և հարակից համայնքներում իրականացվում է անվճար։',
+      'Անվճար առաքում՝ 10,000 ֏ և ավելի արժեքով պատվերների դեպքում՝ Արթիկում և հարակից համայնքներում։',
   },
   {
-    eyebrow: 'ՀՈԳԱՏԱՐՈՒԹՅՈՒՆ',
-    value: '24',
-    suffix: '/7',
+    eyebrow: 'ԱՇԽԱՏԱՆՔԱՅԻՆ ԺԱՄԵՐ',
+    value: '09:00–23:00',
+    suffix: '',
     description:
       'Ամենօրյա աջակցություն և պատվերների ճշգրիտ հավաքագրում՝ մեր թիմի անմիջական վերահսկողությամբ։',
   },
@@ -233,8 +234,9 @@ function AdminAboutPage() {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file || uploadingImage) return
-    if (file.size > 10 * 1024 * 1024) {
-      showToast('Նկարի չափը չպետք է գերազանցի 10 ՄԲ-ը', 'Սխալ')
+    const fileProblem = validateImageFile(file)
+    if (fileProblem) {
+      showToast(fileProblem, 'Սխալ')
       return
     }
     setUploadingImage(true)
@@ -515,7 +517,7 @@ function AdminAboutPage() {
                       type="text"
                       value={metric.suffix}
                       onChange={(e) => updateMetric(idx, { suffix: e.target.value })}
-                      placeholder="+, ֏, /7"
+                      placeholder="+, ֏"
                       className={`${INPUT_CLASS} text-center font-bold text-[#0E9F5A]`}
                     />
                   </div>

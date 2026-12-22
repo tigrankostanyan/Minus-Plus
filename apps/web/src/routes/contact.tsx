@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowRight, CheckCircle2, Clock, Loader2, Mail, MapPin, Phone, Send } from 'lucide-react'
+import { InfoPageHeaderBar } from '~/components/info/InfoPageHeaderBar'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import { sendContactMessageApi } from '~/services/orderService'
 import { buildCanonicalUrl } from '~/utils/canonical'
@@ -73,20 +74,22 @@ function ContactPage() {
   }
 
   return (
-    <div className="container-pm py-8 sm:py-12">
-      <div className="mb-8 max-w-2xl space-y-2">
+    <div className="container-pm py-5 sm:py-8 lg:py-10">
+      <InfoPageHeaderBar active="contact" />
+
+      <div className="mb-8 mt-7 max-w-2xl space-y-2 sm:mt-9">
         <p className="text-[11px] font-bold tracking-[0.14em] text-[#0E9F5A] uppercase">
           Կոնտակտ և հասցե
         </p>
-        <h1 className="text-2xl font-extrabold tracking-[-0.02em] text-[#17252D] sm:text-3xl lg:text-[36px]">
+        <h1 className="text-2xl font-extrabold tracking-[-0.02em] text-[#1A2433] sm:text-3xl lg:text-[36px]">
           Կապ մեզ հետ և խանութի հասցեն
         </h1>
-        <p className="text-sm leading-relaxed text-[#4F5D57] sm:text-[15px]">
+        <p className="text-sm leading-relaxed text-[#45505E] sm:text-[15px]">
           Այցելեք մեզ կամ կապվեք հարցերի և պատվերների հետ կապված ցանկացած հարցով։
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-[24px] border border-[#E6ECE9] bg-white shadow-[0_14px_40px_-22px_rgba(20,45,35,0.16)] lg:grid lg:grid-cols-12">
+      <div className="overflow-hidden rounded-[10px] border border-[#E5E8EC] bg-white shadow-[0_10px_28px_-18px_rgba(20,45,35,0.14)] lg:grid lg:grid-cols-12">
         <div className="flex flex-col justify-between gap-6 p-4 min-[360px]:p-6 sm:p-8 lg:col-span-5">
           <div className="space-y-4">
             <h2 className="text-lg font-extrabold text-[#17252D] sm:text-xl">
@@ -95,7 +98,7 @@ function ContactPage() {
 
             <div className="space-y-3.5 text-sm text-[#4F5D57]">
               <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E7FCF2] text-[#0E9F5A]">
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#E7FCF2] text-[#0E9F5A]">
                   <MapPin className="h-4.5 w-4.5" />
                 </span>
                 <div>
@@ -105,7 +108,7 @@ function ContactPage() {
               </div>
 
               <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E7FCF2] text-[#0E9F5A]">
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#E7FCF2] text-[#0E9F5A]">
                   <Clock className="h-4.5 w-4.5" />
                 </span>
                 <div>
@@ -116,7 +119,7 @@ function ContactPage() {
 
               {phone && (
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E7FCF2] text-[#0E9F5A]">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#E7FCF2] text-[#0E9F5A]">
                     <Phone className="h-4.5 w-4.5" />
                   </span>
                   <div>
@@ -130,7 +133,7 @@ function ContactPage() {
 
               {email && (
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E7FCF2] text-[#0E9F5A]">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#E7FCF2] text-[#0E9F5A]">
                     <Mail className="h-4.5 w-4.5" />
                   </span>
                   <div className="min-w-0">
@@ -166,7 +169,7 @@ function ContactPage() {
         </div>
       </div>
 
-      <section className="mt-8 overflow-hidden rounded-[24px] border border-[#E6ECE9] bg-white p-6 shadow-[0_14px_40px_-22px_rgba(20,45,35,0.12)] sm:p-8">
+      <section className="mt-8 overflow-hidden rounded-[10px] border border-[#E5E8EC] bg-white p-6 shadow-[0_10px_28px_-18px_rgba(20,45,35,0.1)] sm:p-8">
         <div className="max-w-xl">
           <h2 className="text-lg font-extrabold text-[#17252D] sm:text-xl">
             Ուղարկել հաղորդագրություն
@@ -189,7 +192,7 @@ function ContactPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ձեր անունը"
-              className="w-full rounded-xl border border-[#E2E8F0] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#17252D] outline-none transition-colors focus:border-[#10B468] focus:bg-white"
+              className="w-full rounded-[8px] border border-[#E2E8F0] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#1A2433] outline-none transition-colors focus:border-[#10B468] focus:bg-white"
             />
           </div>
 
@@ -205,7 +208,7 @@ function ContactPage() {
               value={senderPhone}
               onChange={(e) => setSenderPhone(e.target.value)}
               placeholder="+374 91 00 00 00"
-              className="w-full rounded-xl border border-[#E2E8F0] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#17252D] outline-none transition-colors focus:border-[#10B468] focus:bg-white"
+              className="w-full rounded-[8px] border border-[#E2E8F0] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#1A2433] outline-none transition-colors focus:border-[#10B468] focus:bg-white"
             />
           </div>
 
@@ -221,7 +224,7 @@ function ContactPage() {
               value={senderEmail}
               onChange={(e) => setSenderEmail(e.target.value)}
               placeholder="name@example.com"
-              className="w-full rounded-xl border border-[#E2E8F0] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#17252D] outline-none transition-colors focus:border-[#10B468] focus:bg-white"
+              className="w-full rounded-[8px] border border-[#E2E8F0] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#1A2433] outline-none transition-colors focus:border-[#10B468] focus:bg-white"
             />
           </div>
 
@@ -236,7 +239,7 @@ function ContactPage() {
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="Պատվեր, համագործակցություն և այլն"
-              className="w-full rounded-xl border border-[#E2E8F0] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#17252D] outline-none transition-colors focus:border-[#10B468] focus:bg-white"
+              className="w-full rounded-[8px] border border-[#E2E8F0] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#1A2433] outline-none transition-colors focus:border-[#10B468] focus:bg-white"
             />
           </div>
 
@@ -252,13 +255,13 @@ function ContactPage() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Գրեք ձեր հաղորդագրությունը..."
-              className="w-full rounded-xl border border-[#E2E8F0] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#17252D] outline-none transition-colors focus:border-[#10B468] focus:bg-white"
+              className="w-full rounded-[8px] border border-[#E2E8F0] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#1A2433] outline-none transition-colors focus:border-[#10B468] focus:bg-white"
             />
           </div>
 
           {feedback && (
             <div
-              className={`sm:col-span-2 flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold ${
+              className={`sm:col-span-2 flex items-center gap-2 rounded-[8px] px-4 py-2.5 text-xs font-semibold ${
                 feedback.ok
                   ? 'border border-[#BCE3C9] bg-[#F3FBF7] text-[#0E9F5A]'
                   : 'border border-rose-200 bg-rose-50 text-rose-700'

@@ -7,6 +7,7 @@ import {
   type PointerEvent,
   type WheelEvent,
 } from 'react'
+import { validateImageFile } from '~/utils/imageFile'
 import { Camera, ImagePlus, Maximize2, Minimize2, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
 import { ADMIN_LABEL_CLASS } from './AdminFormControls'
 
@@ -194,10 +195,18 @@ export function ImageCropEditor({
     }
   }, [exportRef, sourceUrl, naturalSize, outputWidth, outputHeight, zoom, offsetX, offsetY, frameSize, getBaseDims])
 
+  const [fileError, setFileError] = useState<string | null>(null)
+
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
+    const problem = validateImageFile(file)
+    if (problem) {
+      setFileError(problem)
+      return
+    }
+    setFileError(null)
     onFileSelected(file)
   }
 
@@ -444,6 +453,11 @@ export function ImageCropEditor({
         </div>
       )}
 
+      {fileError && (
+        <p role="alert" className="text-[11px] font-medium text-rose-600">
+          {fileError}
+        </p>
+      )}
       {selectedFileName && (
         <p className="text-[11px] font-medium text-[#0E9F5A]">Ընտրված ֆայլ՝ {selectedFileName}</p>
       )}

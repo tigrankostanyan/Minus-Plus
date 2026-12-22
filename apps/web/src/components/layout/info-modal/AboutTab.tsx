@@ -3,7 +3,7 @@ import { Clock, ShieldCheck, Truck } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import { fetchAboutSettings } from '~/services/productService'
 import type { AboutInfo } from '~/types/shop'
-import { formatDram } from '~/utils/format'
+import { formatDram, freeDeliveryText } from '~/utils/format'
 
 export function AboutTab() {
   const { about: ctxAbout, contact } = useStoreConfig()
@@ -51,7 +51,7 @@ export function AboutTab() {
             {district
               ? `${district}ում և հարակից համայնքներում ${deliveryDuration}-ում`
               : `Արագ առաքում ${deliveryDuration}-ում`}
-            {freeThreshold > 0 ? `՝ անվճար ${formatDram(freeThreshold)}-ից սկսած` : ''}։
+            {freeThreshold > 0 ? `։ ${freeDeliveryText(freeThreshold)}` : ''}։
           </p>
         </div>
         <div className="rounded-2xl border border-[#ECECEC] bg-[#F8FAF9] p-3.5">

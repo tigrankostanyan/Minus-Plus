@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { validateImageFile } from '~/utils/imageFile'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, ImagePlus, Trash2, X } from 'lucide-react'
 import { useBodyScrollLock } from '~/hooks/useBodyScrollLock'
@@ -391,7 +392,6 @@ export function ImageUploadField({
   const inputId = useId()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [fileError, setFileError] = useState<string | null>(null)
-  const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
   const handleClear = () => {
     setFileError(null)
@@ -433,8 +433,9 @@ export function ImageUploadField({
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0] ?? null
-                if (file && file.size > MAX_IMAGE_BYTES) {
-                  setFileError('Ֆայլի չափը չպետք է գերազանցի 10 ՄԲ-ը')
+                const fileProblem = file ? validateImageFile(file) : null
+                if (fileProblem) {
+                  setFileError(fileProblem)
                   e.target.value = ''
                   onFileChange(null)
                   return

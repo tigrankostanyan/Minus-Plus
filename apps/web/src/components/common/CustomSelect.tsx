@@ -68,7 +68,7 @@ export function CustomSelect({
           role="listbox"
           aria-hidden={!open}
           data-lenis-prevent
-          className={`absolute top-full z-50 max-h-72 min-w-52 max-w-[calc(100vw-2rem)] origin-top overflow-y-auto overscroll-contain rounded-[10px] border border-[#EAECEE] bg-white p-1.5 shadow-xl transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] sm:min-w-56 ${dropdownPositionClass} ${
+          className={`pm-thin-scroll absolute top-full z-50 max-h-72 min-w-52 max-w-[calc(100vw-2rem)] origin-top overflow-y-auto overscroll-contain rounded-[10px] border border-[#EAECEE] bg-white p-1.5 shadow-xl transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] sm:min-w-56 ${dropdownPositionClass} ${
             open
               ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
               : 'pointer-events-none invisible -translate-y-1.5 scale-95 opacity-0'

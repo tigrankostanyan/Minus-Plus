@@ -3,7 +3,6 @@ import { ShopPageView } from '~/components/shop/ShopPageView'
 import { PRICE_FILTER_MAX, PRICE_FILTER_MIN } from '~/constants/shop'
 import { loadShopProducts } from '~/services/productService'
 import { buildCanonicalUrl } from '~/utils/canonical'
-import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
 import { normalizeSearchQuery } from '~/utils/searchValidation'
 import type { CategorySlug, SortOption } from '~/types/shop'
 
@@ -82,21 +81,23 @@ export const Route = createFileRoute('/shop')({
       !match.search.sort &&
       !match.search.page
     const canonicalPath = onlyCategory ? `/shop?category=${encodeURIComponent(category)}` : '/shop'
-    const firstImg = loaderData?.products?.[0]?.image
-    const lcpImage = firstImg ? optimizeImageUrl(firstImg, IMAGE_WIDTHS.card) : undefined
     return {
       links: [
         { rel: 'canonical', href: buildCanonicalUrl(canonicalPath) },
-        ...(lcpImage
-          ? [
-              {
-                rel: 'preload',
-                as: 'image',
-                href: lcpImage,
-                fetchPriority: 'high' as const,
-              },
-            ]
-          : []),
+        {
+          rel: 'preload',
+          as: 'image',
+          href: '/hero-banners/shop-banner-mobile.webp',
+          media: '(max-width: 767px)',
+          fetchPriority: 'high' as const,
+        },
+        {
+          rel: 'preload',
+          as: 'image',
+          href: '/hero-banners/shop-banner.webp',
+          media: '(min-width: 768px)',
+          fetchPriority: 'high' as const,
+        },
       ],
       meta: [
         { title: 'Խանութի տեսականին | Plus-Minus' },

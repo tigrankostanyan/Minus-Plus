@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   HeadContent,
   Link,
@@ -19,13 +19,8 @@ import { StoreConfigProvider, useStoreConfig } from '~/context/StoreConfigContex
 import { ToastProvider } from '~/context/ToastContext'
 import { useSmoothScroll } from '~/hooks/useSmoothScroll'
 import { loadRootLayoutData } from '~/services/productService'
-import { useInfoModalTab } from '~/store/infoModalStore'
 import appCss from '~/styles/app.css?url'
 import { buildCanonicalUrl } from '~/utils/canonical'
-
-const LazyInfoModal = lazy(() =>
-  import('~/components/layout/InfoModal').then((m) => ({ default: m.InfoModal })),
-)
 
 const SITE_DESCRIPTION =
   'Plus-Minus առցանց սուպերմարկետ՝ թարմ կաթնամթերք, միրգ, բանջարեղեն, հացաբուլկեղեն և օրգանական մթերքներ արագ առաքմամբ Ք․ Արթիկում և հարակից համայնքներում։'
@@ -161,25 +156,6 @@ function PageOutlet() {
   )
 }
 
-function InfoModalHost() {
-  const tab = useInfoModalTab()
-  const [hasOpened, setHasOpened] = useState(Boolean(tab))
-
-  useEffect(() => {
-    if (tab && !hasOpened) {
-      setHasOpened(true)
-    }
-  }, [tab, hasOpened])
-
-  if (!hasOpened && !tab) return null
-
-  return (
-    <Suspense fallback={null}>
-      <LazyInfoModal />
-    </Suspense>
-  )
-}
-
 function AppShell() {
   useSmoothScroll()
   const { isOnline, checkConnection } = useNetworkStatus()
@@ -203,7 +179,6 @@ function AppShell() {
         {!hideServiceHighlights && <ServiceHighlights />}
         <Footer categories={categories} />
         <MobileBottomNav />
-        <InfoModalHost />
       </div>
       <ScrollToTopButton />
       <ToastNotification />
