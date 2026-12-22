@@ -23,10 +23,13 @@ describe("BUG-11 classifyLegacyOrderItemStockUnits", () => {
       reason: "product_unchanged_since_order",
     });
   });
-  test("product edited later but pack and price still consistent → verified", () => {
-    const r = classifyLegacyOrderItemStockUnits(item(), product({ updatedAt: "2026-06-01T00:00:00Z" }));
-    expect(r.status).toBe("verified");
-    expect(r.reason).toBe("price_consistent");
+  test("product edited later with matching price is NOT verified (500 g/500 -> 1 kg/1000 case)", () => {
+    const r = classifyLegacyOrderItemStockUnits(
+      item({ selectedPack: "1 կգ", unitPrice: 1000, quantity: 2 }),
+      product({ updatedAt: "2026-06-01T00:00:00Z" }),
+    );
+    expect(r.status).toBe("needs_review");
+    expect(r.reason).toBe("product_changed_after_order_no_history");
   });
   test("selected pack removed after order → needs_review", () => {
     const r = classifyLegacyOrderItemStockUnits(
@@ -35,10 +38,6 @@ describe("BUG-11 classifyLegacyOrderItemStockUnits", () => {
     );
     expect(r.status).toBe("needs_review");
     expect(r.reason).toBe("selected_pack_not_in_current_options");
-  });
-  test("price mismatch after product edit → needs_review", () => {
-    const r = classifyLegacyOrderItemStockUnits(item({ unitPrice: 300 }), product({ updatedAt: "2026-06-01T00:00:00Z" }));
-    expect(r.status).toBe("needs_review");
   });
   test("deleted product → needs_review", () => {
     expect(classifyLegacyOrderItemStockUnits(item(), null).status).toBe("needs_review");

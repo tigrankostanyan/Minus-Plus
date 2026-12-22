@@ -930,7 +930,25 @@ async function listStockReviewItems({ page = 1, limit = 50 } = {}) {
     limit: safeLimit,
     offset: (safePage - 1) * safeLimit,
   });
-  return { items: rows, total: count, page: safePage, limit: safeLimit };
+  const orderIds = Array.from(new Set(rows.map((r) => r.orderId)));
+  const orders = orderIds.length
+    ? await Order.findAll({
+        where: { id: orderIds },
+        attributes: ["id", "orderNumber", "status", "createdAt"],
+        raw: true,
+      })
+    : [];
+  const byId = new Map(orders.map((o) => [o.id, o]));
+  const items = rows.map((r) => {
+    const o = byId.get(r.orderId);
+    return {
+      ...r.toJSON(),
+      orderNumber: o?.orderNumber ?? null,
+      orderStatus: o?.status ?? null,
+      orderCreatedAt: o?.createdAt ?? null,
+    };
+  });
+  return { items, total: count, page: safePage, limit: safeLimit };
 }
 
 async function resolveStockReviewItem(itemId, stockUnits) {

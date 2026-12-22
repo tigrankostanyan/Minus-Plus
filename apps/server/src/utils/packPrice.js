@@ -155,8 +155,8 @@ function computeLegacyOrderItemStockUnits(item, product) {
  *
  * Historical evidence used: product.updatedAt <= item.createdAt means the product (unit /
  * packOptions) was not edited after the order, so current packaging is the original one.
- * If the product was edited later, we additionally require the selected pack to still
- * resolve and the stored unitPrice to equal the current pack price.
+ * If the product was edited later there is no trustworthy history, so the row always
+ * needs manual review (price equality is deliberately not used as evidence).
  */
 function classifyLegacyOrderItemStockUnits(item, product) {
   const units = computeLegacyOrderItemStockUnits({ ...item, stockUnits: null }, product);
@@ -170,19 +170,15 @@ function classifyLegacyOrderItemStockUnits(item, product) {
   if (Number.isFinite(productUpdated) && Number.isFinite(itemCreated) && productUpdated <= itemCreated) {
     return { units, status: "verified", reason: "product_unchanged_since_order" };
   }
+  // Product was edited after the order and no packaging history is stored. A matching
+  // unitPrice is NOT proof (e.g. old base 500 g/500 AMD -> new 1 kg/1000 AMD: two 1 kg packs
+  // cost the same, yet 4 units were deducted back then, 2 by the new ratio).
   const packs = filterCompatiblePackOptions(product.unit, parsePackOptionsValue(product.packOptions));
   const selected = String(item.selectedPack || "").trim();
-  if (selected && !packs.includes(selected)) {
-    return { units, status: "needs_review", reason: "selected_pack_not_in_current_options" };
-  }
-  if (Number.isFinite(Number(product.price)) && Number.isFinite(Number(item.unitPrice))) {
-    const expected = getPackPrice(Number(product.price), product.unit, packs, selected);
-    if (expected === Number(item.unitPrice)) {
-      return { units, status: "verified", reason: "price_consistent" };
-    }
-    return { units, status: "needs_review", reason: "price_mismatch_product_changed" };
-  }
-  return { units, status: "needs_review", reason: "no_historical_evidence" };
+  const reason = selected && !packs.includes(selected)
+    ? "selected_pack_not_in_current_options"
+    : "product_changed_after_order_no_history";
+  return { units, status: "needs_review", reason };
 }
 
 function getPackStockUnits(quantity, baseUnit, packOptions, selectedPack) {

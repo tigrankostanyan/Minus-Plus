@@ -34,12 +34,12 @@ async function backfilledBefore(con) {
 async function reconcile(con = DB.con, batchSize = 200) {
   const cutoff = (await backfilledBefore(con)) || new Date();
   let lastId = 0;
-  const stats = { verified: 0, needsReview: 0 };
+  const stats = { verified: 0, needsReview: 0, notApplicable: 0 };
   while (true) {
     // Legacy rows = created before the stockUnits migration (stored value was backfilled)
     // and never reviewed yet.
     const [rows] = await con.query(
-      `SELECT oi.id, oi.quantity, oi.selectedPack, oi.unitPrice, oi.createdAt,
+      `SELECT oi.id, oi.productId, oi.quantity, oi.selectedPack, oi.unitPrice, oi.createdAt,
               p.id AS pid, p.unit, p.packOptions, p.price, p.updatedAt AS productUpdatedAt
        FROM \`order_items\` oi
        LEFT JOIN \`products\` p ON p.id = oi.productId
@@ -50,6 +50,16 @@ async function reconcile(con = DB.con, batchSize = 200) {
     if (!rows.length) break;
     for (const row of rows) {
       lastId = row.id;
+      if (row.productId === null || row.productId === undefined) {
+        // Item was never linked to a product (or the link was already cleared): stock
+        // restoration skips it, so there is nothing to reconcile.
+        await con.query(
+          "UPDATE `order_items` SET `stockUnitsStatus`='not_applicable' WHERE `id`=?",
+          { replacements: [row.id] },
+        );
+        stats.notApplicable += 1;
+        continue;
+      }
       const product = row.pid
         ? { unit: row.unit, packOptions: row.packOptions, price: row.price, updatedAt: row.productUpdatedAt }
         : null;
@@ -84,6 +94,10 @@ async function up(con = DB.con) {
 
 async function down(con = DB.con) {
   if (await hasColumn(con, "order_items", "stockUnitsStatus")) {
+    // Restore the pre-migration (estimated) values so rollback is lossless.
+    await con.query(
+      "UPDATE `order_items` SET `stockUnits` = `stockUnitsEstimate` WHERE `stockUnitsStatus` = 'needs_review' AND `stockUnits` IS NULL",
+    );
     await con.query(
       "ALTER TABLE `order_items` DROP INDEX `idx_order_items_stock_status`, DROP COLUMN `stockUnitsStatus`, DROP COLUMN `stockUnitsEstimate`, DROP COLUMN `stockUnitsReviewReason`",
     );

@@ -23,6 +23,7 @@ import {
   getOrderStatusTone,
   getPaymentStatusLabel,
 } from '~/components/admin/OrderDetailModal'
+import { StockReviewModal } from '~/components/admin/StockReviewModal'
 import {
   OrderItemThumbnail,
   OrderItemsDrawer,
@@ -38,6 +39,7 @@ import { useSearchValidation } from '~/hooks/useSearchValidation'
 import {
   deleteOrder,
   getAdminOrders,
+  getStockReviewItems,
   updateOrderStatus,
   type AdminOrder,
   type OrderStatus,
@@ -80,6 +82,8 @@ function AdminOrdersPage() {
   const [drawerOrder, setDrawerOrder] = useState<AdminOrder | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<AdminOrder | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const [reviewCount, setReviewCount] = useState(0)
   const [updatingByOrderId, setUpdatingByOrderId] = useState<Record<number, OrderStatus>>({})
   const openedDeepLinkRef = useRef<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -91,6 +95,12 @@ function AdminOrdersPage() {
     sanitizeChange: sanitizeOrderSearchChange,
     sanitizeBlur: sanitizeOrderSearchBlur,
   } = useSearchValidation({ mode: 'contact' })
+
+  useEffect(() => {
+    getStockReviewItems({ limit: 1 })
+      .then((r) => setReviewCount(r.total))
+      .catch(() => {})
+  }, [])
 
   const loadOrders = useCallback(
     async (silent = false) => {
@@ -345,6 +355,16 @@ function AdminOrdersPage() {
               />
               <span>{sseConnected ? 'Live' : 'Polling'}</span>
             </span>
+
+            {reviewCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setReviewOpen(true)}
+                className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
+              >
+                Ձեռքով ստուգում ({reviewCount})
+              </button>
+            )}
 
             <div className="min-w-[175px]">
               <AdminSelect
@@ -616,6 +636,7 @@ function AdminOrdersPage() {
         }}
       />
 
+      <StockReviewModal open={reviewOpen} onClose={() => setReviewOpen(false)} onChanged={setReviewCount} />
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
