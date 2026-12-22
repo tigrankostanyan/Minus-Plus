@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
 import {
   ArrowLeft,
@@ -11,6 +11,7 @@ import {
 import { useCartCount } from '~/hooks/useShopStore'
 import { calcDiscountPercent } from '~/utils/format'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
+import { useGalleryCarousel } from './useGalleryCarousel'
 
 const ProductZoomModal = lazy(() =>
   import('./ProductZoomModal').then((m) => ({ default: m.ProductZoomModal })),
@@ -66,95 +67,24 @@ function MobileGalleryTopBar() {
 
 export function ProductGallery({ name, images, price, oldPrice }: ProductGalleryProps) {
   const slides = images.length > 0 ? images : ['']
-  const [activeIndex, setActiveIndex] = useState(0)
+  const {
+    activeIndex,
+    trackRef,
+    clearProgrammaticLock,
+    goTo,
+    handleModalIndexChange,
+    handleScroll,
+  } = useGalleryCarousel(slides.length)
   const [hoverZoom, setHoverZoom] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [hasOpenedModal, setHasOpenedModal] = useState(false)
   const imgRef = useRef<HTMLImageElement>(null)
-  const trackRef = useRef<HTMLDivElement>(null)
-  const scrollRafRef = useRef<number | null>(null)
-  const programmaticTargetRef = useRef<number | null>(null)
-  const programmaticTimerRef = useRef<number | null>(null)
   const discount = calcDiscountPercent(price, oldPrice)
-
-  useEffect(() => {
-    return () => {
-      if (scrollRafRef.current !== null) cancelAnimationFrame(scrollRafRef.current)
-      if (programmaticTimerRef.current !== null) window.clearTimeout(programmaticTimerRef.current)
-    }
-  }, [])
-
-  const clearProgrammaticLock = useCallback(() => {
-    programmaticTargetRef.current = null
-    if (programmaticTimerRef.current !== null) {
-      window.clearTimeout(programmaticTimerRef.current)
-      programmaticTimerRef.current = null
-    }
-  }, [])
 
   const openModal = () => {
     setHasOpenedModal(true)
     setModalOpen(true)
   }
-
-  const goTo = useCallback(
-    (next: number, options?: { instant?: boolean }) => {
-      const target = (next + slides.length) % slides.length
-      setActiveIndex(target)
-      const el = trackRef.current
-      if (el && el.clientWidth > 0) {
-        if (programmaticTimerRef.current !== null) {
-          window.clearTimeout(programmaticTimerRef.current)
-          programmaticTimerRef.current = null
-        }
-        programmaticTargetRef.current = target
-        if (options?.instant) {
-          el.scrollLeft = target * el.clientWidth
-          requestAnimationFrame(() => {
-            if (programmaticTargetRef.current === target) {
-              programmaticTargetRef.current = null
-            }
-          })
-        } else {
-          el.scrollTo({ left: target * el.clientWidth, behavior: 'smooth' })
-          programmaticTimerRef.current = window.setTimeout(() => {
-            programmaticTargetRef.current = null
-            programmaticTimerRef.current = null
-          }, 500)
-        }
-      }
-    },
-    [slides.length],
-  )
-
-  const handleModalIndexChange = useCallback(
-    (idx: number) => goTo(idx, { instant: true }),
-    [goTo],
-  )
-
-  const handleScroll = useCallback(() => {
-    if (scrollRafRef.current !== null) return
-    scrollRafRef.current = requestAnimationFrame(() => {
-      scrollRafRef.current = null
-      const el = trackRef.current
-      if (!el || el.clientWidth <= 0) return
-
-      if (programmaticTargetRef.current !== null) {
-        const expectedLeft = programmaticTargetRef.current * el.clientWidth
-        if (Math.abs(el.scrollLeft - expectedLeft) <= 2) {
-          clearProgrammaticLock()
-        } else {
-          return
-        }
-      }
-
-      const next = Math.max(
-        0,
-        Math.min(slides.length - 1, Math.round(el.scrollLeft / el.clientWidth)),
-      )
-      setActiveIndex((prev) => (prev === next ? prev : next))
-    })
-  }, [clearProgrammaticLock, slides.length])
 
   return (
     <div className="space-y-2.5 md:flex md:items-start md:gap-3.5 md:space-y-0">
@@ -303,7 +233,9 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
             >
               <span
                 className={`h-2 rounded-full transition-all duration-300 ${
-                  i === activeIndex ? 'w-5 bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468]' : 'w-2 bg-[#D6DCDA]'
+                  i === activeIndex
+                    ? 'w-5 bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468]'
+                    : 'w-2 bg-[#D6DCDA]'
                 }`}
               />
             </button>

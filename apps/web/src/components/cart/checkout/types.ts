@@ -1,0 +1,98 @@
+import type { useCartItems } from '~/hooks/useShopStore'
+import type { CheckoutPaymentMethod, OrderLocation } from '~/types/shop'
+import { getLineStockUnits } from '~/utils/cartHelpers'
+import { getMaxPackQuantity } from '~/utils/format'
+import { isValidArmenianPhone, PHONE_ERROR_MESSAGE } from '~/utils/phone'
+import { getEffectiveStock } from '~/utils/stockStorage'
+
+export type CheckoutStep = 'form' | 'confirm' | 'done'
+export type CheckoutField = 'name' | 'phone' | 'address'
+export type FieldErrors = Partial<Record<CheckoutField, string>>
+
+export type PendingOrderPayload = {
+  customerName: string
+  phone: string
+  address: string
+  deliveryDistrict: string
+  payment: CheckoutPaymentMethod
+  notes?: string
+  location?: OrderLocation
+  items: Array<{ productId: string; selectedPack: string; quantity: number }>
+  totalItemsCount: number
+  subtotal: number
+  deliveryFee: number
+  total: number
+}
+
+export const TURNSTILE_REQUIRED_ERROR = 'Խնդրում ենք անցնել անվտանգության ստուգումը։'
+export const TURNSTILE_EXPIRED_ERROR =
+  'Անվտանգության ստուգման ժամկետը լրացել է։ Խնդրում ենք կրկին հաստատել։'
+export const TURNSTILE_MISCONFIGURED_ERROR =
+  'Անվտանգության ստուգումը ժամանակավորապես անհասանելի է։ Խնդրում ենք փորձել ավելի ուշ։'
+
+export function buildLiveOrderItems(
+  cartItems: ReturnType<typeof useCartItems>,
+  overrides: Record<string, number>,
+): { items: PendingOrderPayload['items']; totalItemsCount: number } {
+  const activeItems: PendingOrderPayload['items'] = []
+  let totalItemsCount = 0
+  const remainingStockById = new Map<string, number>()
+
+  for (const item of cartItems) {
+    const pid = item.product.id
+    const remaining = remainingStockById.has(pid)
+      ? remainingStockById.get(pid)!
+      : getEffectiveStock(pid, item.product.stock, overrides)
+    const effectiveQty = Math.min(
+      item.quantity,
+      getMaxPackQuantity(remaining, item.product.unit, item.product.packOptions, item.selectedPack),
+    )
+    if (effectiveQty <= 0) continue
+    remainingStockById.set(
+      pid,
+      Math.max(0, remaining - getLineStockUnits(item.product, item.selectedPack, effectiveQty)),
+    )
+
+    activeItems.push({
+      productId: pid,
+      selectedPack: item.selectedPack,
+      quantity: effectiveQty,
+    })
+    totalItemsCount += effectiveQty
+  }
+
+  return { items: activeItems, totalItemsCount }
+}
+
+export function validateCheckoutFields(input: {
+  name: string
+  phone: string
+  address: string
+  location: OrderLocation | null
+  fallbackDistrict: string
+}): {
+  trimmedName: string
+  trimmedPhone: string
+  finalAddress: string
+  errors: FieldErrors
+} {
+  const trimmedName = input.name.trim()
+  const trimmedPhone = input.phone.trim()
+  const trimmedAddress = input.address.trim()
+  const finalAddress =
+    trimmedAddress.length >= 4
+      ? trimmedAddress
+      : input.location
+        ? input.location.resolvedAddress ||
+          `${input.fallbackDistrict} (GPS: ${input.location.lat.toFixed(5)}, ${input.location.lng.toFixed(5)})`
+        : ''
+
+  const errors: FieldErrors = {}
+  if (trimmedName.length < 2) errors.name = 'Մուտքագրեք Անուն Ազգանուն (առնվազն 2 նիշ)'
+  if (!isValidArmenianPhone(trimmedPhone)) errors.phone = PHONE_ERROR_MESSAGE
+  if (finalAddress.length < 4 || finalAddress.endsWith(',')) {
+    errors.address = 'Մուտքագրեք առաքման հասցեն (առնվազն 4 նիշ)'
+  }
+
+  return { trimmedName, trimmedPhone, finalAddress, errors }
+}
