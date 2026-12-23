@@ -155,6 +155,9 @@ export const ProductCard = memo(function ProductCard({
   )
   const liveStock = useVariantStock(product, selectedVariant?.id)
   const outOfStock = liveStock <= 0
+  const isUnpriced = !hasOrderableProductPrice(product, getDefaultPack(product))
+  const isUnavailable = outOfStock || isUnpriced
+  const unavailableLabel = outOfStock ? 'Քանակն ավարտվել է' : 'Անհասանելի է'
   const sliderImages = useMemo(() => {
     if (hasVariants) {
       const variantCovers = variants
@@ -194,13 +197,13 @@ export const ProductCard = memo(function ProductCard({
     <article
       className={`group flex h-full w-full flex-col [contain:layout_style] ${
         deferred ? '[content-visibility:auto] [contain-intrinsic-size:auto_420px] ' : ''
-      }${outOfStock ? 'opacity-75' : ''}`}
+      }${isUnavailable ? 'opacity-80' : ''}`}
     >
       {/* Portrait Image Container with Wishlist & Bottom-left Badge */}
       <div className="relative">
         <ProductWishlistButton product={product} />
 
-        <div className={outOfStock ? 'grayscale-[40%] opacity-80' : ''}>
+        <div className={isUnavailable ? 'opacity-45 grayscale-[60%] transition-opacity' : ''}>
           <ProductCardSlider
             productId={product.id}
             name={product.name}
@@ -212,10 +215,10 @@ export const ProductCard = memo(function ProductCard({
           />
         </div>
 
-        {outOfStock && (
-          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-[10px] bg-white/35">
+        {isUnavailable && (
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-[10px] bg-white/25">
             <span className="rounded-full border border-rose-200 bg-white/95 px-3 py-1 text-[11px] font-bold text-rose-600 shadow-xs backdrop-blur-xs">
-              Քանակն ավարտվել է
+              {unavailableLabel}
             </span>
           </div>
         )}
@@ -232,14 +235,16 @@ export const ProductCard = memo(function ProductCard({
           </span>
         ) : null}
 
-        <Link
-          to="/product/$productId"
-          params={{ productId: product.id }}
-          search={linkSearch}
-          className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-30 hidden h-9 translate-y-1 items-center justify-center rounded-[8px] border border-white/60 bg-white/85 text-xs font-bold text-[#1A2433] opacity-0 shadow-sm backdrop-blur-md transition-all duration-200 hover:bg-white hover:text-[#0E9F5A] group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 sm:flex"
-        >
-          Դիտել ապրանքը
-        </Link>
+        {!isUnavailable && (
+          <Link
+            to="/product/$productId"
+            params={{ productId: product.id }}
+            search={linkSearch}
+            className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-30 hidden h-9 translate-y-1 items-center justify-center rounded-[8px] border border-white/60 bg-white/85 text-xs font-bold text-[#1A2433] opacity-0 shadow-sm backdrop-blur-md transition-all duration-200 hover:bg-white hover:text-[#0E9F5A] group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 sm:flex"
+          >
+            Դիտել ապրանքը
+          </Link>
+        )}
       </div>
 
       {/* Info Section */}

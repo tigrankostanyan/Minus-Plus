@@ -23,6 +23,7 @@ interface ProductGalleryProps {
   price: number
   oldPrice?: number
   controlledIndex?: number
+  unavailableLabel?: string
 }
 
 function MobileGalleryTopBar() {
@@ -72,6 +73,7 @@ export function ProductGallery({
   price,
   oldPrice,
   controlledIndex,
+  unavailableLabel,
 }: ProductGalleryProps) {
   const slides = images.length > 0 ? images : ['']
   const {
@@ -208,12 +210,22 @@ export function ProductGallery({
                 decoding="async"
                 draggable={false}
                 onClick={openModal}
-                className="h-full w-full cursor-zoom-in object-cover origin-center transition-transform duration-200"
+                className={`h-full w-full cursor-zoom-in object-cover origin-center transition-transform duration-200 ${
+                  unavailableLabel ? 'opacity-45 grayscale-[60%]' : ''
+                }`}
                 style={hoverZoom && i === activeIndex ? { transform: 'scale(1.8)' } : undefined}
               />
             </div>
           ))}
         </div>
+
+        {unavailableLabel && (
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-white/20">
+            <span className="rounded-full border border-rose-200 bg-white/95 px-4 py-1.5 text-xs font-bold text-rose-600 shadow-sm backdrop-blur-xs sm:text-sm">
+              {unavailableLabel}
+            </span>
+          </div>
+        )}
 
         {slides.length > 1 && (
           <>

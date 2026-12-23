@@ -9,7 +9,7 @@ import { loadProductDetail } from '~/services/productService'
 import { shopStore } from '~/store/shopStore'
 import type { Product, ProductVariant } from '~/types/shop'
 import { buildCanonicalUrl } from '~/utils/canonical'
-import { resolveProductVariant } from '~/utils/cartHelpers'
+import { hasOrderableProductPrice, resolveProductVariant } from '~/utils/cartHelpers'
 import { filterCompatiblePackOptions, getDefaultPack } from '~/utils/format'
 import { serializeJsonLd } from '~/utils/safeHtml'
 import { stripHtmlTags } from '~/utils/html'
@@ -238,6 +238,13 @@ function ProductDetailPage() {
             images={galleryImages}
             price={product.price}
             oldPrice={product.oldPrice}
+            unavailableLabel={
+              (selectedVariant ? selectedVariant.stock : product.stock) <= 0
+                ? 'Քանակն ավարտվել է'
+                : !hasOrderableProductPrice(product)
+                  ? 'Անհասանելի է'
+                  : undefined
+            }
           />
         </div>
         <div className="md:col-span-7 lg:col-span-7">
