@@ -96,17 +96,20 @@ function assertIdempotencyPayloadMatches(existing, body) {
       sku: String(item.productSku ?? ""),
       qty: Number(item.quantity),
       pack: String(item.selectedPack ?? "").trim(),
+      variantId: String(item.variantId ?? "").trim(),
     }));
     const unmatched = [...existingSigs];
     for (const raw of body.items) {
       const idOrSku = String(raw?.productId ?? raw?.sku ?? raw?.id ?? "").trim();
       const qty = parseStrictPositiveInt(raw?.quantity);
       const rawPack = typeof raw?.selectedPack === "string" ? raw.selectedPack.trim().slice(0, 100) : "";
+      const rawVariantId = typeof raw?.variantId === "string" ? raw.variantId.trim().slice(0, 64) : "";
       const matchIdx = unmatched.findIndex(
         (ex) =>
           (ex.id === idOrSku || ex.sku === idOrSku) &&
           ex.qty === qty &&
-          (!rawPack || ex.pack === rawPack),
+          (!rawPack || ex.pack === rawPack) &&
+          (!rawVariantId || ex.variantId === rawVariantId),
       );
       if (matchIdx === -1) {
         throw new AppError("Idempotency key reuse with a different order payload", 409);

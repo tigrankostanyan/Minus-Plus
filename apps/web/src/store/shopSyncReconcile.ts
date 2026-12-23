@@ -1,4 +1,5 @@
 import type { Product, StoredCartItem } from '~/types/shop'
+import { getCartLineKey, getVariantStockKey, resolveProductVariant } from '~/utils/cartHelpers'
 import { buildProductLookupMap } from './shopProductCache'
 import { EMPTY_CART_ENTRIES, EMPTY_WISHLIST } from './shopTypes'
 
@@ -10,14 +11,15 @@ export function reconcileSyncedCartEntries(
   const returnedByKey = buildProductLookupMap(products)
   const requestedSet = new Set(requestedIds)
   const mergedByKey = new Map<string, StoredCartItem>()
-  const remainingStockByProductId = new Map<string, number>()
+  const remainingStockByKey = new Map<string, number>()
   let entriesChanged = false
 
   // Prune only verified-missing IDs; preserve items added while the request was in flight.
   for (const entry of latestEntries) {
     const packKey = entry.selectedPack ? entry.selectedPack.trim() : ''
+    const rawVariantId = entry.variantId ? entry.variantId.trim() : ''
     if (!requestedSet.has(entry.id)) {
-      const key = `${entry.id}::${packKey}`
+      const key = getCartLineKey(entry.id, packKey, rawVariantId || undefined)
       const prev = mergedByKey.get(key)
       if (prev) {
         prev.quantity += entry.quantity
@@ -26,6 +28,7 @@ export function reconcileSyncedCartEntries(
           id: entry.id,
           quantity: entry.quantity,
           ...(packKey ? { selectedPack: packKey } : {}),
+          ...(rawVariantId ? { variantId: rawVariantId } : {}),
         })
       }
       continue
@@ -45,22 +48,30 @@ export function reconcileSyncedCartEntries(
       entriesChanged = true
     }
 
+    const resolvedVariant = resolveProductVariant(match, rawVariantId || undefined)
+    const resolvedVariantId = resolvedVariant?.id ?? ''
+    if (resolvedVariantId !== rawVariantId) {
+      entriesChanged = true
+    }
+
     // Clamp stored quantity when live stock dropped while keeping 0-stock items visible as deactivated.
+    const stockKey = getVariantStockKey(match.id, resolvedVariantId || undefined)
+    const liveBaseStock = resolvedVariant ? resolvedVariant.stock : match.stock
     let clampedQty = entry.quantity
-    if (match.stock > 0) {
-      const remaining = remainingStockByProductId.has(match.id)
-        ? remainingStockByProductId.get(match.id)!
-        : match.stock
+    if (liveBaseStock > 0) {
+      const remaining = remainingStockByKey.has(stockKey)
+        ? remainingStockByKey.get(stockKey)!
+        : liveBaseStock
       if (remaining > 0) {
         clampedQty = Math.min(entry.quantity, remaining)
-        remainingStockByProductId.set(match.id, Math.max(0, remaining - clampedQty))
+        remainingStockByKey.set(stockKey, Math.max(0, remaining - clampedQty))
         if (clampedQty !== entry.quantity) {
           entriesChanged = true
         }
       }
     }
 
-    const key = `${match.id}::${resolvedPack}`
+    const key = getCartLineKey(match.id, resolvedPack, resolvedVariantId || undefined)
     const existing = mergedByKey.get(key)
     if (existing) {
       entriesChanged = true
@@ -70,6 +81,7 @@ export function reconcileSyncedCartEntries(
         id: match.id,
         quantity: clampedQty,
         ...(resolvedPack ? { selectedPack: resolvedPack } : {}),
+        ...(resolvedVariantId ? { variantId: resolvedVariantId } : {}),
       })
     }
   }

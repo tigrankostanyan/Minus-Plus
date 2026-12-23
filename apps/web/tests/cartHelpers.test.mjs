@@ -74,3 +74,40 @@ test('BUG-10: clamps oversized incremental add and respects stock used by other 
   assert.equal(atCap.status, 'at-cap')
   assert.equal(atCap.addedQty, 0)
 })
+
+test('Product color variants maintain separate cart lines and independent per-variant stock', () => {
+  const product = makeProduct({
+    id: 'abc-liquid',
+    unit: 'հատ',
+    packOptions: [],
+    stock: 3,
+    variants: [
+      { id: 'v-sea', label: 'Ծովային', color: '#2563EB', stock: 2, slideIndex: 0 },
+      { id: 'v-lemon', label: 'Լիմոն', color: '#FACC15', stock: 1, slideIndex: 1 },
+      { id: 'v-apple', label: 'Խնձոր', color: '#16A34A', stock: 0, slideIndex: 2 },
+    ],
+  })
+
+  const outOfStock = addProductToStoredCart([], product, 1, {}, undefined, 'v-apple')
+  assert.equal(outOfStock.status, 'out-of-stock')
+
+  const sea1 = addProductToStoredCart([], product, 2, {}, undefined, 'v-sea')
+  assert.equal(sea1.status, 'added')
+  assert.equal(sea1.addedQty, 2)
+  assert.equal(sea1.variant?.id, 'v-sea')
+
+  // Sea is now at cap (2/2), but Lemon still has 1 in stock!
+  const seaCap = addProductToStoredCart(sea1.nextEntries, product, 1, {}, undefined, 'v-sea')
+  assert.equal(seaCap.status, 'at-cap')
+
+  const lemon1 = addProductToStoredCart(sea1.nextEntries, product, 1, {}, undefined, 'v-lemon')
+  assert.equal(lemon1.status, 'added')
+  assert.equal(lemon1.nextEntries.length, 2)
+  assert.deepEqual(
+    lemon1.nextEntries.map((e) => ({ variantId: e.variantId, quantity: e.quantity })),
+    [
+      { variantId: 'v-sea', quantity: 2 },
+      { variantId: 'v-lemon', quantity: 1 },
+    ],
+  )
+})

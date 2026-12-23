@@ -1,4 +1,4 @@
-export { AdminApiError, setAdminUnauthorizedHandler } from './admin/client'
+export { AdminApiError, setAdminLoggedOut, setAdminUnauthorizedHandler } from './admin/client'
 export type {
   AdminCategory,
   AdminDeal,

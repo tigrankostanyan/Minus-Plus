@@ -1,6 +1,6 @@
 import type { useCartItems } from '~/hooks/useShopStore'
 import type { CheckoutPaymentMethod, OrderLocation } from '~/types/shop'
-import { getLineStockUnits } from '~/utils/cartHelpers'
+import { getLineStockUnits, getVariantStockKey } from '~/utils/cartHelpers'
 import { getMaxPackQuantity } from '~/utils/format'
 import { isValidArmenianPhone, PHONE_ERROR_MESSAGE } from '~/utils/phone'
 import { getEffectiveStock } from '~/utils/stockStorage'
@@ -17,7 +17,12 @@ export type PendingOrderPayload = {
   payment: CheckoutPaymentMethod
   notes?: string
   location?: OrderLocation
-  items: Array<{ productId: string; selectedPack: string; quantity: number }>
+  items: Array<{
+    productId: string
+    selectedPack: string
+    quantity: number
+    variantId?: string
+  }>
   totalItemsCount: number
   subtotal: number
   deliveryFee: number
@@ -36,20 +41,22 @@ export function buildLiveOrderItems(
 ): { items: PendingOrderPayload['items']; totalItemsCount: number } {
   const activeItems: PendingOrderPayload['items'] = []
   let totalItemsCount = 0
-  const remainingStockById = new Map<string, number>()
+  const remainingStockByKey = new Map<string, number>()
 
   for (const item of cartItems) {
     const pid = item.product.id
-    const remaining = remainingStockById.has(pid)
-      ? remainingStockById.get(pid)!
-      : getEffectiveStock(pid, item.product.stock, overrides)
+    const stockKey = getVariantStockKey(pid, item.variantId)
+    const baseStock = item.variant ? item.variant.stock : item.product.stock
+    const remaining = remainingStockByKey.has(stockKey)
+      ? remainingStockByKey.get(stockKey)!
+      : getEffectiveStock(stockKey, baseStock, overrides)
     const effectiveQty = Math.min(
       item.quantity,
       getMaxPackQuantity(remaining, item.product.unit, item.product.packOptions, item.selectedPack),
     )
     if (effectiveQty <= 0) continue
-    remainingStockById.set(
-      pid,
+    remainingStockByKey.set(
+      stockKey,
       Math.max(0, remaining - getLineStockUnits(item.product, item.selectedPack, effectiveQty)),
     )
 
@@ -57,6 +64,7 @@ export function buildLiveOrderItems(
       productId: pid,
       selectedPack: item.selectedPack,
       quantity: effectiveQty,
+      ...(item.variantId ? { variantId: item.variantId } : {}),
     })
     totalItemsCount += effectiveQty
   }

@@ -12,11 +12,13 @@ export function DashboardKpiGrid({ summary }: DashboardKpiGridProps) {
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
       <GradientKpiCard
         variant="emerald"
-        title="Ընդհանուր վաճառք"
+        title="Փաստացի եկամուտ"
         value={formatDram(summary?.totalRevenue ?? 0)}
         icon={<Banknote className="h-6 w-6 text-white" />}
-        footerLeft="Այսօրվա վաճառք"
-        footerRight={formatDram(summary?.todayRevenue ?? 0)}
+        rows={[
+          { label: 'Այսօրվա եկամուտ', value: formatDram(summary?.todayRevenue ?? 0) },
+          { label: 'Պատվերների արժեք', value: formatDram(summary?.totalOrderValue ?? 0) },
+        ]}
       />
       <GradientKpiCard
         variant="blue"
@@ -24,7 +26,7 @@ export function DashboardKpiGrid({ summary }: DashboardKpiGridProps) {
         value={summary?.totalOrders ?? 0}
         icon={<ShoppingBag className="h-6 w-6 text-white" />}
         rows={[
-          { label: 'Ընթացքում', value: summary?.pendingOrders ?? 0 },
+          { label: 'Ընթացքում', value: summary?.activeOrders ?? 0 },
           { label: 'Առաքված', value: summary?.deliveredOrders ?? 0 },
         ]}
       />

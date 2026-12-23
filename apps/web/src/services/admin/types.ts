@@ -93,6 +93,9 @@ export interface AdminOrderItem {
   productName: string
   productImage: string | null
   selectedPack: string
+  variantId?: string | null
+  variantLabel?: string | null
+  variantColor?: string | null
   unitPrice: number
   quantity: number
   lineTotal: number
@@ -138,11 +141,14 @@ export interface DashboardSummary {
   outOfStockProducts: number
   totalOrders: number
   pendingOrders: number
+  activeOrders: number
   deliveredOrders: number
   cancelledOrders: number
   todayOrders: number
   todayRevenue: number
   totalRevenue: number
+  totalOrderValue: number
+  todayOrderValue: number
   totalCustomers: number
   activeDeals: number
   totalSubscribers: number

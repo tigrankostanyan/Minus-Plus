@@ -13,6 +13,7 @@ import {
   getMe,
   logout as apiLogout,
   logoutAll as apiLogoutAll,
+  setAdminLoggedOut,
   setAdminUnauthorizedHandler,
   signIn as apiSignIn,
   verifyMfaChallenge as apiVerifyMfaChallenge,
@@ -87,6 +88,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     try {
       const me = await getMe()
       const adminUser = me && me.role === 'admin' ? me : null
+      if (adminUser) setAdminLoggedOut(false)
       setUser(adminUser)
       if (adminUser) {
         void refreshBadges()
@@ -140,6 +142,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       if (result.user.role !== 'admin') {
         throw new Error('Մուտքը թույլատրված է միայն ադմինիստրատորին')
       }
+      setAdminLoggedOut(false)
       setUser(result.user)
       void refreshBadges()
       return result
@@ -157,6 +160,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       if (loggedIn.role !== 'admin') {
         throw new Error('Մուտքը թույլատրված է միայն ադմինիստրատորին')
       }
+      setAdminLoggedOut(false)
       setUser(loggedIn)
       void refreshBadges()
       return loggedIn
@@ -165,6 +169,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(async () => {
+    setAdminLoggedOut(true)
     try {
       await apiLogout()
     } catch {
@@ -176,6 +181,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logoutAll = useCallback(async () => {
+    setAdminLoggedOut(true)
     try {
       await apiLogoutAll()
       setUser(null)

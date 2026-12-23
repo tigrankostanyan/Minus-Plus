@@ -26,7 +26,7 @@ export function PromoBannerModal({
   onSaved: () => void
 }) {
   const { showToast } = useToastActions()
-  const [category, setCategory] = useState('fruits')
+  const [category, setCategory] = useState('')
   const [imageUrl, setImageUrl] = useState('')
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -45,11 +45,11 @@ export function PromoBannerModal({
     setPreview(null)
     setCropDirty(false)
     if (banner) {
-      setCategory(banner.category || categoriesRef.current[0]?.slug || 'fruits')
+      setCategory(banner.category || categoriesRef.current[0]?.slug || '')
       setImageUrl(banner.image || '')
       setIsActive(Boolean(banner.isActive))
     } else {
-      setCategory(categoriesRef.current[0]?.slug || 'fruits')
+      setCategory(categoriesRef.current[0]?.slug || '')
       setImageUrl('')
       setIsActive(true)
     }
@@ -99,8 +99,8 @@ export function PromoBannerModal({
       if (fileToUpload) {
         const fd = new FormData()
         fd.append('code', code)
-        fd.append('title', banner?.title || '')
-        fd.append('ctaLabel', banner?.ctaLabel || '')
+        fd.append('title', '')
+        fd.append('ctaLabel', '')
         fd.append('category', category)
         fd.append('bgColor', banner?.bgColor || '#F0ECE3')
         fd.append('image', imageUrl.trim())
@@ -112,8 +112,8 @@ export function PromoBannerModal({
       } else {
         const payload = {
           code,
-          title: banner?.title || '',
-          ctaLabel: banner?.ctaLabel || '',
+          title: '',
+          ctaLabel: '',
           category,
           bgColor: banner?.bgColor || '#F0ECE3',
           image: imageUrl.trim(),

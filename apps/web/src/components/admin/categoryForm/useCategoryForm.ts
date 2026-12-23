@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useToastActions } from '~/context/ToastContext'
-import { getCategoryImageUrl } from '~/lib/media'
+import { getCategoryImageUrl, getSubcategoryImageUrl } from '~/lib/media'
 import {
   createCategory,
   updateCategory,
@@ -60,6 +60,11 @@ export function useCategoryForm({
         category.subcategories.map((s) => ({
           name: s.name,
           slug: s.slug,
+          existingImageUrl:
+            getSubcategoryImageUrl(s.files, 'small') ||
+            getSubcategoryImageUrl(s.files, 'large'),
+          imageFile: null,
+          clearImage: false,
           subcategories: (s.subcategories ?? []).map((c) => ({
             name: c.name,
             slug: c.slug,
@@ -70,7 +75,9 @@ export function useCategoryForm({
       setName('')
       setSlug('')
       setIsActive(true)
-      setSubcategories([{ name: '', slug: '', subcategories: [] }])
+      setSubcategories([
+        { name: '', slug: '', existingImageUrl: null, imageFile: null, clearImage: false, subcategories: [] },
+      ])
     }
   }, [open, category])
 
@@ -94,18 +101,27 @@ export function useCategoryForm({
       return
     }
 
-    const validSubs = subcategories
-      .map((s) => ({
-        name: s.name.trim(),
-        slug: (s.slug.trim() || slugifyArmenian(s.name)).trim(),
-        subcategories: s.subcategories
-          .map((c) => ({
-            name: c.name.trim(),
-            slug: (c.slug.trim() || slugifyArmenian(c.name)).trim(),
-          }))
-          .filter((c) => c.name && c.slug),
-      }))
+    const normalizedSubs = subcategories
+      .map((s) => {
+        const subName = s.name.trim()
+        const subSlug = (s.slug.trim() || slugifyArmenian(s.name)).trim()
+        return {
+          name: subName,
+          slug: subSlug,
+          clearImage: Boolean(s.clearImage && !s.imageFile),
+          imageFile: s.imageFile ?? null,
+          subcategories: s.subcategories
+            .map((c) => ({
+              name: c.name.trim(),
+              slug: (c.slug.trim() || slugifyArmenian(c.name)).trim(),
+            }))
+            .filter((c) => c.name && c.slug),
+        }
+      })
       .filter((s) => s.name && s.slug)
+
+    const validSubs = normalizedSubs.map(({ imageFile: _img, ...rest }) => rest)
+    const subFiles = normalizedSubs.filter((s) => Boolean(s.imageFile))
 
     setError(null)
     setSaving(true)
@@ -126,13 +142,20 @@ export function useCategoryForm({
         subcategories: validSubs,
       }
       let payload: FormData | Record<string, unknown>
-      if (uploadFile) {
+      if (uploadFile || subFiles.length > 0) {
         const fd = new FormData()
         fd.append('name', baseFields.name)
         fd.append('slug', baseFields.slug)
         fd.append('isActive', String(baseFields.isActive))
         fd.append('subcategories', JSON.stringify(baseFields.subcategories))
-        fd.append('category_img', uploadFile)
+        if (uploadFile) {
+          fd.append('category_img', uploadFile)
+        }
+        for (const sf of subFiles) {
+          if (sf.imageFile) {
+            fd.append(`subcategory_img_${sf.slug}`, sf.imageFile)
+          }
+        }
         payload = fd
       } else {
         payload = baseFields

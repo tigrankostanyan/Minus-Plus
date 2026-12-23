@@ -6,6 +6,8 @@ import {
   computeCartTotals,
   computeEffectiveCartLineQuantities,
   deductStockFromCart,
+  getCartLineKey,
+  resolveProductVariant,
   toStoredCartEntries,
 } from '~/utils/cartHelpers'
 import { CART_KEY, LOCATION_KEY, WISHLIST_KEY } from '~/utils/stockStorage'
@@ -116,14 +118,20 @@ export function createCatalogActions({
         const cache = getProductCache()
 
         for (const ordered of orderedItems) {
-          const key = `${ordered.productId}::${ordered.selectedPack}`
-          qtyToSubtractByKey.set(key, (qtyToSubtractByKey.get(key) ?? 0) + ordered.quantity)
           const cachedProd = cache.get(ordered.productId)
+          const matchedVariant = cachedProd
+            ? resolveProductVariant(cachedProd, ordered.variantId)
+            : undefined
+          const effVariantId = matchedVariant?.id ?? ordered.variantId
+          const key = getCartLineKey(ordered.productId, ordered.selectedPack, effVariantId)
+          qtyToSubtractByKey.set(key, (qtyToSubtractByKey.get(key) ?? 0) + ordered.quantity)
           if (cachedProd) {
             orderedCartForDeduct.push({
               product: cachedProd,
               quantity: ordered.quantity,
               selectedPack: ordered.selectedPack,
+              ...(effVariantId ? { variantId: effVariantId } : {}),
+              ...(matchedVariant ? { variant: matchedVariant } : {}),
             })
           }
         }
@@ -136,7 +144,11 @@ export function createCatalogActions({
           const resolvedPack =
             entry.selectedPack?.trim() ||
             (cachedProd?.packOptions?.[0] ?? cachedProd?.unit ?? '')
-          const key = `${entry.id}::${resolvedPack}`
+          const matchedVariant = cachedProd
+            ? resolveProductVariant(cachedProd, entry.variantId)
+            : undefined
+          const effVariantId = matchedVariant?.id ?? entry.variantId
+          const key = getCartLineKey(entry.id, resolvedPack, effVariantId)
           const subtract = qtyToSubtractByKey.get(key) ?? 0
           if (subtract > 0) {
             const left = entry.quantity - subtract

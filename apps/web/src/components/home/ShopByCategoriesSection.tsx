@@ -1,31 +1,22 @@
 import { memo, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, BadgePercent, ChevronDown, ChevronUp, Package } from 'lucide-react'
-import { getCategoryImageUrl } from '~/lib/media'
+import { getCategoryImageUrl, getSubcategoryImageUrl } from '~/lib/media'
 import type { Category, Product } from '~/types/shop'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
 
 interface ShopByCategoriesSectionProps {
   categories: Category[]
   products?: Product[]
+  hasDeals?: boolean
 }
-
-type CategoryTabKey = 'all' | 'household' | 'sweets' | 'organic'
-
-const INTERACTIVE_TABS: Array<{ id: CategoryTabKey; label: string }> = [
-  { id: 'all', label: 'Սննդամթերք' },
-  { id: 'household', label: 'Տնտեսական' },
-  { id: 'sweets', label: 'Քաղցրավենիք' },
-  { id: 'organic', label: 'Օրգանական' },
-]
-
-const INITIAL_VISIBLE = 11 // + 1 featured green card = 12 cards (2 clean rows of 6)
 
 export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
   categories,
   products = [],
+  hasDeals,
 }: ShopByCategoriesSectionProps) {
-  const [activeTab, setActiveTab] = useState<CategoryTabKey>('all')
+  const [activeTab, setActiveTab] = useState<string>('all')
   const [expanded, setExpanded] = useState(false)
 
   const subcategoryImageMap = useMemo(() => {
@@ -38,22 +29,36 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
     return map
   }, [products])
 
+  const tabs = useMemo(
+    () => [
+      { id: 'all', label: 'Բոլորը' },
+      ...categories.map((cat) => ({ id: cat.slug, label: cat.name })),
+    ],
+    [categories],
+  )
+
   if (categories.length === 0) return null
 
-  const activeCategory =
-    activeTab === 'all' ? undefined : categories.find((c) => c.slug === activeTab)
+  const effectiveTab =
+    activeTab === 'all' || categories.some((c) => c.slug === activeTab) ? activeTab : 'all'
 
-  const hasMore = activeTab === 'all' && categories.length > INITIAL_VISIBLE
-  const visibleCategories = expanded ? categories : categories.slice(0, INITIAL_VISIBLE)
+  const activeCategory =
+    effectiveTab === 'all' ? undefined : categories.find((c) => c.slug === effectiveTab)
+
+  const showDealsCard =
+    hasDeals ?? products.some((p) => Boolean(p.oldPrice && p.oldPrice > p.price))
+  const initialVisible = showDealsCard ? 11 : 12
+  const hasMore = effectiveTab === 'all' && categories.length > initialVisible
+  const visibleCategories = expanded ? categories : categories.slice(0, initialVisible)
 
   return (
     <section aria-label="Գնումներ ըստ բաժինների">
       <h2 className="sr-only">Գնումներ ըստ բաժինների</h2>
-      {/* SAS-style interactive rounded rectangular tab row */}
+      {/* Dynamic category filter tab row */}
       <div className="relative mb-4 sm:mb-5">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 pr-6 sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:pb-0 sm:pr-0">
-          {INTERACTIVE_TABS.map((tab) => {
-            const isActive = activeTab === tab.id
+          {tabs.map((tab) => {
+            const isActive = effectiveTab === tab.id
             return (
               <button
                 key={tab.id}
@@ -73,20 +78,6 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
               </button>
             )
           })}
-          <Link
-            to="/shop"
-            search={{ tab: 'new' }}
-            className="shrink-0 whitespace-nowrap rounded-[8px] bg-white px-3.5 py-2 text-xs font-medium text-[#1A2433] transition-colors hover:text-[#0E9F5A] sm:px-5 sm:py-2.5 sm:text-[14px]"
-          >
-            Նորույթ
-          </Link>
-          <Link
-            to="/shop"
-            search={{ tab: 'deals' }}
-            className="shrink-0 whitespace-nowrap rounded-[8px] bg-white px-3.5 py-2 text-xs font-medium text-[#1A2433] transition-colors hover:text-[#0E9F5A] sm:px-5 sm:py-2.5 sm:text-[14px]"
-          >
-            Զեղչեր
-          </Link>
         </div>
         <div
           aria-hidden="true"
@@ -114,11 +105,17 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
           </Link>
 
           {activeCategory.subcategories.map((sub) => {
+            const ownSubPhoto =
+              getSubcategoryImageUrl(sub.files, 'small') ||
+              getSubcategoryImageUrl(sub.files, 'large')
             const categoryFallbackPhoto =
               getCategoryImageUrl(activeCategory.files, 'small') ||
               getCategoryImageUrl(activeCategory.files, 'large')
-            const subPhoto = subcategoryImageMap.get(sub.slug) || categoryFallbackPhoto
-            const isCutout = Boolean(subPhoto && /\.(jpe?g)$/i.test(subPhoto) && subPhoto === categoryFallbackPhoto)
+            const subPhoto =
+              ownSubPhoto || subcategoryImageMap.get(sub.slug) || categoryFallbackPhoto
+            const isCutout = Boolean(
+              subPhoto && /\.(jpe?g)$/i.test(subPhoto) && subPhoto === categoryFallbackPhoto,
+            )
             return (
               <Link
                 key={sub.slug}
@@ -167,21 +164,23 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
       ) : (
         /* All categories 6-column multi-row white horizontal card grid */
         <div className="grid grid-cols-2 gap-2.5 min-[380px]:gap-3 sm:grid-cols-3 md:gap-3.5 lg:grid-cols-5 xl:grid-cols-6">
-          <Link
-            to="/shop"
-            search={{ tab: 'deals' }}
-            className="group relative flex h-[84px] items-center justify-between gap-1.5 overflow-hidden rounded-[10px] bg-gradient-to-br from-[#1FD37F] via-[#10B468] to-[#0E9F5A] px-2.5 py-2 text-white transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(16,180,104,0.3)] min-[360px]:h-[88px] min-[360px]:gap-2 min-[360px]:px-3 min-[360px]:py-2.5 sm:h-[98px] sm:px-4 sm:py-3"
-          >
-            <div className="relative z-10 flex h-full min-w-0 flex-1 flex-col justify-between py-0.5">
-              <h3 className="line-clamp-2 text-[12px] font-bold leading-snug min-[360px]:text-[13px] sm:text-[14px]">
-                Զեղչեր և ակցիաներ
-              </h3>
-              <span className="text-[10px] font-medium text-white/90 sm:text-[11px]">Շահավետ գներ</span>
-            </div>
-            <div className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/18 transition-transform duration-300 group-hover:scale-105 min-[360px]:h-11 min-[360px]:w-11 sm:h-14 sm:w-14">
-              <BadgePercent className="h-5 w-5 text-white min-[360px]:h-6 min-[360px]:w-6 sm:h-8 sm:w-8" />
-            </div>
-          </Link>
+          {showDealsCard && (
+            <Link
+              to="/shop"
+              search={{ tab: 'deals' }}
+              className="group relative flex h-[84px] items-center justify-between gap-1.5 overflow-hidden rounded-[10px] bg-gradient-to-br from-[#1FD37F] via-[#10B468] to-[#0E9F5A] px-2.5 py-2 text-white transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(16,180,104,0.3)] min-[360px]:h-[88px] min-[360px]:gap-2 min-[360px]:px-3 min-[360px]:py-2.5 sm:h-[98px] sm:px-4 sm:py-3"
+            >
+              <div className="relative z-10 flex h-full min-w-0 flex-1 flex-col justify-between py-0.5">
+                <h3 className="line-clamp-2 text-[12px] font-bold leading-snug min-[360px]:text-[13px] sm:text-[14px]">
+                  Զեղչեր և ակցիաներ
+                </h3>
+                <span className="text-[10px] font-medium text-white/90 sm:text-[11px]">Շահավետ գներ</span>
+              </div>
+              <div className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/18 transition-transform duration-300 group-hover:scale-105 min-[360px]:h-11 min-[360px]:w-11 sm:h-14 sm:w-14">
+                <BadgePercent className="h-5 w-5 text-white min-[360px]:h-6 min-[360px]:w-6 sm:h-8 sm:w-8" />
+              </div>
+            </Link>
+          )}
 
           {visibleCategories.map((cat) => {
             const photo =

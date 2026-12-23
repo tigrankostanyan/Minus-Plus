@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useRef,
   useState,
   type MouseEvent,
@@ -13,6 +14,9 @@ interface ProductCardSliderProps {
   name: string
   images: string[]
   priority?: boolean
+  activeIndex?: number
+  onIndexChange?: (index: number) => void
+  linkSearch?: { variant?: string }
 }
 
 const DRAG_LOCK_PX = 6
@@ -24,12 +28,29 @@ export function ProductCardSlider({
   name,
   images,
   priority = false,
+  activeIndex,
+  onIndexChange,
+  linkSearch,
 }: ProductCardSliderProps) {
   const slides = images.length > 0 ? images : ['']
   const hasMultiple = slides.length > 1
-  const [index, setIndex] = useState(0)
-  const [galleryActivated, setGalleryActivated] = useState(false)
+  const [index, setIndex] = useState(
+    activeIndex !== undefined && activeIndex >= 0 && activeIndex < slides.length ? activeIndex : 0,
+  )
+  const [galleryActivated, setGalleryActivated] = useState(
+    Boolean(activeIndex !== undefined && activeIndex > 0),
+  )
   const [isDragging, setIsDragging] = useState(false)
+
+  useEffect(() => {
+    if (activeIndex === undefined) return
+    if (activeIndex >= 0 && activeIndex < slides.length && activeIndex !== index) {
+      if (hasMultiple && !galleryActivated) {
+        setGalleryActivated(true)
+      }
+      setIndex(activeIndex)
+    }
+  }, [activeIndex, slides.length, index, hasMultiple, galleryActivated])
 
   const containerRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
@@ -61,8 +82,9 @@ export function ProductCardSlider({
       activateGallery()
       const target = (next + slides.length) % slides.length
       setIndex(target)
+      onIndexChange?.(target)
     },
-    [activateGallery, slides.length],
+    [activateGallery, slides.length, onIndexChange],
   )
 
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -149,9 +171,11 @@ export function ProductCardSlider({
       if ((dx < -distanceThreshold || (dx < -16 && velocity > VELOCITY_THRESHOLD)) && index < slides.length - 1) {
         targetIndex = Math.min(slides.length - 1, index + 1)
         setIndex(targetIndex)
+        onIndexChange?.(targetIndex)
       } else if ((dx > distanceThreshold || (dx > 16 && velocity > VELOCITY_THRESHOLD)) && index > 0) {
         targetIndex = Math.max(0, index - 1)
         setIndex(targetIndex)
+        onIndexChange?.(targetIndex)
       }
     }
 
@@ -209,6 +233,7 @@ export function ProductCardSlider({
             key={`${src}-${i}`}
             to="/product/$productId"
             params={{ productId }}
+            search={linkSearch}
             draggable={false}
             className="block h-full w-full shrink-0"
           >

@@ -173,7 +173,7 @@ export function useSmoothScroll(): void {
     syncSmoothScrollPosition()
 
     const rafId = requestAnimationFrame(() => {
-      resizeSmoothScroll()
+      syncSmoothScrollPosition()
     })
 
     return () => cancelAnimationFrame(rafId)

@@ -131,7 +131,7 @@ export function createCartActions({
   }
 
   return {
-    addToCart(product, quantity = 1, selectedPack) {
+    addToCart(product, quantity = 1, selectedPack, variantId) {
       if (isDeviceOffline()) return
       cacheProducts([product])
       const current = getSnapshot()
@@ -142,13 +142,18 @@ export function createCartActions({
         quantity,
         current.stockOverrides,
         selectedPack,
+        variantId,
       )
+      const toastImage = result.variant?.image || product.image
+      const variantSuffix = result.variant ? ` · ${result.variant.label}` : ''
 
       if (result.status === 'out-of-stock') {
         toast?.pushToast({
           title: 'Սպառված է',
-          subtitle: 'Ապրանքն այլևս առկա չէ պահեստում',
-          image: product.image,
+          subtitle: result.variant
+            ? `«${result.variant.label}» տարբերակն այլևս առկա չէ պահեստում`
+            : 'Ապրանքն այլևս առկա չէ պահեստում',
+          image: toastImage,
           type: 'info',
         })
         return
@@ -158,7 +163,7 @@ export function createCartActions({
         toast?.pushToast({
           title: 'Զամբյուղը լիքն է',
           subtitle: 'Մեկ պատվերում առավելագույնը 100 տեսակ ապրանք կարելի է ավելացնել',
-          image: product.image,
+          image: toastImage,
           type: 'info',
         })
         return
@@ -168,7 +173,7 @@ export function createCartActions({
         toast?.pushToast({
           title: 'Պահեստի սահմանաչափ',
           subtitle: `Պահեստում առկա է առավելագույնը ${result.liveStock} հատ`,
-          image: product.image,
+          image: toastImage,
           type: 'info',
         })
         return
@@ -177,8 +182,8 @@ export function createCartActions({
       commitCartEntries(result.nextEntries)
       toast?.pushToast({
         title: result.status === 'clamped' ? 'Պահեստի սահմանաչափ' : 'Ավելացվեց զամբյուղ',
-        subtitle: `${product.name} (${result.pack})`,
-        image: product.image,
+        subtitle: `${product.name}${variantSuffix} (${result.pack})`,
+        image: toastImage,
         type: result.status === 'clamped' ? 'info' : 'cart',
       })
     },
@@ -210,7 +215,7 @@ export function createCartActions({
       }
     },
 
-    removeFromCart(productId, selectedPack) {
+    removeFromCart(productId, selectedPack, variantId) {
       if (isDeviceOffline()) return
       const current = getSnapshot()
       const nextEntries = removeProductFromStoredCart(
@@ -218,6 +223,7 @@ export function createCartActions({
         productId,
         selectedPack,
         getProductCache(),
+        variantId,
       )
       if (nextEntries.length !== current.cartEntries.length) {
         playRemoveSound()
@@ -225,7 +231,7 @@ export function createCartActions({
       }
     },
 
-    updateQuantity(productId, quantity, selectedPack) {
+    updateQuantity(productId, quantity, selectedPack, variantId) {
       if (isDeviceOffline()) return
       const current = getSnapshot()
       const nextEntries = updateStoredCartQuantity(
@@ -235,6 +241,7 @@ export function createCartActions({
         current.stockOverrides,
         getProductCache(),
         selectedPack,
+        variantId,
       )
       if (nextEntries !== current.cartEntries) {
         if (nextEntries.length < current.cartEntries.length) {

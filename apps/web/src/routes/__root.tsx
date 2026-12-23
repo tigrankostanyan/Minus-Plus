@@ -38,7 +38,8 @@ export const Route = createRootRoute({
         { charSet: 'utf-8' },
         {
           name: 'viewport',
-          content: 'width=device-width, initial-scale=1, viewport-fit=cover',
+          content:
+            'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover',
         },
         { title: 'Plus-Minus | Առցանց սուպերմարկետ և թարմ մթերք' },
         { name: 'description', content: SITE_DESCRIPTION },
@@ -80,6 +81,46 @@ function RootComponent() {
       setLiveSiteLogoUrl(logoUrl)
     }
   }, [logoUrl])
+
+  useEffect(() => {
+    const preventWheelZoom = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault()
+      }
+    }
+
+    const preventGesture = (e: Event) => {
+      e.preventDefault()
+    }
+
+    const preventMultiTouchZoom = (e: TouchEvent) => {
+      if (e.touches.length > 1) {
+        e.preventDefault()
+      }
+    }
+
+    const preventKeyZoom = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && ['+', '=', '-', '_', '0'].includes(e.key)) {
+        e.preventDefault()
+      }
+    }
+
+    window.addEventListener('wheel', preventWheelZoom, { passive: false })
+    window.addEventListener('keydown', preventKeyZoom)
+    document.addEventListener('gesturestart', preventGesture, { passive: false })
+    document.addEventListener('gesturechange', preventGesture, { passive: false })
+    document.addEventListener('gestureend', preventGesture, { passive: false })
+    document.addEventListener('touchmove', preventMultiTouchZoom, { passive: false })
+
+    return () => {
+      window.removeEventListener('wheel', preventWheelZoom)
+      window.removeEventListener('keydown', preventKeyZoom)
+      document.removeEventListener('gesturestart', preventGesture)
+      document.removeEventListener('gesturechange', preventGesture)
+      document.removeEventListener('gestureend', preventGesture)
+      document.removeEventListener('touchmove', preventMultiTouchZoom)
+    }
+  }, [])
 
   const storeConfigValue = useMemo(
     () => ({

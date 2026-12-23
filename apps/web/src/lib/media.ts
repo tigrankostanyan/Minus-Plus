@@ -57,6 +57,7 @@ export type FileItem = {
 export type MediaTable =
   | 'products'
   | 'categories'
+  | 'subcategories'
   | 'deals'
   | 'promo_banners'
   | 'hero_slides'
@@ -134,6 +135,13 @@ export function getCategoryImageUrl(
   size: 'large' | 'small' = 'large',
 ): string | null {
   return buildMediaUrl('categories', pickFile(files, 'category_img'), size)
+}
+
+export function getSubcategoryImageUrl(
+  files?: FileItem[] | null,
+  size: 'large' | 'small' = 'large',
+): string | null {
+  return buildMediaUrl('subcategories', pickFile(files, 'subcategory_img'), size)
 }
 
 export function getSiteLogoUrl(

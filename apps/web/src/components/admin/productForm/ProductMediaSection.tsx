@@ -69,7 +69,7 @@ export function ProductMediaSection({
                 <button
                   type="button"
                   onClick={() => void onSelectSlide(s.key)}
-                  className="h-full w-full"
+                  className="h-full w-full rounded-lg active:scale-100"
                   title={s.role === 'main' ? 'Հիմնական նկար' : `Սլայդ ${idx + 1}`}
                 >
                   {thumbSrc ? (

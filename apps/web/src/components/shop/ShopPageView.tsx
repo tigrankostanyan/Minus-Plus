@@ -191,7 +191,10 @@ export function ShopPageView({
         </div>
 
         {hasMore && (
-          <div ref={sentinelRef} className="mt-8 flex flex-col items-center gap-3 py-2">
+          <div
+            ref={sentinelRef}
+            className="mt-8 flex flex-col items-center gap-3 py-2 [overflow-anchor:none]"
+          >
             {isLoadingMore ? (
               <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#6B7280]">
                 <Loader2 className="h-4 w-4 animate-spin text-[#0E9F5A]" />

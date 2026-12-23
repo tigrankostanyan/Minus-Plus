@@ -9,6 +9,7 @@ const PUBLIC_FILES_DIR = path.join(__dirname, "../../../public/files");
 const ALLOWED_TABLES = [
   "products",
   "categories",
+  "subcategories",
   "hero_slides",
   "promo_banners",
   "deals",
@@ -25,6 +26,7 @@ const TABLE_NAME_ALIASES = {
   PromoBanner: "promo_banners",
   Deal: "deals",
   Category: "categories",
+  Subcategory: "subcategories",
   Product: "products",
 };
 
@@ -88,6 +90,20 @@ const TABLE_FILE_LIMITS = [
     files: [
       {
         name: "category_img",
+        count: 1,
+        types: IMAGE_TYPES,
+        dimensions: {
+          large: [800, 800],
+          small: [320, 320],
+        },
+      },
+    ],
+  },
+  {
+    table: "subcategories",
+    files: [
+      {
+        name: "subcategory_img",
         count: 1,
         types: IMAGE_TYPES,
         dimensions: {

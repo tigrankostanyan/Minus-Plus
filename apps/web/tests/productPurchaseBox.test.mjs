@@ -146,3 +146,13 @@ test('BUG-10 UI: ProductPurchaseBox allows sequential addition of two 200g packs
     }
   }
 })
+
+test('QA: product title pack size follows the selected pack', () => {
+  const product = makeProduct()
+  const render = (selectedPack) =>
+    renderToStaticMarkup(
+      React.createElement(ProductPurchaseBox, { product, selectedPack, onSelectPack: () => {} }),
+    )
+  assert.match(render('200 գ'), /<h1[^>]*>Կարագ 200 գ<\/h1>/)
+  assert.match(render('400 գ'), /<h1[^>]*>Կարագ 400 գ<\/h1>/)
+})

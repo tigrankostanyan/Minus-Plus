@@ -11,6 +11,7 @@ const {
   validateProductBadge,
   validateProductSpecs,
   validateProductStringArray,
+  validateProductVariants,
 } = require("./schemas/product");
 
 const ALLOWED_CONTACT_FIELDS = [
@@ -208,4 +209,5 @@ module.exports = {
   validateProductBadge,
   validateProductSpecs,
   validateProductStringArray,
+  validateProductVariants,
 };

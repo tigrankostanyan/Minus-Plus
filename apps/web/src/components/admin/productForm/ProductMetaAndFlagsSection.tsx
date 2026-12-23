@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { SlidersHorizontal, Sparkles } from 'lucide-react'
 import type { ProductBadgeType } from '~/types/shop'
 import {
   ADMIN_INPUT_CLASS,
@@ -61,6 +63,25 @@ export function ProductMetaAndFlagsSection({
   specStorage,
   onSpecStorageChange,
 }: ProductMetaAndFlagsSectionProps) {
+  const hasAnyManualFlag = Boolean(isPopular || isFeatured || isTopSelling || isDealOfTheDay)
+  const [placementMode, setPlacementMode] = useState<'auto' | 'manual'>(() =>
+    hasAnyManualFlag ? 'manual' : 'auto',
+  )
+
+  useEffect(() => {
+    setPlacementMode(hasAnyManualFlag ? 'manual' : 'auto')
+  }, [hasAnyManualFlag])
+
+  const handleModeChange = (mode: 'auto' | 'manual') => {
+    setPlacementMode(mode)
+    if (mode === 'auto') {
+      onIsPopularChange(false)
+      onIsFeaturedChange(false)
+      onIsTopSellingChange(false)
+      onIsDealOfTheDayChange(false)
+    }
+  }
+
   return (
     <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -95,14 +116,12 @@ export function ProductMetaAndFlagsSection({
         </div>
 
         <div>
-          <label className={ADMIN_LABEL_CLASS}>
-            Փաթեթավորման տարբերակներ (ստորակետով)
-          </label>
+          <label className={ADMIN_LABEL_CLASS}>Փաթեթավորում</label>
           <input
             type="text"
             value={packOptionsText}
             onChange={(e) => onPackOptionsTextChange(e.target.value)}
-            placeholder="200 գ, 400 գ, 800 գ"
+            placeholder="Օր․ 1,5 լ կամ 500 գ"
             className={ADMIN_INPUT_CLASS}
           />
         </div>
@@ -133,71 +152,105 @@ export function ProductMetaAndFlagsSection({
           <p className="text-xs font-bold text-[#334155]">
             Գլխավոր էջի բաժիններ (որտեղ ցուցադրվի ապրանքը)
           </p>
-          <span className="text-[11px] font-medium text-[#64748B]">
-            «Թրենդային» և «Վերջերս ավելացված» բաժինները ավտոմատ են
-          </span>
-        </div>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {[
-            {
-              label: 'Պահանջված ապրանքներ',
-              hint: 'Գլխավոր էջի «Պահանջված» բաժնում',
-              checked: isPopular,
-              set: onIsPopularChange,
-            },
-            {
-              label: 'Ընտրված / Առաջարկվող',
-              hint: '«Ընտրված» և «Հատուկ առաջարկներ» բաժնում',
-              checked: isFeatured,
-              set: onIsFeaturedChange,
-            },
-            {
-              label: 'Ամենավաճառվող',
-              hint: '«Ամենավաճառվող» ապրանքների ցանկում',
-              checked: isTopSelling,
-              set: onIsTopSellingChange,
-            },
-            {
-              label: 'Օրվա առաջարկ',
-              hint: '«Օրվա առաջարկներ» հատուկ բաժնում',
-              checked: isDealOfTheDay,
-              set: onIsDealOfTheDayChange,
-            },
-          ].map((flag) => (
-            <div
-              key={flag.label}
-              className={`rounded-lg border px-3 py-2.5 transition-colors ${
-                flag.checked
-                  ? 'border-[#A8EDCC] bg-[#F3FDF8]'
-                  : 'border-[#E2E8F0] bg-white hover:border-[#CBD5E1]'
+          <div className="inline-flex rounded-lg border border-[#E2E8F0] bg-white p-0.5">
+            <button
+              type="button"
+              onClick={() => handleModeChange('auto')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                placementMode === 'auto'
+                  ? 'bg-[#10B468] text-white'
+                  : 'text-[#64748B] hover:text-[#1A2433]'
               }`}
             >
-              <AdminCheckbox
-                checked={flag.checked}
-                onChange={flag.set}
-                label={flag.label}
-              />
-              <p className="mt-1 pl-6 text-[11px] text-[#64748B]">{flag.hint}</p>
-            </div>
-          ))}
-        </div>
-        {isDealOfTheDay && (
-          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-[#A8EDCC] bg-white px-3.5 py-2.5">
-            <label className="text-xs font-semibold text-[#334155]">
-              Օրվա առաջարկի տևողությունը (ժամ)՝
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={720}
-              value={dealEndsAtHours}
-              onChange={(e) => onDealEndsAtHoursChange(e.target.value)}
-              className="w-24 rounded-lg border border-[#E2E8F0] px-2.5 py-1 text-xs font-semibold text-[#1A2433] outline-none focus:border-[#10B468]"
-            />
-            <span className="text-[11px] text-[#64748B]">
-              Կարող եք նաև խմբագրել «Զեղչեր և ակցիաներ → Օրվա առաջարկներ» բաժնում
-            </span>
+              <Sparkles className="h-3 w-3" />
+              <span>Ավտոմատ</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleModeChange('manual')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                placementMode === 'manual'
+                  ? 'bg-[#10B468] text-white'
+                  : 'text-[#64748B] hover:text-[#1A2433]'
+              }`}
+            >
+              <SlidersHorizontal className="h-3 w-3" />
+              <span>Ձեռքով նշել</span>
+            </button>
           </div>
+        </div>
+
+        {placementMode === 'auto' ? (
+          <div className="rounded-lg border border-[#D1FAE5] bg-[#F3FDF8] px-3.5 py-2.5 text-xs leading-relaxed text-[#166534]">
+            Համակարգը ինքն է ավտոմատ տեղաբաշխում ապրանքը՝ ըստ պատվերների («Ամենավաճառվող»,
+            «Պահանջված», «Թրենդային»), բարձր զեղչի («Օրվա առաջարկներ») և ավելացման ամսաթվի
+            («Նոր ավելացված»)։ Ցանկության դեպքում կարող եք անցնել «Ձեռքով նշել» ռեժիմի։
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {[
+                {
+                  label: 'Պահանջված ապրանքներ',
+                  hint: 'Ձեռքով ամրացնել «Պահանջված» բաժնում',
+                  checked: isPopular,
+                  set: onIsPopularChange,
+                },
+                {
+                  label: 'Ընտրված / Առաջարկվող',
+                  hint: 'Ցուցադրել «Ընտրված» բաժնում',
+                  checked: isFeatured,
+                  set: onIsFeaturedChange,
+                },
+                {
+                  label: 'Ամենավաճառվող',
+                  hint: 'Ձեռքով ամրացնել «Ամենավաճառվող»-ում',
+                  checked: isTopSelling,
+                  set: onIsTopSellingChange,
+                },
+                {
+                  label: 'Օրվա առաջարկ',
+                  hint: 'Ձեռքով ամրացնել «Օրվա առաջարկներ»-ում',
+                  checked: isDealOfTheDay,
+                  set: onIsDealOfTheDayChange,
+                },
+              ].map((flag) => (
+                <div
+                  key={flag.label}
+                  className={`rounded-lg border px-3 py-2.5 transition-colors ${
+                    flag.checked
+                      ? 'border-[#A8EDCC] bg-[#F3FDF8]'
+                      : 'border-[#E2E8F0] bg-white hover:border-[#CBD5E1]'
+                  }`}
+                >
+                  <AdminCheckbox
+                    checked={flag.checked}
+                    onChange={flag.set}
+                    label={flag.label}
+                  />
+                  <p className="mt-1 pl-6 text-[11px] text-[#64748B]">{flag.hint}</p>
+                </div>
+              ))}
+            </div>
+            {isDealOfTheDay && (
+              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-[#A8EDCC] bg-white px-3.5 py-2.5">
+                <label className="text-xs font-semibold text-[#334155]">
+                  Օրվա առաջարկի տևողությունը (ժամ)՝
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={720}
+                  value={dealEndsAtHours}
+                  onChange={(e) => onDealEndsAtHoursChange(e.target.value)}
+                  className="w-24 rounded-lg border border-[#E2E8F0] px-2.5 py-1 text-xs font-semibold text-[#1A2433] outline-none focus:border-[#10B468]"
+                />
+                <span className="text-[11px] text-[#64748B]">
+                  Կարող եք նաև խմբագրել «Զեղչեր և ակցիաներ → Օրվա առաջարկներ» բաժնում
+                </span>
+              </div>
+            )}
+          </>
         )}
       </div>
 

@@ -33,6 +33,7 @@ module.exports = {
           model: Subcategory,
           as: "subcategories",
           separate: true,
+          include: [{ association: "files" }],
           order: [
             ["sortControl", "ASC"],
             ["id", "ASC"],
@@ -78,7 +79,7 @@ module.exports = {
   findById: async (id) =>
     Category.findByPk(id, {
       include: [
-        { model: Subcategory, as: "subcategories" },
+        { model: Subcategory, as: "subcategories", include: [{ association: "files" }] },
         { association: "files" },
       ],
     }),
@@ -86,7 +87,7 @@ module.exports = {
     Category.findOne({
       where: { slug },
       include: [
-        { model: Subcategory, as: "subcategories" },
+        { model: Subcategory, as: "subcategories", include: [{ association: "files" }] },
         { association: "files" },
       ],
     }),

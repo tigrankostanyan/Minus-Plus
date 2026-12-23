@@ -3,8 +3,11 @@ import { getMaxPackQuantity } from '~/utils/format'
 import { getEffectiveStock } from '~/utils/stockStorage'
 import {
   getCartItemUnitPrice,
+  getCartLineKey,
   getLineStockUnits,
+  getVariantStockKey,
   resolveEntryPack,
+  resolveProductVariant,
   type CartTotals,
 } from '~/utils/cart/cartStock'
 
@@ -14,6 +17,7 @@ export function toStoredCartEntries(entries: StoredCartItem[]): StoredCartItem[]
     id: entry.id,
     quantity: entry.quantity,
     ...(entry.selectedPack ? { selectedPack: entry.selectedPack } : {}),
+    ...(entry.variantId ? { variantId: entry.variantId } : {}),
   }))
 }
 
@@ -33,7 +37,8 @@ export function buildStoredCartPackQuantityMap(
   for (const entry of entries) {
     const product = productCache.get(entry.id)
     const pack = product ? resolveEntryPack(product, entry.selectedPack) : (entry.selectedPack?.trim() ?? '')
-    const key = `${entry.id}::${pack}`
+    const variant = product ? resolveProductVariant(product, entry.variantId) : undefined
+    const key = getCartLineKey(entry.id, pack, variant?.id ?? entry.variantId)
     map.set(key, (map.get(key) ?? 0) + entry.quantity)
   }
   return map
@@ -44,13 +49,15 @@ export function computeEffectiveCartLineQuantities(
   stockOverrides: Record<string, number>,
 ): Map<string, number> {
   const effectiveByKey = new Map<string, number>()
-  const remainingStockById = new Map<string, number>()
+  const remainingStockByKey = new Map<string, number>()
 
   for (const item of cart) {
     const pid = item.product.id
-    const remaining = remainingStockById.has(pid)
-      ? (remainingStockById.get(pid) ?? 0)
-      : getEffectiveStock(pid, item.product.stock, stockOverrides)
+    const stockKey = getVariantStockKey(pid, item.variantId)
+    const baseStock = item.variant ? item.variant.stock : item.product.stock
+    const remaining = remainingStockByKey.has(stockKey)
+      ? (remainingStockByKey.get(stockKey) ?? 0)
+      : getEffectiveStock(stockKey, baseStock, stockOverrides)
     const effectiveQty =
       remaining <= 0
         ? 0
@@ -64,8 +71,8 @@ export function computeEffectiveCartLineQuantities(
             ),
           )
     const used = effectiveQty > 0 ? getLineStockUnits(item.product, item.selectedPack, effectiveQty) : 0
-    remainingStockById.set(pid, Math.max(0, remaining - used))
-    effectiveByKey.set(`${pid}::${item.selectedPack}`, effectiveQty)
+    remainingStockByKey.set(stockKey, Math.max(0, remaining - used))
+    effectiveByKey.set(getCartLineKey(pid, item.selectedPack, item.variantId), effectiveQty)
   }
 
   return effectiveByKey
@@ -80,7 +87,7 @@ export function resolveCartItems(
   if (prevCart && prevCart.length > 0) {
     prevByKey = new Map()
     for (const item of prevCart) {
-      prevByKey.set(`${item.product.id}::${item.selectedPack}`, item)
+      prevByKey.set(getCartLineKey(item.product.id, item.selectedPack, item.variantId), item)
     }
   }
 
@@ -89,14 +96,25 @@ export function resolveCartItems(
     const product = productCache.get(entry.id)
     if (!product) continue
     const selectedPack = resolveEntryPack(product, entry.selectedPack)
-    const prev = prevByKey?.get(`${product.id}::${selectedPack}`)
-    if (prev && prev.product === product && prev.quantity === entry.quantity) {
+    const variant = resolveProductVariant(product, entry.variantId)
+    const variantId = variant?.id ?? entry.variantId
+    const key = getCartLineKey(product.id, selectedPack, variantId)
+    const prev = prevByKey?.get(key)
+    if (
+      prev &&
+      prev.product === product &&
+      prev.quantity === entry.quantity &&
+      prev.variantId === variantId &&
+      prev.variant === variant
+    ) {
       items.push(prev)
     } else {
       items.push({
         product,
         quantity: entry.quantity,
         selectedPack,
+        ...(variantId ? { variantId } : {}),
+        ...(variant ? { variant } : {}),
       })
     }
   }
@@ -113,21 +131,23 @@ export function computeCartTotals(
   let cartCount = 0
   let cartSubtotal = 0
   const resolvedIds = new Set<string>()
-  const remainingStockById = new Map<string, number>()
+  const remainingStockByKey = new Map<string, number>()
 
   for (const item of cart) {
     resolvedIds.add(item.product.id)
-    const remaining = remainingStockById.has(item.product.id)
-      ? (remainingStockById.get(item.product.id) ?? 0)
-      : getEffectiveStock(item.product.id, item.product.stock, stockOverrides)
+    const stockKey = getVariantStockKey(item.product.id, item.variantId)
+    const baseStock = item.variant ? item.variant.stock : item.product.stock
+    const remaining = remainingStockByKey.has(stockKey)
+      ? (remainingStockByKey.get(stockKey) ?? 0)
+      : getEffectiveStock(stockKey, baseStock, stockOverrides)
     if (remaining <= 0) continue
     const effectiveQty = Math.min(
       item.quantity,
       getMaxPackQuantity(remaining, item.product.unit, item.product.packOptions, item.selectedPack),
     )
     if (effectiveQty <= 0) continue
-    remainingStockById.set(
-      item.product.id,
+    remainingStockByKey.set(
+      stockKey,
       Math.max(0, remaining - getLineStockUnits(item.product, item.selectedPack, effectiveQty)),
     )
     cartCount += effectiveQty

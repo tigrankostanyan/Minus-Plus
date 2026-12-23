@@ -84,6 +84,11 @@ module.exports = (con, DataTypes) => {
         allowNull: false,
         defaultValue: [],
       },
+      variants: {
+        type: DataTypes.JSON,
+        allowNull: false,
+        defaultValue: [],
+      },
       isPopular: {
         type: DataTypes.BOOLEAN,
         allowNull: false,

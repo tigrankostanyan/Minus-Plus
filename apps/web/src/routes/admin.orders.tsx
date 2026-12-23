@@ -26,6 +26,8 @@ function AdminOrdersPage() {
           <OrdersToolbar
             statusFilter={state.statusFilter}
             paymentFilter={state.paymentFilter}
+            searchInput={state.searchInput}
+            onSearchChange={state.setSearchInput}
             sseConnected={state.sseConnected}
             reviewCount={state.reviewCount}
             onStatusChange={(val) => {

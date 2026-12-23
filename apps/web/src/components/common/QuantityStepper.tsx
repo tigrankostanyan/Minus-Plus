@@ -31,7 +31,7 @@ const SIZE_CLASSES = {
     label: 'min-w-6 text-xs',
   },
   lg: {
-    wrap: 'h-12',
+    wrap: 'h-11',
     btn: 'px-3.5',
     icon: 'h-4 w-4',
     label: 'min-w-8 text-sm',

@@ -136,6 +136,7 @@ export function useProductFormState({
       }
       if (result.status === 'validation_error') {
         setError(result.message)
+        showToast(result.message, 'Սխալ')
         return
       }
 
@@ -147,7 +148,9 @@ export function useProductFormState({
       onSaved()
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Չհաջողվեց պահպանել ապրանքը')
+      const msg = err instanceof Error ? err.message : 'Չհաջողվեց պահպանել ապրանքը'
+      setError(msg)
+      showToast(msg, 'Սխալ')
     } finally {
       setSaving(false)
     }

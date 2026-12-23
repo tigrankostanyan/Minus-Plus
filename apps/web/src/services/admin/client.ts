@@ -24,6 +24,27 @@ export function setAdminUnauthorizedHandler(handler: (() => void) | null): void 
   unauthorizedHandler = handler
 }
 
+// Set while the admin has locally logged out: stale in-flight/background requests are
+// dropped as aborts so no "Authentication required" toast appears. The server still
+// enforces authentication on every request; this only affects client-side error reporting.
+let loggedOutLocally = false
+const SESSION_PATHS = new Set([
+  '/user/signIn',
+  '/auth/mfa/challenge',
+  '/user/me',
+  '/user/session',
+  '/user/logout',
+  '/user/logout-all',
+])
+
+export function setAdminLoggedOut(value: boolean): void {
+  loggedOutLocally = value
+}
+
+function loggedOutAbort(): DOMException {
+  return new DOMException('Logged out', 'AbortError')
+}
+
 export async function request<T>(
   path: string,
   options: {
@@ -33,6 +54,7 @@ export async function request<T>(
     signal?: AbortSignal
   } = {},
 ): Promise<T> {
+  if (loggedOutLocally && !SESSION_PATHS.has(path)) throw loggedOutAbort()
   const method = options.method ?? 'GET'
   const isMutation = method !== 'GET'
   const isFormData =
@@ -91,6 +113,9 @@ export async function request<T>(
   }
 
   if (!res.ok) {
+    if (loggedOutLocally && res.status === 401 && !SESSION_PATHS.has(path)) {
+      throw loggedOutAbort()
+    }
     const errorCode = data?.code || data?.error
     const isPasswordCheckFailure =
       errorCode === 'INVALID_PASSWORD' ||

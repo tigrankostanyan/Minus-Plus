@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, Link, notFound, useRouter } from '@tanstack/react-router'
 import { AlertCircle, ChevronRight, RefreshCw } from 'lucide-react'
 import { ProductCard } from '~/components/product/ProductCard'
@@ -7,14 +7,25 @@ import { ProductPurchaseBox } from '~/components/product/ProductPurchaseBox'
 import { ProductSpecsTabs } from '~/components/product/ProductSpecsTabs'
 import { loadProductDetail } from '~/services/productService'
 import { shopStore } from '~/store/shopStore'
-import type { Product } from '~/types/shop'
+import type { Product, ProductVariant } from '~/types/shop'
 import { buildCanonicalUrl } from '~/utils/canonical'
+import { resolveProductVariant } from '~/utils/cartHelpers'
 import { filterCompatiblePackOptions, getDefaultPack } from '~/utils/format'
 import { serializeJsonLd } from '~/utils/safeHtml'
 import { stripHtmlTags } from '~/utils/html'
 
+export interface ProductDetailSearch {
+  variant?: string
+}
+
 export const Route = createFileRoute('/product/$productId')({
   staleTime: 0,
+  validateSearch: (search: Record<string, unknown>): ProductDetailSearch => ({
+    variant:
+      typeof search.variant === 'string' && search.variant.trim()
+        ? search.variant.trim().slice(0, 64)
+        : undefined,
+  }),
   loader: async ({ params, abortController }) => {
     const data = await loadProductDetail(params.productId, abortController.signal)
     if (data?.aborted) {
@@ -64,7 +75,32 @@ export const Route = createFileRoute('/product/$productId')({
 
 function ProductDetailPage() {
   const router = useRouter()
+  const search = Route.useSearch()
   const { product, related, error } = Route.useLoaderData()
+  const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(
+    () => (product ? resolveProductVariant(product, search.variant)?.id : undefined),
+  )
+
+  useEffect(() => {
+    setSelectedVariantId(product ? resolveProductVariant(product, search.variant)?.id : undefined)
+  }, [product, search.variant])
+
+  const selectedVariant = useMemo(
+    () => (product ? resolveProductVariant(product, selectedVariantId) : undefined),
+    [product, selectedVariantId],
+  )
+  const galleryImages = useMemo(() => {
+    if (!product) return []
+    if (selectedVariant) {
+      if (Array.isArray(selectedVariant.images) && selectedVariant.images.length > 0) {
+        return selectedVariant.images
+      }
+      if (selectedVariant.image) {
+        return [selectedVariant.image]
+      }
+    }
+    return product.gallery.length ? product.gallery : [product.image]
+  }, [product, selectedVariant])
 
   useEffect(() => {
     const toSeed = product ? [product, ...related] : related
@@ -197,15 +233,20 @@ function ProductDetailPage() {
       <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-start md:gap-8 lg:gap-12">
         <div className="md:col-span-5 lg:col-span-5">
           <ProductGallery
-            key={`gallery-${product.id}`}
-            name={product.name}
-            images={product.gallery.length ? product.gallery : [product.image]}
+            key={`gallery-${product.id}-${selectedVariant?.id ?? 'base'}`}
+            name={selectedVariant ? `${product.name} — ${selectedVariant.label}` : product.name}
+            images={galleryImages}
             price={product.price}
             oldPrice={product.oldPrice}
           />
         </div>
         <div className="md:col-span-7 lg:col-span-7">
-          <ProductInfoColumn key={`info-${product.id}`} product={product} />
+          <ProductInfoColumn
+            key={`info-${product.id}`}
+            product={product}
+            selectedVariantId={selectedVariant?.id}
+            onSelectVariant={(v) => setSelectedVariantId(v.id)}
+          />
         </div>
       </div>
 
@@ -223,7 +264,15 @@ function ProductDetailPage() {
   )
 }
 
-function ProductInfoColumn({ product }: { product: Product }) {
+function ProductInfoColumn({
+  product,
+  selectedVariantId,
+  onSelectVariant,
+}: {
+  product: Product
+  selectedVariantId?: string
+  onSelectVariant?: (variant: ProductVariant) => void
+}) {
   const compatiblePacks = filterCompatiblePackOptions(product.unit, product.packOptions)
   const [selectedPack, setSelectedPack] = useState(() =>
     getDefaultPack({ unit: product.unit, packOptions: compatiblePacks }),
@@ -235,6 +284,8 @@ function ProductInfoColumn({ product }: { product: Product }) {
         product={product}
         selectedPack={selectedPack}
         onSelectPack={setSelectedPack}
+        selectedVariantId={selectedVariantId}
+        onSelectVariant={onSelectVariant}
       />
       <ProductSpecsTabs product={product} selectedPack={selectedPack} />
     </>

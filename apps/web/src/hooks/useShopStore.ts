@@ -9,7 +9,12 @@ import {
 import type { CartItem, Product } from '~/types/shop'
 import type { CartTotals } from '~/utils/cartHelpers'
 import { getEffectiveStock } from '~/utils/stockStorage'
-import { getMaxAddablePackQuantity, getStoredCartStockUnits } from '~/utils/cartHelpers'
+import {
+  getCartLineKey,
+  getEffectiveVariantStock,
+  getMaxAddablePackQuantity,
+  getStoredCartStockUnits,
+} from '~/utils/cartHelpers'
 
 // Selectors must return primitives or cached fields on ShopSnapshot so snapshots stay referentially stable
 export function useShopSelector<T>(selector: (snapshot: ShopSnapshot) => T): T {
@@ -28,27 +33,36 @@ export function useProductCartQuantity(productId: string): number {
   return useShopSelector((s) => s.cartQuantityByProductId.get(productId) ?? 0)
 }
 
-/** Stock units (base packs) consumed by this product across ALL pack sizes in the cart. */
-export function useProductCartStockUnits(product: Product): number {
-  return useShopSelector((s) => getStoredCartStockUnits(s.cartEntries, product))
+/** Stock units (base packs) consumed by this product (or variant) across ALL pack sizes in the cart. */
+export function useProductCartStockUnits(product: Product, variantId?: string): number {
+  return useShopSelector((s) => getStoredCartStockUnits(s.cartEntries, product, variantId))
 }
 
 /** Maximum additional quantity of `selectedPack` that can be added to the cart. */
-export function useMaxAddablePackQuantity(product: Product, selectedPack?: string): number {
+export function useMaxAddablePackQuantity(
+  product: Product,
+  selectedPack?: string,
+  variantId?: string,
+): number {
   return useShopSelector((s) =>
     getMaxAddablePackQuantity(
       s.cartEntries,
       product,
-      getEffectiveStock(product.id, product.stock, s.stockOverrides),
+      getEffectiveVariantStock(product, s.stockOverrides, variantId),
       selectedPack,
+      variantId,
     ),
   )
 }
 
-export function useCartPackQuantity(productId: string, selectedPack?: string): number {
+export function useCartPackQuantity(
+  productId: string,
+  selectedPack?: string,
+  variantId?: string,
+): number {
   return useShopSelector((s) => {
     if (!selectedPack) return s.cartQuantityByProductId.get(productId) ?? 0
-    return s.cartQuantityByPackKey.get(`${productId}::${selectedPack}`) ?? 0
+    return s.cartQuantityByPackKey.get(getCartLineKey(productId, selectedPack, variantId)) ?? 0
   })
 }
 
@@ -56,9 +70,12 @@ export function useCartLineEffectiveQuantity(
   productId: string,
   selectedPack: string,
   fallback: number,
+  variantId?: string,
 ): number {
   return useShopSelector(
-    (s) => s.cartEffectiveQuantityByKey.get(`${productId}::${selectedPack}`) ?? fallback,
+    (s) =>
+      s.cartEffectiveQuantityByKey.get(getCartLineKey(productId, selectedPack, variantId)) ??
+      fallback,
   )
 }
 
@@ -72,6 +89,10 @@ export function useIsWishlisted(productId: string): boolean {
 
 export function useProductStock(productId: string, defaultStock: number): number {
   return useShopSelector((s) => getEffectiveStock(productId, defaultStock, s.stockOverrides))
+}
+
+export function useVariantStock(product: Product, variantId?: string): number {
+  return useShopSelector((s) => getEffectiveVariantStock(product, s.stockOverrides, variantId))
 }
 
 export function useCartEntriesCount(): number {

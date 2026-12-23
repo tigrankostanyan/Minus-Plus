@@ -3,6 +3,7 @@ import { AdminModal } from './AdminUi'
 import { ProductBasicAndPricingFields } from './productForm/ProductBasicAndPricingFields'
 import { ProductMediaSection } from './productForm/ProductMediaSection'
 import { ProductMetaAndFlagsSection } from './productForm/ProductMetaAndFlagsSection'
+import { ProductVariantsSection } from './productForm/ProductVariantsSection'
 import { useProductFormState } from './productForm/useProductFormState'
 
 export { slugifyArmenian } from './productForm/helpers'
@@ -46,28 +47,38 @@ export function ProductFormModal({
       subtitle="Լրացրեք ապրանքի հիմնական տվյալները, գինը և պահեստի մնացորդը"
       maxWidth="max-w-3xl"
       footer={
-        <>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={form.saving}
-            className="rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#374151] hover:bg-[#F9FAFB]"
-          >
-            Չեղարկել
-          </button>
-          <button
-            type="submit"
-            form="product-form"
-            disabled={form.saving}
-            className="rounded-lg bg-[#10B468] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0E9F5A] disabled:opacity-60"
-          >
-            {form.saving
-              ? 'Պահպանվում է...'
-              : form.isEdit
-                ? 'Պահպանել փոփոխությունները'
-                : 'Ստեղծել ապրանք'}
-          </button>
-        </>
+        <div className="flex w-full flex-col gap-3">
+          {form.error && (
+            <p
+              role="alert"
+              className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-600"
+            >
+              {form.error}
+            </p>
+          )}
+          <div className="flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={form.saving}
+              className="rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#374151] hover:bg-[#F9FAFB]"
+            >
+              Չեղարկել
+            </button>
+            <button
+              type="submit"
+              form="product-form"
+              disabled={form.saving}
+              className="min-w-[180px] rounded-lg bg-[#10B468] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0E9F5A] disabled:opacity-60"
+            >
+              {form.saving
+                ? 'Պահպանվում է...'
+                : form.isEdit
+                  ? 'Պահպանել փոփոխությունները'
+                  : 'Ստեղծել ապրանք'}
+            </button>
+          </div>
+        </div>
       }
     >
       <form id="product-form" onSubmit={form.handleSubmit} className="space-y-4">
@@ -110,10 +121,50 @@ export function ProductFormModal({
           onSelectSlide={form.slideState.handleSelectSlide}
           onActiveFileSelected={form.slideState.handleActiveFileSelected}
           onAddGallerySlides={form.slideState.handleAddGallerySlides}
-          onRemoveSlide={form.slideState.handleRemoveSlide}
+          onRemoveSlide={(slide) => {
+            const removedIdx = form.slideState.slides.findIndex((s) => s.key === slide.key)
+            form.slideState.handleRemoveSlide(slide)
+            if (slide.role === 'gallery' && removedIdx > 0 && fields.variants.length > 0) {
+              const nextMaxIdx = Math.max(0, form.slideState.slides.length - 2)
+              const remapped = fields.variants.map((v) => {
+                const nextIndices = Array.from(
+                  new Set(
+                    v.slideIndices
+                      .filter((i) => i !== removedIdx)
+                      .map((i) => (i > removedIdx ? i - 1 : i))
+                      .map((i) => Math.min(i, nextMaxIdx)),
+                  ),
+                )
+                const safeIndices = nextIndices.length > 0 ? nextIndices : [0]
+                return {
+                  ...v,
+                  slideIndices: safeIndices,
+                  slideIndex: safeIndices[0],
+                }
+              })
+              setField('variants', remapped)
+            }
+          }}
           onCropDirtyChange={form.slideState.setCropDirty}
           cropExportRef={form.slideState.cropExportRef}
           addSlideInputRef={form.slideState.addSlideInputRef}
+        />
+
+        <ProductVariantsSection
+          variants={fields.variants}
+          slides={form.slideState.slides}
+          imageUrl={fields.imageUrl}
+          onChange={(next) => {
+            setField('variants', next)
+            if (next.length > 0) {
+              const totalStock = next.reduce(
+                (sum, v) => sum + Math.max(0, Math.trunc(Number(v.stock) || 0)),
+                0,
+              )
+              setField('stock', String(totalStock))
+            }
+          }}
+          onSelectSlide={form.slideState.handleSelectSlide}
         />
 
         <ProductMetaAndFlagsSection
@@ -143,11 +194,6 @@ export function ProductFormModal({
           onSpecStorageChange={(v) => setField('specStorage', v)}
         />
 
-        {form.error && (
-          <p className="rounded-lg bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-600">
-            {form.error}
-          </p>
-        )}
       </form>
     </AdminModal>
   )

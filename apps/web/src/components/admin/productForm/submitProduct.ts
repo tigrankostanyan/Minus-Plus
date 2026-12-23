@@ -7,6 +7,7 @@ import {
 import type { ProductBadgeType } from '~/types/shop'
 import { stockFieldError, STOCK_INTEGER_MESSAGE } from '~/utils/numberField'
 import { slugifyArmenian, type ProductSlideDraft } from './helpers'
+import type { ProductVariantDraft } from './ProductVariantsSection'
 
 export interface ProductSubmitValues {
   product: AdminProduct | null
@@ -30,6 +31,7 @@ export interface ProductSubmitValues {
   description: string
   packOptionsText: string
   tagsText: string
+  variants: ProductVariantDraft[]
   specShelfLife: string
   specStorage: string
   specCalories: string
@@ -113,10 +115,8 @@ export async function validateAndSubmitProduct(
     return { status: 'validation_error', message: 'Ընտրեք ենթակատեգորիան' }
   }
 
-  const packOptions = values.packOptionsText
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
+  const trimmedPackText = values.packOptionsText.trim()
+  const packOptions = trimmedPackText ? [trimmedPackText] : []
   const tags = values.tagsText
     .split(',')
     .map((s) => s.trim())
@@ -132,6 +132,48 @@ export async function validateAndSubmitProduct(
     ...(values.specCalories.trim() ? { calories: values.specCalories.trim() } : {}),
   }
   const normalizedStock = Math.max(0, Math.trunc(Number(values.stock) || 0))
+  const serializedVariants: Array<{
+    id: string
+    label: string
+    color: string
+    stock: number
+    slideIndex: number
+    slideIndices: number[]
+    image?: string
+  }> = []
+  for (const v of values.variants) {
+    const label = v.label.trim()
+    if (!label) {
+      return {
+        status: 'validation_error',
+        message: 'Լրացրեք բոլոր գույնի տարբերակների անվանումները',
+      }
+    }
+    const vStock = Number(v.stock)
+    if (!Number.isInteger(vStock) || vStock < 0) {
+      return {
+        status: 'validation_error',
+        message: `«${label}» տարբերակի մնացորդը պետք է լինի 0 կամ դրական ամբողջ թիվ`,
+      }
+    }
+    const slideIndices =
+      Array.isArray(v.slideIndices) && v.slideIndices.length > 0
+        ? v.slideIndices
+        : [v.slideIndex]
+    serializedVariants.push({
+      id: v.id,
+      label,
+      color: v.color.toUpperCase(),
+      stock: vStock,
+      slideIndex: slideIndices[0] ?? 0,
+      slideIndices,
+      ...(v.image ? { image: v.image } : {}),
+    })
+  }
+  const effectiveStock =
+    serializedVariants.length > 0
+      ? serializedVariants.reduce((sum, v) => sum + v.stock, 0)
+      : normalizedStock
   const normalizedDealHours = Math.max(1, parseInt(values.dealEndsAtHours, 10) || 24)
   const subcategory = values.hasSubcategories ? values.subcategorySlug : ''
 
@@ -166,7 +208,7 @@ export async function validateAndSubmitProduct(
     fd.append('discountEndsAt', serializedDiscountEndsAt ?? '')
     fd.append('unit', values.unit.trim() || '1 հատ')
     fd.append('producer', values.producer.trim() || 'Plus-Minus')
-    fd.append('stock', String(normalizedStock))
+    fd.append('stock', String(effectiveStock))
     fd.append('isActive', String(values.isActive))
     fd.append('image', values.imageUrl.trim())
     fd.append('description', values.description.trim())
@@ -174,6 +216,7 @@ export async function validateAndSubmitProduct(
     fd.append('specs', JSON.stringify(specs))
     fd.append('packOptions', JSON.stringify(packOptions))
     fd.append('tags', JSON.stringify(tags))
+    fd.append('variants', JSON.stringify(serializedVariants))
     fd.append('isPopular', String(values.isPopular))
     fd.append('isFeatured', String(values.isFeatured))
     fd.append('isNew', String(values.isNew))
@@ -205,7 +248,7 @@ export async function validateAndSubmitProduct(
       discountEndsAt: serializedDiscountEndsAt,
       unit: values.unit.trim() || '1 հատ',
       producer: values.producer.trim() || 'Plus-Minus',
-      stock: normalizedStock,
+      stock: effectiveStock,
       isActive: values.isActive,
       image: values.imageUrl.trim() || null,
       badge,
@@ -213,6 +256,7 @@ export async function validateAndSubmitProduct(
       specs,
       packOptions,
       tags,
+      variants: serializedVariants,
       isPopular: values.isPopular,
       isFeatured: values.isFeatured,
       isNew: values.isNew,

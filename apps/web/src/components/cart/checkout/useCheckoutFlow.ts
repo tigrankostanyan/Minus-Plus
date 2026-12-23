@@ -286,6 +286,7 @@ export function useCheckoutFlow({
     handlePhoneChange,
     handleAddressChange,
     handleDetectLocation: locationState.handleDetectLocation,
+    handlePickLocation: locationState.handlePickLocation,
     handleClearLocation: locationState.handleClearLocation,
     handleContinueToConfirm,
     handleBackToForm,

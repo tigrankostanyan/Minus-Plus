@@ -161,6 +161,18 @@ DB.models.File.belongsTo(DB.models.Category, {
   constraints: false,
 });
 
+DB.models.Subcategory.hasMany(DB.models.File, {
+  foreignKey: "row_id",
+  as: "files",
+  constraints: false,
+  scope: { table_name: "subcategories" },
+});
+DB.models.File.belongsTo(DB.models.Subcategory, {
+  foreignKey: "row_id",
+  as: "subcategory",
+  constraints: false,
+});
+
 DB.models.HeroSlide.hasMany(DB.models.File, {
   foreignKey: "row_id",
   as: "files",

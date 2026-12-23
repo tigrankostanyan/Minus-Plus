@@ -15,7 +15,7 @@ export const DealsOfTheDaySection = memo(function DealsOfTheDaySection({
 }: DealsOfTheDaySectionProps) {
   const dealProducts = useMemo(() => {
     const productMap = new Map(products.map((p) => [p.id, p]))
-    return deals
+    const manualDeals = deals
       .map((deal): Product | null => {
         const match = productMap.get(deal.productId)
         const displayPrice = deal.price > 0 ? deal.price : (match?.price ?? 0)
@@ -58,6 +58,17 @@ export const DealsOfTheDaySection = memo(function DealsOfTheDaySection({
         }
       })
       .filter((p): p is Product => p !== null)
+
+    // Automatically append highest-discount active products if fewer than 5 manual deals exist
+    const seenIds = new Set(manualDeals.map((p) => p.id))
+    const discountPct = (p: Product) =>
+      p.oldPrice && p.oldPrice > p.price ? ((p.oldPrice - p.price) / p.oldPrice) * 100 : 0
+
+    const autoDiscounted = products
+      .filter((p) => !seenIds.has(p.id) && Boolean(p.oldPrice && p.oldPrice > p.price))
+      .sort((a, b) => discountPct(b) - discountPct(a))
+
+    return [...manualDeals, ...autoDiscounted].slice(0, 5)
   }, [deals, products])
 
   if (dealProducts.length === 0) return null

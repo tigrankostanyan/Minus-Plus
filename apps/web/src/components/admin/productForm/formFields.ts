@@ -2,6 +2,7 @@ import type { AdminCategory, AdminProduct } from '~/services/adminApi'
 import type { ProductBadgeType } from '~/types/shop'
 import { flattenSubcategories } from '~/utils/categoryTree'
 import { toDatetimeLocalInput } from './helpers'
+import type { ProductVariantDraft } from './ProductVariantsSection'
 
 export interface ProductFormFields {
   name: string
@@ -22,6 +23,7 @@ export interface ProductFormFields {
   description: string
   packOptionsText: string
   tagsText: string
+  variants: ProductVariantDraft[]
   specShelfLife: string
   specStorage: string
   specCalories: string
@@ -54,6 +56,7 @@ export function createEmptyProductFormFields(): ProductFormFields {
     description: '',
     packOptionsText: '',
     tagsText: '',
+    variants: [],
     specShelfLife: '',
     specStorage: '',
     specCalories: '',
@@ -100,6 +103,21 @@ export function buildProductFormFields(
       description: product.description || '',
       packOptionsText: (product.packOptions || []).join(', '),
       tagsText: (product.tags || []).join(', '),
+      variants: (product.variants || []).map((v, idx) => {
+        const slideIndices =
+          Array.isArray(v.slideIndices) && v.slideIndices.length > 0
+            ? v.slideIndices
+            : [typeof v.slideIndex === 'number' ? v.slideIndex : idx]
+        return {
+          id: v.id,
+          label: v.label,
+          color: v.color,
+          stock: String(v.stock ?? 0),
+          slideIndex: slideIndices[0] ?? idx,
+          slideIndices,
+          image: v.image,
+        }
+      }),
       specShelfLife: product.specs?.shelfLife || '',
       specStorage: product.specs?.storage || '',
       specCalories: product.specs?.calories || '',
@@ -142,6 +160,7 @@ export function buildProductFormFields(
     description: '',
     packOptionsText: '',
     tagsText: 'հայկական',
+    variants: [],
     specShelfLife: '',
     specStorage: '',
     specCalories: '',

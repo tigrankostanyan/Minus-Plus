@@ -82,12 +82,47 @@ async function restoreOrderInventory(items, t) {
     });
     for (const product of products) {
       const productItems = itemsByProductId.get(product.id) || [];
-      let addStockUnits = 0;
-      for (const item of productItems) {
-        addStockUnits += computeLegacyOrderItemStockUnits(item, product);
-      }
-      if (addStockUnits > 0) {
-        await product.update({ stock: product.stock + addStockUnits }, { transaction: t });
+      const productVariants = Array.isArray(product.variants) ? product.variants : [];
+      if (productVariants.length > 0) {
+        const restoreByVariantId = new Map();
+        let unattributedUnits = 0;
+        for (const item of productItems) {
+          const units = computeLegacyOrderItemStockUnits(item, product);
+          if (units <= 0) continue;
+          if (item.variantId && productVariants.some((v) => v && v.id === item.variantId)) {
+            restoreByVariantId.set(
+              item.variantId,
+              (restoreByVariantId.get(item.variantId) || 0) + units,
+            );
+          } else {
+            unattributedUnits += units;
+          }
+        }
+        if (restoreByVariantId.size > 0 || unattributedUnits > 0) {
+          const updatedVariants = productVariants.map((v) => {
+            const add = restoreByVariantId.get(v.id) || 0;
+            return add > 0
+              ? { ...v, stock: Math.max(0, Math.trunc(Number(v.stock) || 0)) + add }
+              : v;
+          });
+          const nextStock =
+            updatedVariants.reduce(
+              (sum, v) => sum + Math.max(0, Math.trunc(Number(v.stock) || 0)),
+              0,
+            ) + unattributedUnits;
+          await product.update(
+            { variants: updatedVariants, stock: nextStock },
+            { transaction: t },
+          );
+        }
+      } else {
+        let addStockUnits = 0;
+        for (const item of productItems) {
+          addStockUnits += computeLegacyOrderItemStockUnits(item, product);
+        }
+        if (addStockUnits > 0) {
+          await product.update({ stock: product.stock + addStockUnits }, { transaction: t });
+        }
       }
     }
   }

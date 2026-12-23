@@ -15,26 +15,33 @@ export const PromoBannersRow = memo(function PromoBannersRow({ banners }: PromoB
         <h2 className="section-heading">Հատուկ առաջարկներ</h2>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-3">
-        {banners.map((banner) => (
-          <Link
-            key={banner.id}
-            to="/shop"
-            search={{ category: banner.category }}
-            className="group relative block aspect-[16/9] overflow-hidden rounded-[10px] bg-[#14201A] shadow-[0_8px_24px_-14px_rgba(16,24,20,0.4)] transition-shadow duration-300 hover:shadow-[0_14px_30px_-14px_rgba(16,180,104,0.35)]"
-          >
-            <img
-              src={optimizeImageUrl(banner.image, IMAGE_WIDTHS.promoMobile)}
-              srcSet={getPromoBannerSrcSet(banner.image)}
-              sizes="(max-width: 767px) 94vw, 33vw"
-              alt={banner.title || banner.category}
-              width={640}
-              height={360}
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
-            />
-          </Link>
-        ))}
+        {banners.map((banner) => {
+          const searchTarget =
+            banner.category === 'deals'
+              ? { tab: 'deals' as const }
+              : { category: banner.category }
+
+          return (
+            <Link
+              key={banner.id}
+              to="/shop"
+              search={searchTarget}
+              className="group relative block aspect-[16/9] overflow-hidden rounded-[10px] bg-[#14201A] shadow-[0_8px_24px_-14px_rgba(16,24,20,0.4)] transition-shadow duration-300 hover:shadow-[0_14px_30px_-14px_rgba(16,180,104,0.35)]"
+            >
+              <img
+                src={optimizeImageUrl(banner.image, IMAGE_WIDTHS.promoMobile)}
+                srcSet={getPromoBannerSrcSet(banner.image)}
+                sizes="(max-width: 767px) 94vw, 33vw"
+                alt={banner.title || banner.category}
+                width={640}
+                height={360}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+              />
+            </Link>
+          )
+        })}
       </div>
     </section>
   )

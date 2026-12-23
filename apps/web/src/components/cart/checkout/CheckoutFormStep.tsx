@@ -35,6 +35,7 @@ interface CheckoutFormStepProps {
   onNotesChange: (value: string) => void
   onPaymentChange: (value: CheckoutPaymentMethod) => void
   onDetectLocation: () => void
+  onPickLocation: (lat: number, lng: number) => void
   onClearLocation: () => void
   onTurnstileToken: (token: string | null) => void
   onTurnstileExpire: () => void
@@ -70,6 +71,7 @@ export function CheckoutFormStep({
   onNotesChange,
   onPaymentChange,
   onDetectLocation,
+  onPickLocation,
   onClearLocation,
   onTurnstileToken,
   onTurnstileExpire,
@@ -153,6 +155,7 @@ export function CheckoutFormStep({
         locationError={locationError}
         onAddressChange={onAddressChange}
         onDetectLocation={onDetectLocation}
+        onPickLocation={onPickLocation}
         onClearLocation={onClearLocation}
       />
 

@@ -7,10 +7,11 @@ import {
   useIsWishlisted,
   useMaxAddablePackQuantity,
   useProductCartQuantity,
-  useProductStock,
   useShopActions,
+  useVariantStock,
 } from '~/hooks/useShopStore'
-import type { Product } from '~/types/shop'
+import type { Product, ProductVariant } from '~/types/shop'
+import { resolveProductVariant } from '~/utils/cartHelpers'
 import {
   calcDiscountPercent,
   filterCompatiblePackOptions,
@@ -26,6 +27,8 @@ interface ProductPurchaseBoxProps {
   product: Product
   selectedPack?: string
   onSelectPack?: (pack: string) => void
+  selectedVariantId?: string
+  onSelectVariant?: (variant: ProductVariant) => void
 }
 
 function InlineWishlistButton({ product }: { product: Product }) {
@@ -73,6 +76,8 @@ export function ProductPurchaseBox({
   product,
   selectedPack: controlledPack,
   onSelectPack,
+  selectedVariantId: controlledVariantId,
+  onSelectVariant,
 }: ProductPurchaseBoxProps) {
   const compatiblePackOptions = filterCompatiblePackOptions(product.unit, product.packOptions)
   const [internalPack, setInternalPack] = useState(() =>
@@ -80,14 +85,25 @@ export function ProductPurchaseBox({
   )
   const selectedPack = controlledPack ?? internalPack
   const handleSelectPack = onSelectPack ?? setInternalPack
+  const variants = product.variants ?? []
+  const [internalVariantId, setInternalVariantId] = useState<string | undefined>(
+    () => resolveProductVariant(product)?.id,
+  )
+  const activeVariantId = controlledVariantId ?? internalVariantId
+  const selectedVariant = resolveProductVariant(product, activeVariantId)
+  const handleSelectVariant = (variant: ProductVariant) => {
+    setInternalVariantId(variant.id)
+    onSelectVariant?.(variant)
+  }
   const [quantity, setQuantity] = useState(1)
 
-  const liveStock = useProductStock(product.id, product.stock)
+  const liveStock = useVariantStock(product, selectedVariant?.id)
   const inCartTotalQty = useProductCartQuantity(product.id)
-  const inCartPackQty = useCartPackQuantity(product.id, selectedPack)
+  const inCartPackQty = useCartPackQuantity(product.id, selectedPack, selectedVariant?.id)
   const maxAddable = useMaxAddablePackQuantity(
     { ...product, packOptions: compatiblePackOptions },
     selectedPack,
+    selectedVariant?.id,
   )
   const { addToCart } = useShopActions()
 
@@ -103,6 +119,7 @@ export function ProductPurchaseBox({
     ? getPackPrice(product.oldPrice, product.unit, compatiblePackOptions, selectedPack)
     : undefined
   const discount = calcDiscountPercent(unitPrice, unitOldPrice)
+  const displayName = formatDescriptionForPack(product.name, product.unit, selectedPack)
   const formattedDescription = formatDescriptionForPack(
     product.description,
     product.unit,
@@ -111,8 +128,8 @@ export function ProductPurchaseBox({
 
   return (
     <div>
-      <h1 className="text-xl font-extrabold leading-snug text-[#1E2F3B] sm:text-2xl md:text-[28px]">
-        {product.name}
+      <h1 className="max-w-[26ch] text-balance text-xl font-extrabold leading-snug text-[#1E2F3B] sm:text-2xl md:text-[28px]">
+        {displayName}
       </h1>
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -159,6 +176,46 @@ export function ProductPurchaseBox({
         )}
       </div>
 
+      {variants.length > 0 && (
+        <div className="mt-4">
+          <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[#47525A]">
+            <span>Գույն / տարբերակ՝</span>
+            {selectedVariant && (
+              <span className="font-bold text-[#1E2F3B]">{selectedVariant.label}</span>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {variants.map((variant) => {
+              const isSelected = variant.id === selectedVariant?.id
+              const isVarOut = variant.stock <= 0
+              return (
+                <button
+                  key={variant.id}
+                  type="button"
+                  onClick={() => handleSelectVariant(variant)}
+                  aria-pressed={isSelected}
+                  className={`inline-flex items-center gap-2 rounded-[8px] border px-3 py-1.5 text-xs font-semibold transition-all ${
+                    isSelected
+                      ? 'border-[#0E9F5A] bg-[#ECF9F2] text-[#0E9F5A] ring-2 ring-[#0E9F5A]/20'
+                      : 'border-[#E5E7EB] bg-white text-[#253D4E] hover:border-[#A8EDCC]'
+                  } ${isVarOut ? 'opacity-55' : ''}`}
+                >
+                  <span
+                    className="relative h-4 w-4 shrink-0 rounded-[4px] border border-black/15"
+                    style={{ backgroundColor: variant.color }}
+                  >
+                    {isVarOut && (
+                      <span className="pointer-events-none absolute inset-0 m-auto h-[1.5px] w-full -rotate-45 bg-rose-600" />
+                    )}
+                  </span>
+                  <span className={isVarOut ? 'line-through' : ''}>{variant.label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
       <PackSelector
         packOptions={compatiblePackOptions}
         basePrice={product.price}
@@ -186,7 +243,7 @@ export function ProductPurchaseBox({
         <MobileWishlistButton product={product} />
 
         <QuantityStepper
-          size="md"
+          size="lg"
           variant="pill"
           quantity={effectiveQuantity}
           disabled={maxAddable <= 0}
@@ -199,11 +256,11 @@ export function ProductPurchaseBox({
         <button
           type="button"
           disabled={liveStock <= 0 || maxAddable <= 0}
-          onClick={() => addToCart(product, effectiveQuantity, selectedPack)}
-          className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-bold leading-tight transition-colors min-[360px]:gap-2 min-[360px]:px-5 min-[360px]:text-sm md:h-11 md:flex-none md:px-6 ${
+          onClick={() => addToCart(product, effectiveQuantity, selectedPack, selectedVariant?.id)}
+          className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-bold leading-tight min-[360px]:gap-2 min-[360px]:px-5 min-[360px]:text-sm md:h-11 md:flex-none md:px-6 ${
             liveStock <= 0 || maxAddable <= 0
               ? 'cursor-not-allowed border border-gray-200 bg-gray-100 text-gray-400'
-              : 'btn-primary shadow-[0_8px_20px_-8px_rgba(31,211,127,0.55)]'
+              : 'pm-btn-gradient shadow-[0_8px_20px_-8px_rgba(31,211,127,0.55)] active:scale-[0.99]'
           }`}
         >
           <ShoppingCart className="h-4 w-4 shrink-0" />

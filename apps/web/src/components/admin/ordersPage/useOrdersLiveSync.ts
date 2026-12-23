@@ -8,6 +8,7 @@ interface UseOrdersLiveSyncParams {
   page: number
   statusFilter: string
   paymentFilter: string
+  searchQuery: string
   deepLinkOrderNumber?: string
   orders: AdminOrder[]
   ordersRef: MutableRefObject<AdminOrder[]>
@@ -22,6 +23,7 @@ export function useOrdersLiveSync({
   page,
   statusFilter,
   paymentFilter,
+  searchQuery,
   deepLinkOrderNumber,
   orders,
   ordersRef,
@@ -66,6 +68,7 @@ export function useOrdersLiveSync({
 
     const matchesFilter =
       page === 1 &&
+      !searchQuery &&
       (statusFilter === 'all' || statusFilter === payload.status) &&
       (paymentFilter === 'all' || paymentFilter === payload.paymentMethod)
 
@@ -89,6 +92,7 @@ export function useOrdersLiveSync({
     pageSize,
     statusFilter,
     paymentFilter,
+    searchQuery,
     ordersRef,
     setOrders,
     setTotal,

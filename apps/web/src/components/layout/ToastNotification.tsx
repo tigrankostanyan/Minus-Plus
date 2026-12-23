@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useRouterState } from '@tanstack/react-router'
 import { AlertCircle, Check, Heart, Info, Pencil, ShoppingBag, Trash2, X } from 'lucide-react'
 import { useToast } from '~/context/ToastContext'
 import type { ToastItem } from '~/types/shop'
@@ -60,10 +59,6 @@ export function ToastNotification() {
   const [dragState, setDragState] = useState<{ id: number; offsetY: number } | null>(null)
   const [isDesktop, setIsDesktop] = useState(false)
   const touchStartYRef = useRef<number | null>(null)
-  const pathname = useRouterState({
-    select: (s) => s.location.pathname,
-  })
-  const isAdmin = pathname.startsWith('/admin')
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 576px)')
@@ -75,11 +70,10 @@ export function ToastNotification() {
 
   if (toasts.length === 0) return null
 
-  const dockBottom = !isAdmin && isDesktop
+  const dockBottom = isDesktop
 
-  const positionClass = isAdmin
-    ? 'top-4 right-4 w-[calc(100vw-2rem)] max-w-sm sm:top-5 sm:right-5'
-    : 'inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] min-[576px]:inset-x-auto min-[576px]:top-auto min-[576px]:bottom-5 min-[576px]:right-5 min-[576px]:w-80'
+  const positionClass =
+    'inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] min-[576px]:inset-x-auto min-[576px]:top-auto min-[576px]:bottom-5 min-[576px]:right-[calc(1.25rem+var(--pm-scrollbar-comp,0px))] min-[576px]:w-80'
 
   let activeCursor = 0
 
@@ -101,16 +95,16 @@ export function ToastNotification() {
 
         const translateY = dockBottom
           ? isLeaving
-            ? 18
-            : -Math.min(visualIndex, 3) * 8 + dragOffset
+            ? '0px'
+            : `${-Math.min(visualIndex, 3) * 8 + dragOffset}px`
           : isLeaving
-            ? -18
-            : Math.min(visualIndex, 3) * 8 + dragOffset
+            ? '0px'
+            : `${Math.min(visualIndex, 3) * 8 + dragOffset}px`
         const scale = isLeaving
-          ? 0.94
+          ? 1
           : Math.max(0.86, 1 - visualIndex * 0.045)
         const opacity = isLeaving
-          ? 0
+          ? 1
           : visualIndex > 2
             ? 0
             : Math.max(0, 1 - visualIndex * 0.16)
@@ -163,24 +157,24 @@ export function ToastNotification() {
                 : undefined
             }
             style={{
-              transform: `translate3d(0, ${translateY}px, 0) scale(${scale})`,
+              transform: `translate3d(0, ${translateY}, 0) scale(${scale})`,
               transformOrigin: dockBottom ? 'bottom center' : 'top center',
               opacity,
               zIndex,
             }}
-            className={`absolute right-0 w-full will-change-transform ${
-              isAdmin ? 'top-0' : 'top-0 min-[576px]:top-auto min-[576px]:bottom-0'
-            } ${
+            className={`absolute right-0 top-0 w-full will-change-transform min-[576px]:top-auto min-[576px]:bottom-0 ${
               isFront ? 'pointer-events-auto' : 'pointer-events-none'
             } ${
-              dragState?.id === item.id
+              dragState?.id === item.id || isLeaving
                 ? 'transition-none'
                 : 'transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
             }`}
           >
             <div
               className={`${
-                isAdmin ? 'toast-enter' : 'toast-enter toast-enter-desktop-bottom'
+                isLeaving
+                  ? 'toast-leave toast-leave-desktop-bottom'
+                  : 'toast-enter toast-enter-desktop-bottom'
               } flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 backdrop-blur-xl shadow-[0_14px_36px_-10px_rgba(15,23,42,0.16)] ${
                 isRed
                   ? 'bg-[#FEF2F2]/78 text-[#991B1B]'

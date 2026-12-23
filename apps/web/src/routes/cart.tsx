@@ -237,7 +237,9 @@ function CartPageContent() {
           <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
           <div className="space-y-2.5 sm:space-y-3 lg:col-span-8">
             {cart.map((item) => {
-              const rowKey = `${item.product.id}::${item.selectedPack}`
+              const rowKey = item.variantId
+                ? `${item.product.id}::${item.selectedPack}::${item.variantId}`
+                : `${item.product.id}::${item.selectedPack}`
               return (
                 <CartItemRow
                   key={rowKey}

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
 import {
   ArrowLeft,
@@ -22,6 +22,7 @@ interface ProductGalleryProps {
   images: string[]
   price: number
   oldPrice?: number
+  controlledIndex?: number
 }
 
 function MobileGalleryTopBar() {
@@ -65,7 +66,13 @@ function MobileGalleryTopBar() {
   )
 }
 
-export function ProductGallery({ name, images, price, oldPrice }: ProductGalleryProps) {
+export function ProductGallery({
+  name,
+  images,
+  price,
+  oldPrice,
+  controlledIndex,
+}: ProductGalleryProps) {
   const slides = images.length > 0 ? images : ['']
   const {
     activeIndex,
@@ -75,6 +82,19 @@ export function ProductGallery({ name, images, price, oldPrice }: ProductGallery
     handleModalIndexChange,
     handleScroll,
   } = useGalleryCarousel(slides.length)
+
+  const prevControlledRef = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    if (
+      controlledIndex !== undefined &&
+      controlledIndex >= 0 &&
+      controlledIndex < slides.length &&
+      controlledIndex !== prevControlledRef.current
+    ) {
+      prevControlledRef.current = controlledIndex
+      goTo(controlledIndex)
+    }
+  }, [controlledIndex, slides.length, goTo])
   const [hoverZoom, setHoverZoom] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [hasOpenedModal, setHasOpenedModal] = useState(false)

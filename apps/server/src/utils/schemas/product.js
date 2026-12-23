@@ -82,8 +82,113 @@ function validateProductStringArray(raw, { fieldName, maxItems = 30, maxItemLen 
   return out;
 }
 
+const HEX_COLOR_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+function normalizeHexColor(raw) {
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (!HEX_COLOR_RE.test(trimmed)) return "";
+  if (trimmed.length === 4) {
+    const [, r, g, b] = trimmed;
+    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+  }
+  return trimmed.toUpperCase();
+}
+
+function validateProductVariants(raw) {
+  if (raw === undefined || raw === null || raw === "") return [];
+  const parsed = parseMaybeJson(raw, "variants");
+  if (parsed === null) return [];
+  if (!Array.isArray(parsed)) {
+    throw new AppError("variants-ը պետք է լինի զանգված", 400);
+  }
+  if (parsed.length > 20) {
+    throw new AppError("Առավելագույնը 20 գույնի տարբերակ է թույլատրվում", 400);
+  }
+  const seenIds = new Set();
+  const out = [];
+  for (let i = 0; i < parsed.length; i++) {
+    const item = parsed[i];
+    if (!isPlainObject(item)) {
+      throw new AppError("Անվավեր տարբերակի ձևաչափ", 400);
+    }
+    const label = typeof item.label === "string" ? item.label.trim().slice(0, 80) : "";
+    const color = normalizeHexColor(item.color);
+    if (!label) {
+      throw new AppError("Յուրաքանչյուր գույնի տարբերակի անվանումը պարտադիր է", 400);
+    }
+    if (!color) {
+      throw new AppError(`«${label}» տարբերակի գույնի կոդը անվավեր է`, 400);
+    }
+    const rawStock = item.stock === undefined || item.stock === "" ? 0 : Number(item.stock);
+    if (!Number.isInteger(rawStock) || rawStock < 0 || rawStock > 1_000_000) {
+      throw new AppError(`«${label}» տարբերակի մնացորդը պետք է լինի ամբողջ թիվ (0+)`, 400);
+    }
+    let id = typeof item.id === "string" ? item.id.trim().slice(0, 64) : "";
+    if (!id || seenIds.has(id)) {
+      id = `v-${i + 1}`;
+      while (seenIds.has(id)) {
+        id = `v-${i + 1}-${seenIds.size + 1}`;
+      }
+    }
+    seenIds.add(id);
+
+    const entry = {
+      id,
+      label,
+      color,
+      stock: rawStock,
+    };
+    if (Array.isArray(item.slideIndices)) {
+      const cleanIndices = Array.from(
+        new Set(
+          item.slideIndices
+            .map((n) => Number(n))
+            .filter((n) => Number.isInteger(n) && n >= 0 && n < 30),
+        ),
+      ).slice(0, 10);
+      if (cleanIndices.length > 0) {
+        entry.slideIndices = cleanIndices;
+        entry.slideIndex = cleanIndices[0];
+      }
+    }
+    if (
+      entry.slideIndex === undefined &&
+      item.slideIndex !== undefined &&
+      item.slideIndex !== null &&
+      item.slideIndex !== ""
+    ) {
+      const idx = Number(item.slideIndex);
+      if (Number.isInteger(idx) && idx >= 0 && idx < 30) {
+        entry.slideIndex = idx;
+        entry.slideIndices = [idx];
+      }
+    }
+    if (Array.isArray(item.images)) {
+      const cleanImages = item.images
+        .filter((u) => typeof u === "string" && u.trim())
+        .map((u) => u.trim().slice(0, 500))
+        .filter((u) => u.startsWith("/") || /^https?:\/\//i.test(u))
+        .slice(0, 10);
+      if (cleanImages.length > 0) {
+        entry.images = cleanImages;
+        entry.image = cleanImages[0];
+      }
+    }
+    if (!entry.image && typeof item.image === "string" && item.image.trim()) {
+      const img = item.image.trim().slice(0, 500);
+      if (img.startsWith("/") || /^https?:\/\//i.test(img)) {
+        entry.image = img;
+      }
+    }
+    out.push(entry);
+  }
+  return out;
+}
+
 module.exports = {
   validateProductBadge,
   validateProductSpecs,
   validateProductStringArray,
+  validateProductVariants,
 };

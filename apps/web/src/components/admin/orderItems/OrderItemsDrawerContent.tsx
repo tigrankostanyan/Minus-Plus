@@ -190,6 +190,17 @@ export function OrderItemsDrawerContent({
                     </div>
 
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#64748B]">
+                      {item.variantLabel && (
+                        <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-[#F8FAFC] px-2 py-0.5 font-semibold text-[#1A2433]">
+                          {item.variantColor && (
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-[3px] border border-black/15"
+                              style={{ backgroundColor: item.variantColor }}
+                            />
+                          )}
+                          <span>{item.variantLabel}</span>
+                        </span>
+                      )}
                       {item.selectedPack && (
                         <span className="rounded-md bg-[#F1F5F9] px-2 py-0.5 font-semibold text-[#334155]">
                           {item.selectedPack}

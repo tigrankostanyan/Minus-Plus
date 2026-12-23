@@ -7,8 +7,8 @@ import {
   useCartLineEffectiveQuantity,
   useIsWishlisted,
   useProductCartStockUnits,
-  useProductStock,
   useShopActions,
+  useVariantStock,
 } from '~/hooks/useShopStore'
 import type { CartItem } from '~/types/shop'
 import { getCartItemUnitPrice, getLineStockUnits } from '~/utils/cartHelpers'
@@ -28,9 +28,9 @@ export const CartItemRow = memo(function CartItemRow({
   swipeOpen,
   onSwipeOpenChange,
 }: CartItemRowProps) {
-  const { product, quantity, selectedPack } = item
-  const liveStock = useProductStock(product.id, product.stock)
-  const totalUnitsInCart = useProductCartStockUnits(product)
+  const { product, quantity, selectedPack, variantId, variant } = item
+  const liveStock = useVariantStock(product, variantId)
+  const totalUnitsInCart = useProductCartStockUnits(product, variantId)
   const liked = useIsWishlisted(product.id)
   const { updateQuantity, removeFromCart, toggleWishlist } = useShopActions()
 
@@ -43,7 +43,9 @@ export const CartItemRow = memo(function CartItemRow({
           quantity,
           getMaxPackQuantity(liveStock, product.unit, product.packOptions, selectedPack),
         ),
+    variantId,
   )
+  const displayImage = variant?.image || product.image
   const isDeactivated = liveStock <= 0 || effectiveQuantity <= 0
   const atCap =
     totalUnitsInCart -
@@ -55,7 +57,7 @@ export const CartItemRow = memo(function CartItemRow({
 
   return (
     <SwipeToDeleteRow
-      onDelete={() => removeFromCart(product.id, selectedPack)}
+      onDelete={() => removeFromCart(product.id, selectedPack, variantId)}
       deleteLabel="Հեռացնել ապրանքը զամբյուղից"
       isOpen={swipeOpen}
       onOpenChange={onSwipeOpenChange ? (open) => onSwipeOpenChange(rowKey, open) : undefined}
@@ -73,8 +75,8 @@ export const CartItemRow = memo(function CartItemRow({
           className="h-16 w-16 shrink-0 overflow-hidden rounded-[8px] border border-[#F0F2F1] bg-[#F7F9F8] min-[360px]:h-[72px] min-[360px]:w-[72px] sm:h-20 sm:w-24"
         >
           <img
-            src={optimizeImageUrl(product.image, IMAGE_WIDTHS.thumb)}
-            alt={product.name}
+            src={optimizeImageUrl(displayImage, IMAGE_WIDTHS.thumb)}
+            alt={variant ? `${product.name} — ${variant.label}` : product.name}
             decoding="async"
             draggable={false}
             className={`h-full w-full object-cover ${isDeactivated ? 'grayscale' : ''}`}
@@ -94,9 +96,20 @@ export const CartItemRow = memo(function CartItemRow({
                 {product.name}
               </Link>
 
-              <p className="mt-0.5 truncate text-[11px] text-[#8A949E] sm:text-xs">
-                {selectedPack} · {product.producer}
-              </p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#8A949E] sm:text-xs">
+                {variant && (
+                  <span className="inline-flex items-center gap-1 rounded-[6px] border border-[#E5E7EB] bg-[#F8FAFC] px-2 py-0.5 text-[10.5px] font-semibold text-[#1E2F3B]">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-[3px] border border-black/15"
+                      style={{ backgroundColor: variant.color }}
+                    />
+                    <span>{variant.label}</span>
+                  </span>
+                )}
+                <span className="truncate">
+                  {selectedPack} · {product.producer}
+                </span>
+              </div>
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
@@ -117,7 +130,7 @@ export const CartItemRow = memo(function CartItemRow({
 
               <button
                 type="button"
-                onClick={() => removeFromCart(product.id, selectedPack)}
+                onClick={() => removeFromCart(product.id, selectedPack, variantId)}
                 aria-label="Հեռացնել ապրանքը"
                 className="flex h-7 w-7 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-rose-50 hover:text-rose-500 sm:hidden"
               >
@@ -134,7 +147,7 @@ export const CartItemRow = memo(function CartItemRow({
               </span>
               <button
                 type="button"
-                onClick={() => removeFromCart(product.id, selectedPack)}
+                onClick={() => removeFromCart(product.id, selectedPack, variantId)}
                 aria-label="Հեռացնել ապրանքը"
                 className="hidden rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-rose-50 hover:text-rose-500 sm:inline-flex"
               >
@@ -162,13 +175,17 @@ export const CartItemRow = memo(function CartItemRow({
                   disabled={isDeactivated}
                   minReached={effectiveQuantity <= 1}
                   maxReached={atCap}
-                  onDecrement={() => updateQuantity(product.id, effectiveQuantity - 1, selectedPack)}
-                  onIncrement={() => updateQuantity(product.id, effectiveQuantity + 1, selectedPack)}
+                  onDecrement={() =>
+                    updateQuantity(product.id, effectiveQuantity - 1, selectedPack, variantId)
+                  }
+                  onIncrement={() =>
+                    updateQuantity(product.id, effectiveQuantity + 1, selectedPack, variantId)
+                  }
                 />
 
                 <button
                   type="button"
-                  onClick={() => removeFromCart(product.id, selectedPack)}
+                  onClick={() => removeFromCart(product.id, selectedPack, variantId)}
                   aria-label="Հեռացնել ապրանքը"
                   className="hidden rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-rose-50 hover:text-rose-500 sm:inline-flex"
                 >

@@ -20,11 +20,40 @@ export function hydrateProduct(raw: Product): Product {
         : mainUrl
           ? [mainUrl]
           : []
+  const variants = Array.isArray(raw.variants)
+    ? raw.variants.map((v) => {
+        const indices = Array.isArray(v.slideIndices)
+          ? v.slideIndices
+          : typeof v.slideIndex === 'number'
+            ? [v.slideIndex]
+            : []
+        const fromSlides = indices.map((i) => mergedGallery[i]).filter(Boolean)
+        const primary =
+          fromSlides[0] ||
+          (Array.isArray(v.images) && v.images[0]) ||
+          v.image ||
+          mainUrl
+        const images =
+          fromSlides.length > 0
+            ? fromSlides
+            : Array.isArray(v.images) && v.images.length > 0
+              ? v.images
+              : primary
+                ? [primary]
+                : []
+        return {
+          ...v,
+          image: primary,
+          images,
+        }
+      })
+    : undefined
   const { files: _files, ...rest } = raw
   return {
     ...rest,
     image: mainUrl,
     gallery: mergedGallery,
+    ...(variants ? { variants } : {}),
   }
 }
 

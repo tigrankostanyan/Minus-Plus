@@ -99,20 +99,19 @@ export function clearStockOverridesForProducts(
 ): { nextOverrides: Record<string, number>; changed: boolean } {
   let changed = false
   const next = { ...stockOverrides }
+  const idPrefixes = new Set<string>(requestedIds)
 
   for (const product of products) {
-    if (product.id in next) {
-      delete next[product.id]
-      changed = true
-    }
-    if (product.dbId !== undefined && String(product.dbId) in next) {
-      delete next[String(product.dbId)]
-      changed = true
+    idPrefixes.add(product.id)
+    if (product.dbId !== undefined && product.dbId !== null) {
+      idPrefixes.add(String(product.dbId))
     }
   }
-  for (const id of requestedIds) {
-    if (id in next) {
-      delete next[id]
+
+  for (const key of Object.keys(next)) {
+    const baseId = key.includes('::') ? key.slice(0, key.indexOf('::')) : key
+    if (idPrefixes.has(key) || idPrefixes.has(baseId)) {
+      delete next[key]
       changed = true
     }
   }

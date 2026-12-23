@@ -40,7 +40,7 @@ export function HeaderSearchBar({ categories }: { categories: Category[] }) {
     <form
       ref={searchContainerRef}
       onSubmit={handleSearch}
-      className={`relative order-3 flex w-full items-center rounded-[10px] border bg-white py-1 pl-3 pr-1.5 shadow-xs transition-colors min-[380px]:pl-4 min-[576px]:order-2 min-[576px]:h-[42px] min-[576px]:flex-1 min-[576px]:py-0 sm:pl-5 sm:pr-2 ${
+      className={`relative order-3 flex w-full items-center rounded-[10px] border bg-white py-1 pl-3 pr-1.5 shadow-xs transition-colors min-[380px]:pl-4 min-[576px]:h-[42px] min-[576px]:py-0 sm:pl-5 sm:pr-2 lg:order-2 lg:flex-1 ${
         error
           ? 'border-rose-400 focus-within:border-rose-500 ring-2 ring-rose-500/20'
           : 'border-white/90 focus-within:border-white focus-within:ring-2 focus-within:ring-white/35'

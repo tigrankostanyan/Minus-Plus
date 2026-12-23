@@ -159,7 +159,7 @@ async function create(body, files = null) {
       t,
     );
 
-    await createSubcategoriesForCategory(cat.id, parsedSubcategories, t);
+    await createSubcategoriesForCategory(cat.id, parsedSubcategories, t, files);
 
     if (files?.category_img) {
       await cat.reload({ include: [{ association: "files" }], transaction: t });
@@ -209,7 +209,7 @@ async function update(id, body, files = null) {
     }
 
     if (Array.isArray(parsedSubcategories)) {
-      await syncSubcategoriesForCategory(cat.id, parsedSubcategories, t);
+      await syncSubcategoriesForCategory(cat.id, parsedSubcategories, t, files);
     }
 
     await t.commit();
@@ -232,6 +232,14 @@ async function remove(id) {
         "Կատեգորիայում առկա են ապրանքներ․ նախ տեղափոխեք կամ հեռացրեք ապրանքները",
         409,
       );
+    }
+    const subIds = (cat.subcategories || []).map((s) => s.id).filter(Boolean);
+    if (subIds.length > 0) {
+      await DB.models.File.destroy({
+        where: { table_name: "subcategories", row_id: subIds },
+        individualHooks: true,
+        transaction: t,
+      });
     }
     await DB.models.File.destroy({
       where: { table_name: "categories", row_id: cat.id },

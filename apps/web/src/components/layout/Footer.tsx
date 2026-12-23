@@ -25,7 +25,7 @@ export const Footer = memo(function Footer({ categories }: { categories: Categor
   const socialLinks = buildFooterSocialLinks(contact, phone, phoneHref)
 
   return (
-    <footer className="cv-auto border-t border-[#E6E8EB] bg-[#F3F3F3] pb-8 pt-12 text-sm text-[#1A2433] sm:pb-10 sm:pt-14">
+    <footer className="cv-auto border-t border-[#E6E8EB] bg-[#F3F3F3] pb-8 pt-12 text-sm text-[#1A2433] [overflow-anchor:none] sm:pb-10 sm:pt-14">
       <div className="container-pm">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-12 lg:gap-7">
           <div className="space-y-4 lg:col-span-3">

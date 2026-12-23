@@ -52,6 +52,7 @@ describe("categoryService.serializeCategory hierarchy metadata", () => {
         slug: "sodas",
         name: "Գազավորված ըմպելիքներ",
         itemCount: 2,
+        files: [],
       },
       {
         dbId: 702,
@@ -59,6 +60,7 @@ describe("categoryService.serializeCategory hierarchy metadata", () => {
         slug: "juices",
         name: "Հյութեր",
         itemCount: 0,
+        files: [],
       },
     ]);
   });

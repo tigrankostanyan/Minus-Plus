@@ -7,7 +7,9 @@ export function areCartItemsEqual(a: CartItem[], b: CartItem[]): boolean {
     if (
       a[i].product !== b[i].product ||
       a[i].quantity !== b[i].quantity ||
-      a[i].selectedPack !== b[i].selectedPack
+      a[i].selectedPack !== b[i].selectedPack ||
+      a[i].variantId !== b[i].variantId ||
+      a[i].variant !== b[i].variant
     ) {
       return false
     }
@@ -75,13 +77,22 @@ export function sanitizeStoredCart(raw: unknown): { entries: StoredCartItem[]; m
       migrated = true
     }
 
+    const variantId =
+      typeof record.variantId === 'string' && record.variantId.trim()
+        ? record.variantId.trim().slice(0, 64)
+        : undefined
+    if (record.variantId !== undefined && variantId !== record.variantId) {
+      migrated = true
+    }
+
     const keys = Object.keys(record)
-    const allowedCount = selectedPack !== undefined ? 3 : 2
+    const allowedCount =
+      2 + (selectedPack !== undefined ? 1 : 0) + (variantId !== undefined ? 1 : 0)
     if (keys.length !== allowedCount || !('id' in record) || !('quantity' in record)) {
       migrated = true
     }
 
-    const dedupeKey = `${id}::${selectedPack ?? ''}`
+    const dedupeKey = `${id}::${selectedPack ?? ''}::${variantId ?? ''}`
     const existing = byKey.get(dedupeKey)
     if (existing) {
       migrated = true
@@ -91,6 +102,7 @@ export function sanitizeStoredCart(raw: unknown): { entries: StoredCartItem[]; m
         id,
         quantity: qty,
         ...(selectedPack ? { selectedPack } : {}),
+        ...(variantId ? { variantId } : {}),
       })
     }
   }

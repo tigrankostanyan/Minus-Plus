@@ -1,4 +1,4 @@
-import type { CartItem, Product, StoredCartItem } from '~/types/shop'
+import type { CartItem, Product, ProductVariant, StoredCartItem } from '~/types/shop'
 import { getDefaultPack, getMaxPackQuantity, getPackPrice, getPackStockUnits } from '~/utils/format'
 import { getEffectiveStock } from '~/utils/stockStorage'
 
@@ -12,6 +12,7 @@ export interface AddProductResult {
   liveStock: number
   addedQty: number
   pack: string
+  variant?: ProductVariant
 }
 
 export interface CartTotals {
@@ -19,6 +20,43 @@ export interface CartTotals {
   cartSubtotal: number
   deliveryFee: number
   cartTotal: number
+}
+
+export function resolveProductVariant(
+  product: Product,
+  variantId?: string,
+): ProductVariant | undefined {
+  const variants = product.variants
+  if (!Array.isArray(variants) || variants.length === 0) return undefined
+  if (variantId) {
+    const exact = variants.find((v) => v.id === variantId)
+    if (exact) return exact
+  }
+  return variants.find((v) => v.stock > 0) ?? variants[0]
+}
+
+export function getCartLineKey(
+  productId: string,
+  selectedPack: string,
+  variantId?: string,
+): string {
+  return variantId ? `${productId}::${selectedPack}::${variantId}` : `${productId}::${selectedPack}`
+}
+
+export function getVariantStockKey(productId: string, variantId?: string): string {
+  return variantId ? `${productId}::${variantId}` : productId
+}
+
+export function getEffectiveVariantStock(
+  product: Product,
+  stockOverrides: Record<string, number>,
+  variantId?: string,
+): number {
+  const variant = resolveProductVariant(product, variantId)
+  if (variant) {
+    return getEffectiveStock(getVariantStockKey(product.id, variant.id), variant.stock, stockOverrides)
+  }
+  return getEffectiveStock(product.id, product.stock, stockOverrides)
 }
 
 export function getCartItemUnitPrice(item: CartItem): number {
@@ -42,10 +80,19 @@ export function getLineStockUnits(product: Product, pack: string, quantity: numb
   return getPackStockUnits(quantity, product.unit, product.packOptions, pack)
 }
 
-export function getStoredCartStockUnits(entries: StoredCartItem[], product: Product): number {
+export function getStoredCartStockUnits(
+  entries: StoredCartItem[],
+  product: Product,
+  variantId?: string,
+): number {
+  const resolvedVariant = resolveProductVariant(product, variantId)
   let total = 0
   for (const entry of entries) {
     if (entry.id !== product.id) continue
+    if (resolvedVariant) {
+      const entryVariant = resolveProductVariant(product, entry.variantId)
+      if (entryVariant?.id !== resolvedVariant.id) continue
+    }
     total += getLineStockUnits(product, resolveEntryPack(product, entry.selectedPack), entry.quantity)
   }
   return total
@@ -56,8 +103,12 @@ export function matchesCartEntry(
   productId: string,
   selectedPack?: string,
   defaultPack?: string,
+  variantId?: string,
 ): boolean {
   if (entry.id !== productId) return false
+  if (variantId !== undefined && (entry.variantId || '') !== (variantId || '')) {
+    return false
+  }
   if (selectedPack === undefined) return true
   const entryPack = entry.selectedPack || defaultPack || ''
   return entryPack === selectedPack
@@ -72,18 +123,24 @@ export function getMaxAddablePackQuantity(
   product: Product,
   liveStock: number,
   selectedPack?: string,
+  variantId?: string,
 ): number {
   if (!Number.isFinite(liveStock) || liveStock <= 0) return 0
   const defaultPack = getDefaultPack(product)
   const pack = resolveEntryPack(product, selectedPack)
-  const idx = entries.findIndex((entry) => matchesCartEntry(entry, product.id, pack, defaultPack))
+  const resolvedVariant = resolveProductVariant(product, variantId)
+  const effVariantId = resolvedVariant?.id
+  const idx = entries.findIndex((entry) =>
+    matchesCartEntry(entry, product.id, pack, defaultPack, effVariantId),
+  )
   const existingQty = idx === -1 ? 0 : entries[idx].quantity
   const otherEntriesUnits =
     idx === -1
-      ? getStoredCartStockUnits(entries, product)
+      ? getStoredCartStockUnits(entries, product, effVariantId)
       : getStoredCartStockUnits(
           entries.filter((_, i) => i !== idx),
           product,
+          effVariantId,
         )
   const maxTotalForPack = getMaxPackQuantity(
     Math.max(0, liveStock - otherEntriesUnits),
@@ -100,9 +157,11 @@ export function deductStockFromCart(
 ): Record<string, number> {
   const next = { ...stockOverrides }
   for (const item of cart) {
-    const cur = getEffectiveStock(item.product.id, item.product.stock, next)
+    const stockKey = getVariantStockKey(item.product.id, item.variantId)
+    const baseStock = item.variant ? item.variant.stock : item.product.stock
+    const cur = getEffectiveStock(stockKey, baseStock, next)
     if (cur > 0) {
-      next[item.product.id] = Math.max(
+      next[stockKey] = Math.max(
         0,
         cur - getLineStockUnits(item.product, item.selectedPack, item.quantity),
       )

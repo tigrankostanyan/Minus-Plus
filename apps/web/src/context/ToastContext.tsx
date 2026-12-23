@@ -21,7 +21,7 @@ const ToastStateContext = createContext<ToastItem[] | null>(null)
 const ToastActionsContext = createContext<ToastActionsValue | null>(null)
 
 const TOAST_DURATION_MS = 3000
-const TOAST_EXIT_MS = 280
+const TOAST_EXIT_MS = 400
 const MAX_ACTIVE_TOASTS = 4
 
 export function ToastProvider({ children }: { children: ReactNode }) {

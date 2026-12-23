@@ -23,6 +23,8 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
   const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState('all')
   const [paymentFilter, setPaymentFilter] = useState('all')
+  const [searchInput, setSearchInput] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
   const [loading, setLoading] = useState(true)
 
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null)
@@ -54,6 +56,7 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
           limit: PAGE_SIZE,
           status: statusFilter,
           paymentMethod: paymentFilter,
+          q: searchQuery,
           signal: controller.signal,
         })
         if (controller.signal.aborted) return
@@ -75,8 +78,18 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
         if (!controller.signal.aborted) setLoading(false)
       }
     },
-    [page, statusFilter, paymentFilter, showToast],
+    [page, statusFilter, paymentFilter, searchQuery, showToast],
   )
+
+  useEffect(() => {
+    const next = searchInput.trim().slice(0, 100)
+    if (next === searchQuery) return
+    const timer = setTimeout(() => {
+      setSearchQuery(next)
+      setPage(1)
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [searchInput, searchQuery])
 
   const loadOrdersRef = useRef(loadOrders)
   loadOrdersRef.current = loadOrders
@@ -96,6 +109,7 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
     page,
     statusFilter,
     paymentFilter,
+    searchQuery,
     deepLinkOrderNumber,
     orders,
     ordersRef,
@@ -163,6 +177,7 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
     totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
     statusFilter,
     paymentFilter,
+    searchInput,
     loading,
     sseConnected,
     selectedOrder,
@@ -174,6 +189,7 @@ export function useAdminOrdersPage(deepLinkOrderNumber?: string) {
     setPage,
     setStatusFilter,
     setPaymentFilter,
+    setSearchInput,
     setSelectedOrder,
     setDeleteTarget,
     setReviewOpen,

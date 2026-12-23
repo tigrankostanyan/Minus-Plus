@@ -29,8 +29,8 @@ export function MainHeader({ categories }: { categories: Category[] }) {
 
       <header className="relative z-[42] bg-gradient-to-r from-[#22DA84] via-[#16C270] to-[#0EA65D] text-white min-[576px]:sticky min-[576px]:top-0 min-[576px]:z-40 min-[576px]:shadow-[0_6px_20px_-6px_rgba(14,159,90,0.38)]">
         <TopUtilityBar />
-        <div className="container-pm flex flex-wrap items-center justify-between gap-3 py-2.5 min-[576px]:h-[74px] min-[576px]:flex-nowrap min-[576px]:gap-4 min-[576px]:py-0 lg:gap-5">
-          <div className="hidden shrink-0 items-center gap-3.5 min-[576px]:flex lg:gap-4">
+        <div className="container-pm flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 py-2.5 lg:h-[74px] lg:flex-nowrap lg:gap-5 lg:py-0">
+          <div className="order-1 hidden shrink-0 items-center gap-3.5 min-[576px]:flex lg:gap-4">
             <BrandLogo onGradient />
             <CategoryMegaMenu categories={categories} />
           </div>

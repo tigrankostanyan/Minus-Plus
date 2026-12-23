@@ -14,6 +14,68 @@ interface UseShopPaginationParams {
   error?: boolean
 }
 
+const PAGINATION_CACHE_MAX_ENTRIES = 8
+const PAGINATION_CACHE_TTL_MS = 10 * 60_000
+
+interface PaginationCacheEntry {
+  extraProducts: Product[]
+  loadedPage: number
+  timestamp: number
+}
+
+const paginationCache = new Map<string, PaginationCacheEntry>()
+
+function readPaginationCache(
+  key: string,
+  initialPage: number,
+  totalPages: number,
+  error?: boolean,
+): { extraProducts: Product[]; loadedPage: number } {
+  if (typeof window === 'undefined' || error) {
+    return { extraProducts: [], loadedPage: initialPage }
+  }
+  const entry = paginationCache.get(key)
+  if (!entry) {
+    return { extraProducts: [], loadedPage: initialPage }
+  }
+  if (
+    Date.now() - entry.timestamp > PAGINATION_CACHE_TTL_MS ||
+    entry.loadedPage <= initialPage ||
+    totalPages <= initialPage
+  ) {
+    paginationCache.delete(key)
+    return { extraProducts: [], loadedPage: initialPage }
+  }
+  return {
+    extraProducts: entry.extraProducts,
+    loadedPage: Math.min(entry.loadedPage, totalPages),
+  }
+}
+
+function writePaginationCache(
+  key: string,
+  extraProducts: Product[],
+  loadedPage: number,
+): void {
+  if (typeof window === 'undefined') return
+  if (extraProducts.length === 0) {
+    paginationCache.delete(key)
+    return
+  }
+  paginationCache.delete(key)
+  paginationCache.set(key, {
+    extraProducts,
+    loadedPage,
+    timestamp: Date.now(),
+  })
+  if (paginationCache.size > PAGINATION_CACHE_MAX_ENTRIES) {
+    const oldestKey = paginationCache.keys().next().value
+    if (oldestKey !== undefined) {
+      paginationCache.delete(oldestKey)
+    }
+  }
+}
+
 export function useShopPagination({
   search,
   activeTags,
@@ -48,19 +110,24 @@ export function useShopPagination({
   )
 
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey)
-  const [extraProducts, setExtraProducts] = useState<Product[]>([])
-  const [loadedPage, setLoadedPage] = useState(page)
+  const [extraProducts, setExtraProducts] = useState<Product[]>(
+    () => readPaginationCache(filterKey, page, totalPages, error).extraProducts,
+  )
+  const [loadedPage, setLoadedPage] = useState(
+    () => readPaginationCache(filterKey, page, totalPages, error).loadedPage,
+  )
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [loadMoreError, setLoadMoreError] = useState(false)
   const isLoadingMoreRef = useRef(false)
   const loadAbortRef = useRef<AbortController | null>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
 
-  // Reset accumulated pages synchronously when route filters or initial page change
+  // Reset or restore accumulated pages synchronously when route filters or initial page change
   if (filterKey !== prevFilterKey) {
+    const cached = readPaginationCache(filterKey, page, totalPages, error)
     setPrevFilterKey(filterKey)
-    setExtraProducts([])
-    setLoadedPage(page)
+    setExtraProducts(cached.extraProducts)
+    setLoadedPage(cached.loadedPage)
     setIsLoadingMore(false)
     setLoadMoreError(false)
   }
@@ -123,7 +190,11 @@ export function useShopPagination({
         setLoadMoreError(true)
         return
       }
-      setExtraProducts((prev) => [...prev, ...res.products])
+      setExtraProducts((prev) => {
+        const next = [...prev, ...res.products]
+        writePaginationCache(filterKey, next, nextPage)
+        return next
+      })
       setLoadedPage(nextPage)
     } catch {
       if (!controller.signal.aborted) {
@@ -136,6 +207,7 @@ export function useShopPagination({
       }
     }
   }, [
+    filterKey,
     hasMore,
     loadedPage,
     search.category,

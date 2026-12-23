@@ -6,7 +6,6 @@ import {
   type ChangeEvent,
   type MutableRefObject,
   type PointerEvent,
-  type WheelEvent,
 } from 'react'
 import { validateImageFile } from '~/utils/imageFile'
 import {
@@ -151,13 +150,25 @@ export function useImageCrop({
     }
   }
 
-  const handleWheel = (e: WheelEvent<HTMLDivElement>) => {
-    if (!sourceUrl || (!e.ctrlKey && !e.metaKey)) return
-    e.preventDefault()
-    const delta = e.deltaY < 0 ? 0.08 : -0.08
-    setZoom((z) => Math.min(3, Math.max(0.4, Number((z + delta).toFixed(2)))))
-    markDirty()
-  }
+  useEffect(() => {
+    const el = frameRef.current
+    if (!el || !sourceUrl) return
+
+    const onWheel = (e: globalThis.WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return
+      e.preventDefault()
+      e.stopPropagation()
+      const delta = Math.max(-0.12, Math.min(0.12, -e.deltaY * 0.01))
+      if (delta === 0) return
+      setZoom((z) => Math.min(3, Math.max(0.4, Number((z + delta).toFixed(2)))))
+      markDirty()
+    }
+
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+    }
+  }, [sourceUrl, markDirty])
 
   const handleFitContain = () => {
     if (!naturalSize) return
@@ -205,7 +216,6 @@ export function useImageCrop({
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,
-    handleWheel,
     handleFitContain,
     handleResetCover,
     adjustZoom,

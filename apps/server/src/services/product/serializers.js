@@ -1,5 +1,4 @@
 const { serializeFiles } = require("../../utils/fileDto");
-const { filterCompatiblePackOptions } = require("../../utils/packPrice");
 
 function resolveEffectivePricing(plain) {
   const rawPrice = Number(plain.price);
@@ -31,9 +30,74 @@ function buildProductFileUrl(file) {
   return `/images/products/large/${file.name}.${cleanExt}`;
 }
 
+function resolveProductGalleryUrls(plain, files) {
+  const mainFile = files.find((f) => f.name_used === "product_img") || files[0];
+  const mainUrl = buildProductFileUrl(mainFile) || plain.image || "";
+  const rawGalleryFiles = files
+    .filter((f) => f.name_used === "product_gallery")
+    .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+  const gallerySource = rawGalleryFiles.length > 0 ? rawGalleryFiles : files;
+  const fileGalleryUrls = gallerySource.map(buildProductFileUrl).filter(Boolean);
+  const plainGallery = Array.isArray(plain.gallery) ? plain.gallery : [];
+  const mergedGallery =
+    fileGalleryUrls.length > 0
+      ? mainUrl && !fileGalleryUrls.includes(mainUrl)
+        ? [mainUrl, ...fileGalleryUrls]
+        : fileGalleryUrls
+      : plainGallery.length > 0
+        ? plainGallery
+        : mainUrl
+          ? [mainUrl]
+          : [];
+  return { mainUrl, mergedGallery };
+}
+
+function serializeVariants(rawVariants, mergedGallery, mainUrl) {
+  if (!Array.isArray(rawVariants) || rawVariants.length === 0) return [];
+  return rawVariants
+    .filter((v) => v && typeof v === "object" && v.label && v.color)
+    .map((v, idx) => {
+      const rawIndices = Array.isArray(v.slideIndices)
+        ? v.slideIndices.filter((n) => Number.isInteger(n) && n >= 0)
+        : Number.isInteger(v.slideIndex) && v.slideIndex >= 0
+          ? [v.slideIndex]
+          : [];
+      const slideIdx = rawIndices.length > 0 ? rawIndices[0] : undefined;
+      const resolvedFromSlides = rawIndices
+        .map((i) => mergedGallery[i])
+        .filter(Boolean);
+      const fallbackImages = Array.isArray(v.images)
+        ? v.images.filter((u) => typeof u === "string" && u)
+        : [];
+      const primaryImage =
+        resolvedFromSlides[0] || fallbackImages[0] || v.image || mainUrl || "";
+      const images =
+        resolvedFromSlides.length > 0
+          ? resolvedFromSlides
+          : fallbackImages.length > 0
+            ? fallbackImages
+            : primaryImage
+              ? [primaryImage]
+              : [];
+      return {
+        id: String(v.id || `v-${idx + 1}`),
+        label: String(v.label),
+        color: String(v.color),
+        stock: Math.max(0, Math.trunc(Number(v.stock) || 0)),
+        ...(slideIdx !== undefined ? { slideIndex: slideIdx } : {}),
+        ...(rawIndices.length > 0 ? { slideIndices: rawIndices } : {}),
+        image: primaryImage,
+        images,
+      };
+    });
+}
+
 function serializeProduct(row) {
   const plain = row.get ? row.get({ plain: true }) : row;
   const pricing = resolveEffectivePricing(plain);
+  const files = serializeFiles(plain.files);
+  const { mainUrl, mergedGallery } = resolveProductGalleryUrls(plain, files);
+  const variants = serializeVariants(plain.variants, mergedGallery, mainUrl);
   const activeDeal = Array.isArray(plain.deals)
     ? plain.deals.find(
         (d) => d.isActive && (!d.endsAt || new Date(d.endsAt).getTime() > Date.now()),
@@ -56,7 +120,7 @@ function serializeProduct(row) {
     stock: Number(plain.stock || 0),
     image: plain.image || "",
     gallery: Array.isArray(plain.gallery) ? plain.gallery : [],
-    files: serializeFiles(plain.files),
+    files,
     ...(plain.badge ? { badge: plain.badge } : {}),
     description: plain.description || "",
     specs: plain.specs || {
@@ -65,8 +129,9 @@ function serializeProduct(row) {
       shelfLife: "",
       storage: "",
     },
-    packOptions: filterCompatiblePackOptions(plain.unit, plain.packOptions),
+    packOptions: Array.isArray(plain.packOptions) ? plain.packOptions : [],
     tags: Array.isArray(plain.tags) ? plain.tags : [],
+    variants,
     isPopular: Boolean(plain.isPopular),
     isFeatured: Boolean(plain.isFeatured),
     isNew: Boolean(plain.isNew),
@@ -84,25 +149,8 @@ function serializeProduct(row) {
 function serializeProductCard(row) {
   const plain = row.get ? row.get({ plain: true }) : row;
   const files = serializeFiles(plain.files);
-  const mainFile = files.find((f) => f.name_used === "product_img") || files[0];
-  const mainUrl = buildProductFileUrl(mainFile) || plain.image || "";
-
-  const rawGalleryFiles = files
-    .filter((f) => f.name_used === "product_gallery")
-    .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
-  const gallerySource = rawGalleryFiles.length > 0 ? rawGalleryFiles : files;
-  const fileGalleryUrls = gallerySource.map(buildProductFileUrl).filter(Boolean);
-  const plainGallery = Array.isArray(plain.gallery) ? plain.gallery : [];
-  const mergedGallery =
-    fileGalleryUrls.length > 0
-      ? mainUrl && !fileGalleryUrls.includes(mainUrl)
-        ? [mainUrl, ...fileGalleryUrls]
-        : fileGalleryUrls
-      : plainGallery.length > 0
-        ? plainGallery
-        : mainUrl
-          ? [mainUrl]
-          : [];
+  const { mainUrl, mergedGallery } = resolveProductGalleryUrls(plain, files);
+  const variants = serializeVariants(plain.variants, mergedGallery, mainUrl);
 
   const pricing = resolveEffectivePricing(plain);
   return {
@@ -123,8 +171,9 @@ function serializeProductCard(row) {
     image: mainUrl,
     gallery: mergedGallery,
     ...(plain.badge ? { badge: plain.badge } : {}),
-    packOptions: filterCompatiblePackOptions(plain.unit, plain.packOptions),
+    packOptions: Array.isArray(plain.packOptions) ? plain.packOptions : [],
     tags: Array.isArray(plain.tags) ? plain.tags : [],
+    variants,
     isPopular: Boolean(plain.isPopular),
     isFeatured: Boolean(plain.isFeatured),
     isNew: Boolean(plain.isNew),

@@ -111,6 +111,7 @@ async function resolveAndLockOrderItems(rawItems, t) {
       numeric: isNumericId ? numeric : null,
       qty,
       rawPack: typeof raw?.selectedPack === "string" ? raw.selectedPack.trim().slice(0, 100) : "",
+      rawVariantId: typeof raw?.variantId === "string" ? raw.variantId.trim().slice(0, 64) : "",
     });
   }
 
@@ -143,6 +144,7 @@ async function resolveAndLockOrderItems(rawItems, t) {
       productId: found.id,
       qty: item.qty,
       rawPack: item.rawPack,
+      rawVariantId: item.rawVariantId,
     });
   }
 
@@ -180,6 +182,7 @@ async function resolveAndLockOrderItems(rawItems, t) {
 
   const totalQtyByProductId = new Map();
   const totalStockUnitsByProductId = new Map();
+  const variantUnitsByProduct = new Map();
   const resolvedWithPacks = [];
 
   for (const reqItem of resolvedRequests) {
@@ -193,6 +196,27 @@ async function resolveAndLockOrderItems(rawItems, t) {
         ? reqItem.rawPack
         : getDefaultPack({ unit: product.unit, packOptions });
     const stockUnits = getPackStockUnits(reqItem.qty, product.unit, packOptions, selectedPack);
+
+    const productVariants = Array.isArray(product.variants) ? product.variants : [];
+    let matchedVariant = null;
+    if (productVariants.length > 0) {
+      if (reqItem.rawVariantId) {
+        matchedVariant = productVariants.find((v) => v && v.id === reqItem.rawVariantId) || null;
+        if (!matchedVariant) {
+          throw new AppError(`«${product.name}» ապրանքի ընտրված գույնը հասանելի չէ`, 400);
+        }
+      } else {
+        matchedVariant = productVariants.find((v) => Number(v.stock) > 0) || productVariants[0];
+      }
+      if (matchedVariant) {
+        let perVar = variantUnitsByProduct.get(reqItem.productId);
+        if (!perVar) {
+          perVar = new Map();
+          variantUnitsByProduct.set(reqItem.productId, perVar);
+        }
+        perVar.set(matchedVariant.id, (perVar.get(matchedVariant.id) || 0) + stockUnits);
+      }
+    }
 
     totalQtyByProductId.set(
       reqItem.productId,
@@ -208,6 +232,7 @@ async function resolveAndLockOrderItems(rawItems, t) {
       packOptions,
       selectedPack,
       stockUnits,
+      matchedVariant,
     });
   }
 
@@ -221,20 +246,53 @@ async function resolveAndLockOrderItems(rawItems, t) {
     if (totalQty > MAX_ITEM_QTY) {
       throw new AppError("Ապրանքի քանակը սխալ է", 400);
     }
-    if (product.stock < totalStockUnits) {
-      throw new AppError(
-        `«${product.name}» ապրանքից պահեստում առկա է միայն ${product.stock} հատ`,
-        409,
+
+    const productVariants = Array.isArray(product.variants) ? product.variants : [];
+    const perVar = variantUnitsByProduct.get(productId);
+    if (productVariants.length > 0 && perVar && perVar.size > 0) {
+      const updatedVariants = productVariants.map((v) => {
+        const needed = perVar.get(v.id) || 0;
+        if (needed === 0) return v;
+        const currentVarStock = Math.max(0, Math.trunc(Number(v.stock) || 0));
+        if (currentVarStock < needed) {
+          throw new AppError(
+            `«${product.name} (${v.label})» տարբերակից պահեստում առկա է միայն ${currentVarStock} հատ`,
+            409,
+          );
+        }
+        return { ...v, stock: currentVarStock - needed };
+      });
+      const nextTotalStock = updatedVariants.reduce(
+        (sum, v) => sum + Math.max(0, Math.trunc(Number(v.stock) || 0)),
+        0,
       );
+      await product.update(
+        { variants: updatedVariants, stock: nextTotalStock },
+        { transaction: t },
+      );
+    } else {
+      if (product.stock < totalStockUnits) {
+        throw new AppError(
+          `«${product.name}» ապրանքից պահեստում առկա է միայն ${product.stock} հատ`,
+          409,
+        );
+      }
+      await product.update({ stock: product.stock - totalStockUnits }, { transaction: t });
     }
-    await product.update({ stock: product.stock - totalStockUnits }, { transaction: t });
   }
 
   let subtotal = 0;
   let itemCount = 0;
   const preparedItems = [];
 
-  for (const { reqItem, product, packOptions, selectedPack, stockUnits } of resolvedWithPacks) {
+  for (const {
+    reqItem,
+    product,
+    packOptions,
+    selectedPack,
+    stockUnits,
+    matchedVariant,
+  } of resolvedWithPacks) {
     const dealPrice = dealByProductId.get(product.id);
     // Use regular expiry-aware price, lowered only by an active deal.
     const effectiveProductPrice = resolveRegularPrice(product).price;
@@ -251,8 +309,11 @@ async function resolveAndLockOrderItems(rawItems, t) {
       productId: product.id,
       productSku: product.sku,
       productName: product.name,
-      productImage: product.image || null,
+      productImage: matchedVariant?.image || product.image || null,
       selectedPack: String(selectedPack || product.unit).slice(0, 100),
+      variantId: matchedVariant?.id || null,
+      variantLabel: matchedVariant?.label ? String(matchedVariant.label).slice(0, 100) : null,
+      variantColor: matchedVariant?.color ? String(matchedVariant.color).slice(0, 16) : null,
       unitPrice,
       quantity: reqItem.qty,
       stockUnits,

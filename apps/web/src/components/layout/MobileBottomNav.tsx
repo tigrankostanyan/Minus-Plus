@@ -12,7 +12,7 @@ function MobileCartBadge({ isActive }: { isActive: boolean }) {
   if (cartCount <= 0) return null
   return (
     <span
-      className={`absolute flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-extrabold text-white ring-2 ring-white transition-all duration-300 ${
+      className={`absolute flex h-4 min-w-4 items-center justify-center rounded-[5px] px-1 text-[9px] font-extrabold text-white ring-2 ring-white transition-all duration-300 ${
         isActive
           ? '-right-1 -top-1 bg-[#253D4E]'
           : 'right-0.5 top-0.5 bg-gradient-to-br from-[#2AE08B] via-[#1FD37F] to-[#10B468]'
@@ -39,7 +39,7 @@ function MobileWishlistIcon({ isActive }: { isActive: boolean }) {
       />
       {wishlistCount > 0 && (
         <span
-          className={`absolute flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white ring-2 ring-white transition-all duration-300 ${
+          className={`absolute flex h-4 min-w-4 items-center justify-center rounded-[5px] bg-rose-500 px-1 text-[9px] font-extrabold text-white ring-2 ring-white transition-all duration-300 ${
             isActive ? '-right-1 -top-1' : 'right-0.5 top-0.5'
           }`}
         >

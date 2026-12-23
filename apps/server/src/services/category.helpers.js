@@ -1,5 +1,7 @@
 const AppError = require("../utils/appError");
 const { serializeFiles } = require("../utils/fileDto");
+const { throwIfUploadFailed } = require("../utils/upload");
+const Files = require("../controllers/File");
 const DB = require("../models");
 const { Subcategory } = DB.models;
 
@@ -28,6 +30,7 @@ function buildSubcategoryTree(rawSubs, categoryId, getDirectCount) {
         slug: sub.slug,
         name: sub.name,
         itemCount: directCount,
+        files: serializeFiles(sub.files),
       };
     }
     const children = rawChildren.map((child) => ({
@@ -36,6 +39,7 @@ function buildSubcategoryTree(rawSubs, categoryId, getDirectCount) {
       slug: child.slug,
       name: child.name,
       itemCount: getDirectCount(child.id),
+      files: serializeFiles(child.files),
     }));
     const totalCount =
       directCount + children.reduce((sum, child) => sum + child.itemCount, 0);
@@ -45,6 +49,7 @@ function buildSubcategoryTree(rawSubs, categoryId, getDirectCount) {
       slug: sub.slug,
       name: sub.name,
       itemCount: totalCount,
+      files: serializeFiles(sub.files),
       subcategories: children,
     };
   });
@@ -120,7 +125,32 @@ function parseSubcategoriesField(raw) {
   return undefined;
 }
 
-async function createSubcategoriesForCategory(categoryId, parsedSubcategories, transaction) {
+async function applySubcategoryImage(subRecord, subData, files, transaction) {
+  if (!subRecord) return;
+  const fileKey = `subcategory_img_${subRecord.slug}`;
+  const uploadedFile = files?.[fileKey];
+  if (uploadedFile) {
+    await subRecord.reload({ include: [{ association: "files" }], transaction });
+    const img = await new Files(subRecord, uploadedFile, { transaction }).replace("subcategory_img");
+    throwIfUploadFailed(img, "Ենթակատեգորիայի նկար վերբեռնելու սխալ");
+    await subRecord.createFile({ ...img.table, row_id: subRecord.id }, { transaction });
+    return;
+  }
+  if (subData?.clearImage === true) {
+    await DB.models.File.destroy({
+      where: { table_name: "subcategories", row_id: subRecord.id },
+      individualHooks: true,
+      transaction,
+    });
+  }
+}
+
+async function createSubcategoriesForCategory(
+  categoryId,
+  parsedSubcategories,
+  transaction,
+  files = null,
+) {
   if (!Array.isArray(parsedSubcategories) || parsedSubcategories.length === 0) return;
 
   for (let idx = 0; idx < parsedSubcategories.length; idx++) {
@@ -136,24 +166,33 @@ async function createSubcategoriesForCategory(categoryId, parsedSubcategories, t
       },
       { transaction },
     );
+    await applySubcategoryImage(createdSub, sub, files, transaction);
     if (Array.isArray(sub.subcategories) && sub.subcategories.length > 0) {
-      await Subcategory.bulkCreate(
-        sub.subcategories
-          .filter((child) => child?.slug && child?.name)
-          .map((child, cIdx) => ({
+      const validChildren = sub.subcategories.filter((child) => child?.slug && child?.name);
+      for (let cIdx = 0; cIdx < validChildren.length; cIdx++) {
+        const child = validChildren[cIdx];
+        const createdChild = await Subcategory.create(
+          {
             categoryId,
             parentId: createdSub.id,
             slug: String(child.slug).trim(),
             name: String(child.name).trim(),
             sortControl: cIdx + 1,
-          })),
-        { transaction },
-      );
+          },
+          { transaction },
+        );
+        await applySubcategoryImage(createdChild, child, files, transaction);
+      }
     }
   }
 }
 
-async function syncSubcategoriesForCategory(categoryId, parsedSubcategories, transaction) {
+async function syncSubcategoriesForCategory(
+  categoryId,
+  parsedSubcategories,
+  transaction,
+  files = null,
+) {
   const keptSlugs = new Set();
 
   const upsertSub = async (sub, parentId, sortOrder) => {
@@ -190,6 +229,7 @@ async function syncSubcategoriesForCategory(categoryId, parsedSubcategories, tra
         { transaction },
       );
     }
+    await applySubcategoryImage(record, sub, files, transaction);
     return record;
   };
 
@@ -220,6 +260,11 @@ async function syncSubcategoriesForCategory(categoryId, parsedSubcategories, tra
       transaction,
     });
     if (attachedProducts === 0 && hasRemainingChildren === 0) {
+      await DB.models.File.destroy({
+        where: { table_name: "subcategories", row_id: existingSub.id },
+        individualHooks: true,
+        transaction,
+      });
       await existingSub.destroy({ transaction });
     }
   }

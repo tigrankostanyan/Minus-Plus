@@ -58,10 +58,11 @@ export function ImageCropEditor({
         onPointerMove={crop.handlePointerMove}
         onPointerUp={crop.handlePointerUp}
         onPointerCancel={crop.handlePointerUp}
-        onWheel={crop.handleWheel}
         style={{ aspectRatio: String(aspectRatio) }}
-        className={`group relative w-full ${maxFrameWidthClass ?? ''} overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#14201A] select-none touch-none ${
-          sourceUrl ? (crop.isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''
+        className={`group relative w-full ${maxFrameWidthClass ?? ''} overflow-hidden rounded-xl border border-[#E5E7EB] select-none touch-none ${
+          sourceUrl && !crop.imgError
+            ? `bg-[#14201A] ${crop.isDragging ? 'cursor-grabbing' : 'cursor-grab'}`
+            : 'bg-[#F8FAFC]'
         }`}
       >
         {sourceUrl && !crop.imgError ? (
@@ -116,7 +117,7 @@ export function ImageCropEditor({
           <button
             type="button"
             onClick={() => crop.fileInputRef.current?.click()}
-            className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#F8FAFC] text-[#8D9299] transition-colors hover:bg-[#F3FDF8] hover:text-[#0E9F5A]"
+            className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-xl bg-[#F8FAFC] text-[#8D9299] transition-colors hover:bg-[#F3FDF8] hover:text-[#0E9F5A] active:scale-100"
           >
             <ImagePlus className="h-7 w-7" />
             <span className="text-xs font-semibold">

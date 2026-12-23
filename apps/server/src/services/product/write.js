@@ -1,7 +1,6 @@
 const AppError = require("../../utils/appError");
 const { runInTransaction } = require("../../utils/transaction");
 const {
-  arePacksCompatible,
   filterCompatiblePackOptions,
   computeLegacyOrderItemStockUnits,
 } = require("../../utils/packPrice");
@@ -9,6 +8,7 @@ const {
   validateProductBadge,
   validateProductSpecs,
   validateProductStringArray,
+  validateProductVariants,
 } = require("../../utils/schemas");
 const repo = require("../../repositories/productRepository");
 const DB = require("../../models");
@@ -48,17 +48,16 @@ async function create(body, reqFiles = null) {
     maxItemLen: 100,
   });
   const unit = String(body.unit || "1 հատ").trim().slice(0, 100);
-  if (packOptions.some((opt) => !arePacksCompatible(unit, opt))) {
-    throw new AppError(
-      "Փաթեթավորման տարբերակները պետք է համապատասխանեն ապրանքի չափման միավորին",
-      400,
-    );
-  }
   const tags = validateProductStringArray(body.tags, {
     fieldName: "tags",
     maxItems: 30,
     maxItemLen: 60,
   });
+  const variants = validateProductVariants(body.variants);
+  const effectiveStock =
+    variants.length > 0
+      ? variants.reduce((sum, v) => sum + v.stock, 0)
+      : stock;
   const { categoryId, subcategoryId } = await resolveCategoryAndSubcategory(body);
 
   const created = await runInTransaction(async (t) => {
@@ -87,7 +86,7 @@ async function create(body, reqFiles = null) {
             : null,
         unit,
         producer: String(body.producer || "Plus-Minus").trim().slice(0, 150),
-        stock,
+        stock: effectiveStock,
         image: body.image ? String(body.image).trim().slice(0, 500) : null,
         gallery: sanitizeGalleryField(body.gallery),
         badge,
@@ -95,6 +94,7 @@ async function create(body, reqFiles = null) {
         specs,
         packOptions,
         tags,
+        variants,
         isPopular: Boolean(parseBool(body.isPopular)),
         isFeatured: Boolean(parseBool(body.isFeatured)),
         isNew: Boolean(parseBool(body.isNew)),
@@ -179,19 +179,11 @@ async function update(idOrSlug, body, reqFiles = null) {
     payload.specs = validateProductSpecs(body.specs);
   }
   if (body.packOptions !== undefined) {
-    const nextPackOptions = validateProductStringArray(body.packOptions, {
+    payload.packOptions = validateProductStringArray(body.packOptions, {
       fieldName: "packOptions",
       maxItems: 20,
       maxItemLen: 100,
     });
-    const effectiveUnit = payload.unit !== undefined ? payload.unit : product.unit;
-    if (nextPackOptions.some((opt) => !arePacksCompatible(effectiveUnit, opt))) {
-      throw new AppError(
-        "Փաթեթավորման տարբերակները պետք է համապատասխանեն ապրանքի չափման միավորին",
-        400,
-      );
-    }
-    payload.packOptions = nextPackOptions;
   } else if (payload.unit !== undefined) {
     payload.packOptions = filterCompatiblePackOptions(payload.unit, product.packOptions);
   }
@@ -201,6 +193,13 @@ async function update(idOrSlug, body, reqFiles = null) {
       maxItems: 30,
       maxItemLen: 60,
     });
+  }
+  if (body.variants !== undefined) {
+    const validatedVariants = validateProductVariants(body.variants);
+    payload.variants = validatedVariants;
+    if (validatedVariants.length > 0) {
+      payload.stock = validatedVariants.reduce((sum, v) => sum + v.stock, 0);
+    }
   }
   for (const boolKey of [
     "isPopular",

@@ -17,6 +17,7 @@ export interface Subcategory {
   slug: string
   name: string
   itemCount: number
+  files?: FileItem[]
   subcategories?: Subcategory[]
 }
 
@@ -31,6 +32,17 @@ export interface ProductSpecs {
   shelfLife: string
   storage: string
   calories?: string
+}
+
+export interface ProductVariant {
+  id: string
+  label: string
+  color: string
+  stock: number
+  slideIndex?: number
+  slideIndices?: number[]
+  image?: string
+  images?: string[]
 }
 
 export interface Product {
@@ -56,11 +68,13 @@ export interface Product {
   specs: ProductSpecs
   packOptions: string[]
   tags: string[]
+  variants?: ProductVariant[]
   isPopular?: boolean
   isFeatured?: boolean
   isNew?: boolean
   isTopSelling?: boolean
   isTrending?: boolean
+  soldCount?: number
   isDealOfTheDay?: boolean
   dealEndsAtHours?: number
   updatedAt?: string
@@ -118,12 +132,15 @@ export interface StoredCartItem {
   id: string
   quantity: number
   selectedPack?: string
+  variantId?: string
 }
 
 export interface CartItem {
   product: Product
   quantity: number
   selectedPack: string
+  variantId?: string
+  variant?: ProductVariant
 }
 
 export interface ToastItem {
@@ -147,6 +164,9 @@ export interface OrderLocation {
 export interface OrderItemSummary {
   productName: string
   selectedPack: string
+  variantId?: string | null
+  variantLabel?: string | null
+  variantColor?: string | null
   quantity: number
   unitPrice: number
   lineTotal: number
@@ -181,7 +201,7 @@ export interface ProductFilter {
   query?: string
   maxPrice?: number
   tags?: string[]
-  tab?: 'all' | 'featured' | 'popular' | 'new' | 'deals' | 'dairy' | 'fruits'
+  tab?: 'all' | 'featured' | 'popular' | 'new' | 'deals'
   sort?: SortOption
   page?: number
   limit?: number

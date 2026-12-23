@@ -14,6 +14,12 @@ const { Op, fn, col, literal } = DB.Sequelize;
 
 const ADMIN_DASHBOARD_CACHE_KEY = "admin:analytics:dashboard";
 const ADMIN_DASHBOARD_CACHE_TTL = 20;
+// Actual revenue: only paid orders that are confirmed or beyond (never pending/cancelled/unpaid).
+const PAID_REVENUE_SQL = literal(
+  "CASE WHEN status IN ('CONFIRMED','OUT_FOR_DELIVERY','DELIVERED') AND paymentStatus = 'paid' THEN total ELSE 0 END",
+);
+// Gross value of all non-cancelled orders (shown separately from revenue).
+const ORDER_VALUE_SQL = literal("CASE WHEN status != 'CANCELLED' THEN total ELSE 0 END");
 const CATEGORY_CHART_COLORS = [
   "#10B468",
   "#F59E0B",
@@ -55,13 +61,7 @@ async function getDashboardAnalytics({ fresh = false } = {}) {
       attributes: [
         [literal("DATE(createdAt)"), "day"],
         [fn("COUNT", col("id")), "orders"],
-        [
-          fn(
-            "SUM",
-            literal("CASE WHEN status != 'CANCELLED' THEN total ELSE 0 END"),
-          ),
-          "revenue",
-        ],
+        [fn("SUM", PAID_REVENUE_SQL), "revenue"],
       ],
       where: { createdAt: { [Op.gte]: rangeStart } },
       group: [literal("DATE(createdAt)")],
@@ -97,20 +97,17 @@ async function getDashboardAnalytics({ fresh = false } = {}) {
         [fn("SUM", literal("CASE WHEN status = 'PENDING_APPROVAL' THEN 1 ELSE 0 END")), "pendingOrders"],
         [fn("SUM", literal("CASE WHEN status = 'DELIVERED' THEN 1 ELSE 0 END")), "deliveredOrders"],
         [fn("SUM", literal("CASE WHEN status = 'CANCELLED' THEN 1 ELSE 0 END")), "cancelledOrders"],
-        [fn("SUM", literal("CASE WHEN status != 'CANCELLED' THEN total ELSE 0 END")), "totalRevenue"],
+        [fn("SUM", literal("CASE WHEN status IN ('PENDING_APPROVAL','CONFIRMED','OUT_FOR_DELIVERY') THEN 1 ELSE 0 END")), "activeOrders"],
+        [fn("SUM", PAID_REVENUE_SQL), "totalRevenue"],
+        [fn("SUM", ORDER_VALUE_SQL), "totalOrderValue"],
       ],
       raw: true,
     }),
     Order.findOne({
       attributes: [
         [fn("COUNT", col("id")), "todayOrders"],
-        [
-          fn(
-            "SUM",
-            literal("CASE WHEN status != 'CANCELLED' THEN total ELSE 0 END"),
-          ),
-          "todayRevenue",
-        ],
+        [fn("SUM", PAID_REVENUE_SQL), "todayRevenue"],
+        [fn("SUM", ORDER_VALUE_SQL), "todayOrderValue"],
       ],
       where: { createdAt: { [Op.gte]: todayStart } },
       raw: true,
@@ -212,11 +209,14 @@ async function getDashboardAnalytics({ fresh = false } = {}) {
       outOfStockProducts: Number(productAgg?.outOfStockProducts) || 0,
       totalOrders: Number(orderAgg?.totalOrders) || 0,
       pendingOrders: Number(orderAgg?.pendingOrders) || 0,
+      activeOrders: Number(orderAgg?.activeOrders) || 0,
       deliveredOrders: Number(orderAgg?.deliveredOrders) || 0,
       cancelledOrders: Number(orderAgg?.cancelledOrders) || 0,
       todayOrders: Number(todayOrdersAgg?.todayOrders) || 0,
       todayRevenue: Number(todayOrdersAgg?.todayRevenue) || 0,
       totalRevenue: Number(orderAgg?.totalRevenue) || 0,
+      totalOrderValue: Number(orderAgg?.totalOrderValue) || 0,
+      todayOrderValue: Number(todayOrdersAgg?.todayOrderValue) || 0,
       totalCustomers,
       activeDeals,
       totalSubscribers,

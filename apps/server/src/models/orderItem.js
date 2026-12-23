@@ -32,6 +32,18 @@ module.exports = (con, DataTypes) => {
         type: DataTypes.STRING(100),
         allowNull: false,
       },
+      variantId: {
+        type: DataTypes.STRING(64),
+        allowNull: true,
+      },
+      variantLabel: {
+        type: DataTypes.STRING(100),
+        allowNull: true,
+      },
+      variantColor: {
+        type: DataTypes.STRING(16),
+        allowNull: true,
+      },
       unitPrice: {
         type: DataTypes.INTEGER,
         allowNull: false,

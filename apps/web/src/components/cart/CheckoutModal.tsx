@@ -105,6 +105,7 @@ function CheckoutModalContent({
             onNotesChange={flow.setNotes}
             onPaymentChange={flow.setPayment}
             onDetectLocation={() => void flow.handleDetectLocation()}
+            onPickLocation={flow.handlePickLocation}
             onClearLocation={flow.handleClearLocation}
             onTurnstileToken={flow.handleTurnstileToken}
             onTurnstileExpire={flow.handleTurnstileExpire}

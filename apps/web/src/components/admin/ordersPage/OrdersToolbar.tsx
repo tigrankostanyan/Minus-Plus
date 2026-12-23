@@ -1,29 +1,36 @@
+import { Search } from 'lucide-react'
 import { AdminSelect } from '~/components/admin/AdminFormControls'
 
 const STATUS_TABS: Array<{ value: string; label: string }> = [
   { value: 'all', label: 'Բոլորը' },
   { value: 'PENDING_APPROVAL', label: 'Սպասում է' },
   { value: 'CONFIRMED', label: 'Հաստատված' },
+  { value: 'OUT_FOR_DELIVERY', label: 'Ճանապարհին' },
+  { value: 'DELIVERED', label: 'Առաքված' },
   { value: 'CANCELLED', label: 'Չեղարկված' },
 ]
 
 interface OrdersToolbarProps {
   statusFilter: string
   paymentFilter: string
+  searchInput: string
   sseConnected: boolean
   reviewCount: number
   onStatusChange: (status: string) => void
   onPaymentChange: (payment: string) => void
+  onSearchChange: (value: string) => void
   onOpenReview: () => void
 }
 
 export function OrdersToolbar({
   statusFilter,
   paymentFilter,
+  searchInput,
   sseConnected,
   reviewCount,
   onStatusChange,
   onPaymentChange,
+  onSearchChange,
   onOpenReview,
 }: OrdersToolbarProps) {
   return (
@@ -74,6 +81,19 @@ export function OrdersToolbar({
             Ձեռքով ստուգում ({reviewCount})
           </button>
         )}
+
+        <label className="relative block min-w-[200px]">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
+          <input
+            type="search"
+            value={searchInput}
+            maxLength={100}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Համար, անուն, հեռախոս"
+            aria-label="Որոնել պատվերներ"
+            className="h-8 w-full rounded-lg border border-[#E5E7EB] bg-white pl-8 pr-2.5 text-xs text-[#1A2433] outline-none placeholder:text-[#94A3B8] focus:border-[#10B468]"
+          />
+        </label>
 
         <div className="min-w-[175px]">
           <AdminSelect

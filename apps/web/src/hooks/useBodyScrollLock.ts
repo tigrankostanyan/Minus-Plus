@@ -163,6 +163,7 @@ export function useBodyScrollLock(locked: boolean): void {
 
       if (scrollbarWidth > 0) {
         body.style.paddingRight = `${computedPadding + scrollbarWidth}px`
+        docEl.style.setProperty('--pm-scrollbar-comp', `${scrollbarWidth}px`)
       }
 
       pauseSmoothScroll()
@@ -180,6 +181,7 @@ export function useBodyScrollLock(locked: boolean): void {
         const body = document.body
 
         docEl.classList.remove('pm-scroll-locked')
+        docEl.style.removeProperty('--pm-scrollbar-comp')
         docEl.style.overflow = savedHtmlOverflow
         docEl.style.overscrollBehavior = savedHtmlOverscroll
 

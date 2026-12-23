@@ -41,7 +41,7 @@ export const ServiceHighlights = memo(function ServiceHighlights() {
   return (
     <section
       aria-label="Մեր առավելությունները"
-      className="cv-auto-sm mt-14 border-t border-[#E2F2E9] bg-gradient-to-b from-[#F4FBF7] via-[#EEF9F3] to-[#F6F8F9] py-10 sm:mt-20 sm:py-12"
+      className="cv-auto-sm mt-14 border-t border-[#E2F2E9] bg-gradient-to-b from-[#F4FBF7] via-[#EEF9F3] to-[#F6F8F9] py-10 [overflow-anchor:none] sm:mt-20 sm:py-12"
     >
       <div className="container-pm grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
         {highlights.map((item) => {

@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Clock, Package, ShieldCheck } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
-import { getCategoryImageUrl } from '~/lib/media'
+import { getCategoryImageUrl, getSubcategoryImageUrl } from '~/lib/media'
 import type { Category, Subcategory } from '~/types/shop'
 import { formatDram } from '~/utils/format'
 
@@ -24,10 +24,15 @@ export function ShopCategoryHero({
     contact?.deliveryDuration?.trim() ||
     contact?.workingHours?.deliveryDuration?.trim() ||
     '35-50 րոպե'
-  const activePhoto = activeCategory
-    ? getCategoryImageUrl(activeCategory.files, 'small') ||
-      getCategoryImageUrl(activeCategory.files, 'large')
-    : undefined
+  const activePhoto =
+    (activeSubcategory
+      ? getSubcategoryImageUrl(activeSubcategory.files, 'small') ||
+        getSubcategoryImageUrl(activeSubcategory.files, 'large')
+      : null) ||
+    (activeCategory
+      ? getCategoryImageUrl(activeCategory.files, 'small') ||
+        getCategoryImageUrl(activeCategory.files, 'large')
+      : undefined)
   const activeIsCutout = Boolean(activePhoto && /\.(jpe?g)$/i.test(activePhoto))
 
   return (
@@ -59,7 +64,7 @@ export function ShopCategoryHero({
             Շաբաթվա լավագույն առաջարկները
           </h2>
           <p className="mt-1 hidden text-xs text-[#4B5563] sm:block md:text-sm">
-            Թարմ օրգանական մթերքներ և հատուկ զեղչեր՝ արագ առաքումով
+            Թարմ մթերքներ և հատուկ զեղչեր՝ արագ առաքումով
           </p>
         </div>
       </Link>

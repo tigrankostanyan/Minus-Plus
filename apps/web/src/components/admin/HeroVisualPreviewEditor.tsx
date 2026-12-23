@@ -76,7 +76,7 @@ export function HeroVisualPreviewEditor({
                 <button
                   type="button"
                   onClick={() => onEditSlide(currentSlide)}
-                  className="absolute inset-0 z-10 flex items-center justify-center bg-black/0 transition-colors duration-200 group-hover/hero:bg-black/30"
+                  className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-black/0 transition-colors duration-200 group-hover/hero:bg-black/30 active:scale-100"
                 >
                   <span className="flex scale-95 items-center gap-2 rounded-lg bg-white/95 px-4 py-2 text-xs font-bold text-[#1A2433] opacity-0 shadow-lg backdrop-blur-xs transition-all duration-200 group-hover/hero:scale-100 group-hover/hero:opacity-100">
                     <Camera className="h-4 w-4 text-[#10B468]" />
@@ -228,7 +228,7 @@ export function HeroVisualPreviewEditor({
                     <button
                       type="button"
                       onClick={() => onEditBanner(banner)}
-                      className="absolute inset-0 z-10 flex items-center justify-center bg-black/0 transition-colors duration-200 group-hover/side:bg-black/35"
+                      className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-black/0 transition-colors duration-200 group-hover/side:bg-black/35 active:scale-100"
                     >
                       <span className="flex scale-95 items-center gap-1.5 rounded-lg bg-white/95 px-3.5 py-2 text-xs font-bold text-[#1A2433] opacity-0 shadow-lg backdrop-blur-xs transition-all duration-200 group-hover/side:scale-100 group-hover/side:opacity-100">
                         <Camera className="h-3.5 w-3.5 text-[#10B468]" />

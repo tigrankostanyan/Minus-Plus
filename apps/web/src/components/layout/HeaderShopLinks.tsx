@@ -61,7 +61,7 @@ export function HeaderWishlistLink({ compact = false }: { compact?: boolean }) {
           }`}
         />
         <span
-          className={`flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
+          className={`flex h-4.5 min-w-4.5 items-center justify-center rounded-[5px] px-1 text-[10px] font-bold ${
             wishlistCount > 0 ? 'bg-rose-500 text-white' : 'bg-rose-50 text-rose-600'
           }`}
         >
@@ -85,15 +85,15 @@ export function HeaderWishlistLink({ compact = false }: { compact?: boolean }) {
       <span className="relative">
         <Heart
           aria-hidden="true"
-          className={`h-[22px] w-[22px] stroke-[1.8] ${
-            wishlistCount > 0 ? 'fill-white text-white' : 'text-white'
+          className={`h-[22px] w-[22px] stroke-[1.8] transition-colors ${
+            wishlistCount > 0
+              ? 'fill-[#FF4D6D] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.18)]'
+              : 'text-white'
           }`}
         />
         <span
-          className={`absolute -right-2 -top-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none ${
-            wishlistCount > 0
-              ? 'bg-rose-500 text-white'
-              : 'bg-white/25 text-white'
+          className={`absolute -right-2 -top-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-[5px] bg-white px-1 text-[10px] font-extrabold leading-none shadow-[0_1px_2px_rgba(0,0,0,0.08)] ${
+            wishlistCount > 0 ? 'text-rose-500' : 'text-[#0E9F5A]'
           }`}
         >
           {wishlistCount}
@@ -120,7 +120,7 @@ export function HeaderCartLink({ compact = false }: { compact?: boolean }) {
       >
         <span className="sr-only">Զամբյուղ՝ </span>
         <ShoppingCart aria-hidden="true" className="h-4 w-4 stroke-[1.8] text-[#10B468]" />
-        <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#10B468] px-1 text-[10px] font-bold text-white">
+        <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-[5px] bg-[#10B468] px-1 text-[10px] font-bold text-white">
           {cartCount}
         </span>
         <span className="hidden whitespace-nowrap font-semibold text-[#1A2433] sm:inline">
@@ -142,7 +142,7 @@ export function HeaderCartLink({ compact = false }: { compact?: boolean }) {
       <span className="sr-only">Զամբյուղ՝ </span>
       <span className="relative">
         <ShoppingCart aria-hidden="true" className="h-[22px] w-[22px] stroke-[1.8] text-white" />
-        <span className="absolute -right-2.5 -top-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-white px-1 text-[10px] font-extrabold leading-none text-[#0E9F5A]">
+        <span className="absolute -right-2.5 -top-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-[5px] bg-white px-1 text-[10px] font-extrabold leading-none text-[#0E9F5A] shadow-[0_1px_2px_rgba(0,0,0,0.08)]">
           {cartCount}
         </span>
       </span>

@@ -23,7 +23,12 @@ export interface PlaceOrderInput {
   total?: number
   status?: OrderStatus
   deliveryTimeframe?: string | null
-  orderedItems?: Array<{ productId: string; selectedPack: string; quantity: number }>
+  orderedItems?: Array<{
+    productId: string
+    selectedPack: string
+    quantity: number
+    variantId?: string
+  }>
 }
 
 export interface DeliveryRules {
@@ -52,10 +57,10 @@ export interface ShopSnapshot {
 }
 
 export interface ShopActions {
-  addToCart: (product: Product, quantity?: number, selectedPack?: string) => void
+  addToCart: (product: Product, quantity?: number, selectedPack?: string, variantId?: string) => void
   addMultipleToCart: (products: Product[]) => void
-  removeFromCart: (productId: string, selectedPack?: string) => void
-  updateQuantity: (productId: string, quantity: number, selectedPack?: string) => void
+  removeFromCart: (productId: string, selectedPack?: string, variantId?: string) => void
+  updateQuantity: (productId: string, quantity: number, selectedPack?: string, variantId?: string) => void
   clearCart: () => void
   setProductStock: (productId: string, newStock: number) => void
   deductCartStock: () => void

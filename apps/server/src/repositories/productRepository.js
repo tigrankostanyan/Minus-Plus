@@ -20,6 +20,7 @@ const CARD_PRODUCT_ATTRIBUTES = [
   "gallery",
   "packOptions",
   "tags",
+  "variants",
   "isPopular",
   "isFeatured",
   "isNew",

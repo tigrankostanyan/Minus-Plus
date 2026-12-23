@@ -99,7 +99,7 @@ export function AboutHeroSection({
               type="button"
               disabled={uploadingImage}
               onClick={() => imageInputRef.current?.click()}
-              className="absolute inset-0 z-10 flex items-center justify-center bg-black/0 transition-colors duration-200 group-hover/aboutimg:bg-black/35"
+              className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-black/0 transition-colors duration-200 group-hover/aboutimg:bg-black/35 active:scale-100"
             >
               <span className="flex scale-95 items-center gap-2 rounded-xl bg-white/95 px-4 py-2.5 text-xs font-bold text-[#1A2433] opacity-0 shadow-lg transition-all duration-200 group-hover/aboutimg:scale-100 group-hover/aboutimg:opacity-100">
                 {uploadingImage ? (

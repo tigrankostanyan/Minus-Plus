@@ -1,15 +1,15 @@
-import { memo, useMemo } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Heart, Minus, Plus, ShoppingCart } from 'lucide-react'
 import {
   useCartPackQuantity,
   useIsWishlisted,
   useMaxAddablePackQuantity,
-  useProductStock,
   useShopActions,
+  useVariantStock,
 } from '~/hooks/useShopStore'
-import type { Product, ProductBadgeType } from '~/types/shop'
-import { getDefaultPack } from '~/utils/cartHelpers'
+import type { Product, ProductBadgeType, ProductVariant } from '~/types/shop'
+import { getDefaultPack, resolveProductVariant } from '~/utils/cartHelpers'
 import { calcDiscountPercent, formatDram } from '~/utils/format'
 import { ProductCardSlider } from './ProductCardSlider'
 
@@ -54,13 +54,16 @@ function ProductWishlistButton({ product }: { product: Product }) {
 function ProductCardAction({
   product,
   liveStock,
+  selectedVariant,
 }: {
   product: Product
   liveStock: number
+  selectedVariant?: ProductVariant
 }) {
   const defaultPack = getDefaultPack(product)
-  const packQuantity = useCartPackQuantity(product.id, defaultPack)
-  const maxAddable = useMaxAddablePackQuantity(product, defaultPack)
+  const variantId = selectedVariant?.id
+  const packQuantity = useCartPackQuantity(product.id, defaultPack, variantId)
+  const maxAddable = useMaxAddablePackQuantity(product, defaultPack, variantId)
   const { addToCart, updateQuantity } = useShopActions()
   const outOfStock = liveStock <= 0
   const inCart = packQuantity > 0 && !outOfStock
@@ -79,7 +82,7 @@ function ProductCardAction({
       <div className="mt-2.5 flex h-9 w-full items-center justify-between overflow-hidden rounded-[8px] bg-[#ECF9F2] px-1.5 text-[#0E9F5A]">
         <button
           type="button"
-          onClick={() => updateQuantity(product.id, packQuantity - 1, defaultPack)}
+          onClick={() => updateQuantity(product.id, packQuantity - 1, defaultPack, variantId)}
           aria-label="Պակասեցնել քանակը"
           className="flex h-7 w-8 items-center justify-center rounded-[6px] transition-colors hover:bg-[#D8F3E5]"
         >
@@ -91,7 +94,7 @@ function ProductCardAction({
         <button
           type="button"
           disabled={atStockCap}
-          onClick={() => updateQuantity(product.id, packQuantity + 1, defaultPack)}
+          onClick={() => updateQuantity(product.id, packQuantity + 1, defaultPack, variantId)}
           aria-label="Ավելացնել քանակը"
           className="flex h-7 w-8 items-center justify-center rounded-[6px] transition-colors hover:bg-[#D8F3E5] disabled:cursor-not-allowed disabled:opacity-40"
         >
@@ -110,7 +113,7 @@ function ProductCardAction({
           ? `${product.name} — պահեստի առավելագույն քանակը զամբյուղում է`
           : `Ավելացնել ${product.name} զամբյուղ`
       }
-      onClick={() => addToCart(product, 1, defaultPack)}
+      onClick={() => addToCart(product, 1, defaultPack, variantId)}
       className="pm-btn-gradient mt-2.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-[8px] px-3 text-xs font-bold text-white active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[#F3F4F6] disabled:text-[#9CA3AF] disabled:shadow-none disabled:active:scale-100"
     >
       <ShoppingCart className="h-3.5 w-3.5 shrink-0" />
@@ -124,12 +127,48 @@ export const ProductCard = memo(function ProductCard({
   priority = false,
   deferred = false,
 }: ProductCardProps) {
-  const liveStock = useProductStock(product.id, product.stock)
-  const outOfStock = liveStock <= 0
-  const sliderImages = useMemo(
-    () => (product.gallery.length > 0 ? product.gallery : [product.image]),
-    [product.gallery, product.image],
+  const variants = product.variants ?? []
+  const hasVariants = variants.length > 0
+  const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(
+    () => resolveProductVariant(product)?.id,
   )
+  const selectedVariant = useMemo(
+    () => (hasVariants ? resolveProductVariant(product, selectedVariantId) : undefined),
+    [hasVariants, product, selectedVariantId],
+  )
+  const liveStock = useVariantStock(product, selectedVariant?.id)
+  const outOfStock = liveStock <= 0
+  const sliderImages = useMemo(() => {
+    if (hasVariants) {
+      const variantCovers = variants
+        .map((v) => v.images?.[0] || v.image)
+        .filter((u): u is string => Boolean(u))
+      if (variantCovers.length > 0) {
+        return variantCovers.slice(0, 3)
+      }
+    }
+    const all = product.gallery.length > 0 ? product.gallery : [product.image]
+    return all.slice(0, 3)
+  }, [hasVariants, variants, product.gallery, product.image])
+  const activeSlideIndex = useMemo(() => {
+    if (!selectedVariant) return undefined
+    const vIdx = variants.findIndex((v) => v.id === selectedVariant.id)
+    if (vIdx >= 0 && vIdx < sliderImages.length) return vIdx
+    return 0
+  }, [selectedVariant, variants, sliderImages.length])
+
+  const handleSliderIndexChange = useCallback(
+    (slideIdx: number) => {
+      if (!hasVariants) return
+      const matched = variants[slideIdx]
+      if (matched) {
+        setSelectedVariantId(matched.id)
+      }
+    },
+    [hasVariants, variants],
+  )
+
+  const linkSearch = selectedVariant ? { variant: selectedVariant.id } : undefined
   const hasDiscount = Boolean(product.oldPrice && product.oldPrice > product.price)
   const discountPercent = hasDiscount ? calcDiscountPercent(product.price, product.oldPrice) : 0
   const badgeClass = product.badge ? BADGE_STYLES[product.badge.type] : null
@@ -149,6 +188,9 @@ export const ProductCard = memo(function ProductCard({
           name={product.name}
           images={sliderImages}
           priority={priority}
+          activeIndex={activeSlideIndex}
+          onIndexChange={hasVariants ? handleSliderIndexChange : undefined}
+          linkSearch={linkSearch}
         />
 
         {discountPercent > 0 ? (
@@ -166,6 +208,7 @@ export const ProductCard = memo(function ProductCard({
         <Link
           to="/product/$productId"
           params={{ productId: product.id }}
+          search={linkSearch}
           className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-30 hidden h-9 translate-y-1 items-center justify-center rounded-[8px] border border-white/60 bg-white/85 text-xs font-bold text-[#1A2433] opacity-0 shadow-sm backdrop-blur-md transition-all duration-200 hover:bg-white hover:text-[#0E9F5A] group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 sm:flex"
         >
           Դիտել ապրանքը
@@ -211,13 +254,18 @@ export const ProductCard = memo(function ProductCard({
         <Link
           to="/product/$productId"
           params={{ productId: product.id }}
+          search={linkSearch}
           className="mt-1 line-clamp-2 min-h-[2.25rem] text-[13px] font-normal leading-[1.125rem] text-[#374151] transition-colors hover:text-[#0E9F5A]"
         >
           {product.name}
         </Link>
 
         <div className="mt-auto">
-          <ProductCardAction product={product} liveStock={liveStock} />
+          <ProductCardAction
+            product={product}
+            liveStock={liveStock}
+            selectedVariant={selectedVariant}
+          />
         </div>
       </div>
     </article>
