@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
-import { Check, SlidersHorizontal, X } from 'lucide-react'
-import { ATTRIBUTE_OPTIONS, PRICE_FILTER_MAX, PRICE_FILTER_MIN } from '~/constants/shop'
+import { SlidersHorizontal, X } from 'lucide-react'
+import { PRICE_FILTER_MAX, PRICE_FILTER_MIN } from '~/constants/shop'
 import type { SortOption } from '~/types/shop'
 import { formatDram } from '~/utils/format'
 import { ShopControls } from './ShopControls'
@@ -38,13 +38,11 @@ export function ShopFilterBar({
   const rangeId = useId()
   const initialMax = activeMaxPrice ?? PRICE_FILTER_MAX
   const [draftMaxPrice, setDraftMaxPrice] = useState(initialMax)
-  const [draftTags, setDraftTags] = useState<string[]>(activeTags)
 
   useEffect(() => {
     if (!filtersOpen) return
     setDraftMaxPrice(activeMaxPrice ?? PRICE_FILTER_MAX)
-    setDraftTags(activeTags)
-  }, [filtersOpen, activeMaxPrice, activeTags])
+  }, [filtersOpen, activeMaxPrice])
 
   useEffect(() => {
     if (!filtersOpen) return
@@ -64,21 +62,14 @@ export function ShopFilterBar({
     Math.max(PRICE_FILTER_MIN, Math.round(draftMaxPrice / 100) * 100),
   )
 
-  const toggleTag = (key: string) => {
-    setDraftTags((prev) =>
-      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
-    )
-  }
-
   const handleApply = () => {
     const effectiveMaxPrice = roundedPrice >= PRICE_FILTER_MAX ? undefined : roundedPrice
-    onApplyPriceAndTags(effectiveMaxPrice, draftTags)
+    onApplyPriceAndTags(effectiveMaxPrice, [])
     setFiltersOpen(false)
   }
 
   const handleResetAll = () => {
     setDraftMaxPrice(PRICE_FILTER_MAX)
-    setDraftTags([])
     controlsProps.onResetFilters()
     setFiltersOpen(false)
   }
@@ -156,7 +147,7 @@ export function ShopFilterBar({
               </button>
             )}
 
-            <div className="space-y-3 border-b border-[#F1F3F5] pb-5">
+            <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold text-[#1A2433]">Գին, ֏</span>
                 <span className="text-xs font-semibold tabular-nums text-[#0E9F5A]">
@@ -201,36 +192,6 @@ export function ShopFilterBar({
                     {formatDram(roundedPrice)}
                   </span>
                 </div>
-              </div>
-            </div>
-
-            <div className="space-y-2.5">
-              <span className="block text-sm font-bold text-[#1A2433]">Հատկանիշներ</span>
-              <div className="space-y-1.5">
-                {ATTRIBUTE_OPTIONS.map((opt) => {
-                  const checked = draftTags.includes(opt.key)
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => toggleTag(opt.key)}
-                      className="flex w-full items-center gap-3 rounded-[8px] px-2 py-2 text-left text-sm transition-colors hover:bg-[#F7F8FA]"
-                    >
-                      <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border transition-colors ${
-                          checked
-                            ? 'border-[#10B468] bg-gradient-to-br from-[#1FD37F] to-[#10B468] text-white'
-                            : 'border-[#D1D5DB] bg-white'
-                        }`}
-                      >
-                        {checked && <Check className="h-3.5 w-3.5 stroke-[2.5]" />}
-                      </span>
-                      <span className={checked ? 'font-semibold text-[#1A2433]' : 'text-[#374151]'}>
-                        {opt.label}
-                      </span>
-                    </button>
-                  )
-                })}
               </div>
             </div>
           </div>

@@ -8,6 +8,7 @@ import {
   getLineStockUnits,
   getMaxAddablePackQuantity,
   getStoredCartStockUnits,
+  hasOrderableProductPrice,
   matchesCartEntry,
   resolveEntryPack,
   resolveProductVariant,
@@ -27,6 +28,9 @@ export function addProductToStoredCart(
   const variant = resolveProductVariant(product, variantId)
   const effVariantId = variant?.id
   const liveStock = getEffectiveVariantStock(product, stockOverrides, effVariantId)
+  if (!hasOrderableProductPrice(product, pack)) {
+    return { nextEntries: entries, status: 'invalid-price', liveStock, addedQty: 0, pack, variant }
+  }
   if (liveStock <= 0) {
     return { nextEntries: entries, status: 'out-of-stock', liveStock, addedQty: 0, pack, variant }
   }
@@ -92,6 +96,7 @@ export function addMultipleProductsToStoredCart(
   }
 
   for (const product of products) {
+    if (!hasOrderableProductPrice(product)) continue
     const variant = resolveProductVariant(product)
     const effVariantId = variant?.id
     const stockKey = effVariantId ? `${product.id}::${effVariantId}` : product.id
@@ -180,6 +185,10 @@ export function updateStoredCartQuantity(
     ? getEffectiveVariantStock(cachedProduct, stockOverrides, effVariantId)
     : normalizedQty
   const targetPack = cachedProduct ? resolveEntryPack(cachedProduct, target.selectedPack) : ''
+  const isDecrement = normalizedQty < target.quantity
+  if (cachedProduct && !hasOrderableProductPrice(cachedProduct, targetPack)) {
+    return removeProductFromStoredCart(entries, productId, selectedPack, productCache, effVariantId)
+  }
   const otherUnits = cachedProduct
     ? Math.max(
         0,
@@ -187,7 +196,6 @@ export function updateStoredCartQuantity(
           getLineStockUnits(cachedProduct, targetPack, target.quantity),
       )
     : 0
-  const isDecrement = normalizedQty < target.quantity
   // Allow decrementing cleanly against liveStock when combined multi-pack quantities exceed it.
   const maxForLine = cachedProduct
     ? getMaxPackQuantity(

@@ -147,6 +147,16 @@ export function createCartActions({
       const toastImage = result.variant?.image || product.image
       const variantSuffix = result.variant ? ` · ${result.variant.label}` : ''
 
+      if (result.status === 'invalid-price') {
+        toast?.pushToast({
+          title: 'Գինը սահմանված չէ',
+          subtitle: 'Այս ապրանքը ներկայումս հնարավոր չէ ավելացնել զամբյուղ',
+          image: toastImage,
+          type: 'info',
+        })
+        return
+      }
+
       if (result.status === 'out-of-stock') {
         toast?.pushToast({
           title: 'Սպառված է',

@@ -16,7 +16,12 @@ registerHooks({
   },
 })
 
-const { addProductToStoredCart } = await import('../src/utils/cartHelpers.ts')
+const {
+  addMultipleProductsToStoredCart,
+  addProductToStoredCart,
+  computeCartTotals,
+} = await import('../src/utils/cartHelpers.ts')
+const { buildLiveOrderItems } = await import('../src/components/cart/checkout/types.ts')
 
 function makeProduct(overrides = {}) {
   return {
@@ -110,4 +115,30 @@ test('Product color variants maintain separate cart lines and independent per-va
       { variantId: 'v-lemon', quantity: 1 },
     ],
   )
+})
+
+test('blocks zero-priced products from cart addition, totals, and checkout payload', () => {
+  const zeroPriced = makeProduct({ id: 'p-zero', price: 0, stock: 10, unit: 'հատ', packOptions: [] })
+  const priced = makeProduct({ id: 'p-ok', price: 680, stock: 10, unit: 'հատ', packOptions: [] })
+
+  const single = addProductToStoredCart([], zeroPriced, 1, {})
+  assert.equal(single.status, 'invalid-price')
+  assert.equal(single.addedQty, 0)
+  assert.deepEqual(single.nextEntries, [])
+
+  const multi = addMultipleProductsToStoredCart([], [zeroPriced, priced], {})
+  assert.equal(multi.addedCount, 1)
+  assert.deepEqual(multi.nextEntries.map((e) => e.id), ['p-ok'])
+
+  const mixedCart = [
+    { product: zeroPriced, quantity: 3, selectedPack: 'հատ' },
+    { product: priced, quantity: 1, selectedPack: 'հատ' },
+  ]
+  const totals = computeCartTotals(mixedCart, {}, 10000, 800)
+  assert.equal(totals.cartCount, 1)
+  assert.equal(totals.cartSubtotal, 680)
+
+  const live = buildLiveOrderItems(mixedCart, {})
+  assert.equal(live.totalItemsCount, 1)
+  assert.deepEqual(live.items.map((i) => i.productId), ['p-ok'])
 })

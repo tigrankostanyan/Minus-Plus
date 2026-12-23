@@ -8,9 +8,9 @@
     color: #ffffff;
     box-shadow: 0 4px 12px -4px rgba(16, 180, 104, 0.22);
     transition:
-      background-position 450ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 350ms ease,
-      border-color 260ms ease,
+      background-position 650ms cubic-bezier(0.25, 0.1, 0.25, 1),
+      box-shadow 400ms ease,
+      border-color 280ms ease,
       transform 260ms ease,
       opacity 260ms ease;
   }
@@ -23,13 +23,15 @@
     pointer-events: none;
     background: linear-gradient(
       110deg,
-      transparent 22%,
-      rgba(255, 255, 255, 0.26) 50%,
-      transparent 78%
+      transparent 12%,
+      rgba(255, 255, 255, 0.16) 50%,
+      transparent 88%
     );
     opacity: 0;
-    transform: translateX(120%);
-    transition: opacity 220ms ease;
+    transform: translateX(115%);
+    transition:
+      opacity 260ms ease,
+      transform 0ms linear 260ms;
   }
 
   .pm-btn-gradient:hover:not(:disabled) {
@@ -40,10 +42,10 @@
   .pm-btn-gradient:hover:not(:disabled)::after,
   .btn-primary:hover:not(:disabled)::after {
     opacity: 1;
-    transform: translateX(-120%);
+    transform: translateX(-115%);
     transition:
-      transform 560ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 140ms ease;
+      transform 950ms cubic-bezier(0.25, 0.1, 0.25, 1),
+      opacity 260ms ease;
   }
 
   .pm-btn-gradient:disabled {
@@ -73,11 +75,11 @@
     border-radius: 0.375rem;
     box-shadow: 0 4px 12px -4px rgba(16, 180, 104, 0.22);
     transition:
-      background-position 450ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 260ms ease,
-      box-shadow 350ms ease,
-      transform 200ms ease,
-      opacity 200ms ease;
+      background-position 650ms cubic-bezier(0.25, 0.1, 0.25, 1),
+      border-color 280ms ease,
+      box-shadow 400ms ease,
+      transform 220ms ease,
+      opacity 220ms ease;
   }
 
   .btn-primary:hover:not(:disabled) {

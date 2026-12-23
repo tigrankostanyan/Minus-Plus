@@ -268,4 +268,28 @@ describe("orderService.createOrder", () => {
       orderService.createOrder({ ...baseOrderBody, deliveryDistrict: "Չսպասարկվող" }),
     ).rejects.toMatchObject({ statusCode: 400 });
   });
+
+  test("rejects order when any item has 0 or invalid price (even alongside priced items)", async () => {
+    const priced = makeProduct({ id: 1, sku: "pm-1", name: "Egoo", price: 680, stock: 10 });
+    const zeroPriced = makeProduct({ id: 2, sku: "pm-2", name: "ABC", price: 0, stock: 10 });
+    mockOrderModel.findOne.mockResolvedValue(null);
+    mockProductModel.findAll
+      .mockResolvedValueOnce([priced, zeroPriced])
+      .mockResolvedValueOnce([priced, zeroPriced]);
+
+    await expect(
+      orderService.createOrder({
+        ...baseOrderBody,
+        items: [
+          { productId: "pm-1", quantity: 1, selectedPack: "1 հատ" },
+          { productId: "pm-2", quantity: 2, selectedPack: "1 հատ" },
+        ],
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    expect(priced.update).not.toHaveBeenCalled();
+    expect(zeroPriced.update).not.toHaveBeenCalled();
+    expect(mockOrderModel.create).not.toHaveBeenCalled();
+    expect(mockBroadcastAdminOrderEvent).not.toHaveBeenCalled();
+  });
 });

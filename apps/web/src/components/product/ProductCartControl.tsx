@@ -8,7 +8,7 @@ import {
   useShopActions,
 } from '~/hooks/useShopStore'
 import type { Product } from '~/types/shop'
-import { getDefaultPack } from '~/utils/cartHelpers'
+import { getDefaultPack, hasOrderableProductPrice } from '~/utils/cartHelpers'
 
 type CartControlVariant = 'card' | 'card-pill' | 'deal' | 'autocomplete'
 
@@ -18,8 +18,8 @@ interface ProductCartControlProps {
 }
 
 const OUT_OF_STOCK_CLASSES: Record<'card' | 'deal', string> = {
-  card: 'h-8.5 shrink-0 whitespace-nowrap cursor-not-allowed rounded-xl border border-gray-200 bg-gray-100 px-2.5 text-[11px] font-semibold text-gray-400 sm:h-9 sm:px-3 sm:text-xs',
-  deal: 'h-8 shrink-0 whitespace-nowrap cursor-not-allowed rounded-xl border border-gray-200 bg-gray-100 px-2.5 text-xs font-semibold text-gray-400',
+  card: 'h-8.5 shrink-0 whitespace-nowrap cursor-not-allowed rounded-xl border border-gray-200 bg-gray-100 px-2.5 text-[11px] font-semibold text-gray-500 opacity-65 sm:h-9 sm:px-3 sm:text-xs',
+  deal: 'h-8 shrink-0 whitespace-nowrap cursor-not-allowed rounded-xl border border-gray-200 bg-gray-100 px-2.5 text-xs font-semibold text-gray-500 opacity-65',
 }
 
 const ADD_BUTTON_CLASSES: Record<Exclude<CartControlVariant, 'card-pill'>, string> = {
@@ -38,27 +38,29 @@ export const ProductCartControl = memo(function ProductCartControl({
   const maxAddable = useMaxAddablePackQuantity(product, defaultPack)
   const { addToCart, updateQuantity } = useShopActions()
   const atStockCap = maxAddable <= 0
+  const isUnpriced = !hasOrderableProductPrice(product, defaultPack)
 
-  if (liveStock <= 0) {
+  if (liveStock <= 0 || isUnpriced) {
+    const label = liveStock <= 0 ? 'Քանակն ավարտվել է' : 'Գինը նշված չէ'
     if (variant === 'card-pill') {
       return (
-        <span className="inline-flex h-7 items-center whitespace-nowrap rounded-full bg-rose-50 px-2.5 text-[10px] font-bold text-rose-500">
-          Սպառված է
+        <span className="inline-flex h-7 items-center whitespace-nowrap rounded-full bg-rose-50 px-2.5 text-[10px] font-bold text-rose-500 opacity-80">
+          {liveStock <= 0 ? 'Ավարտվել է' : label}
         </span>
       )
     }
 
     if (variant === 'autocomplete') {
       return (
-        <span className="inline-flex h-8 items-center whitespace-nowrap rounded-xl border border-rose-200 bg-rose-50 px-2.5 text-[10px] font-bold text-rose-500">
-          Սպառված է
+        <span className="inline-flex h-8 items-center whitespace-nowrap rounded-xl border border-rose-200 bg-rose-50 px-2.5 text-[10px] font-bold text-rose-500 opacity-80">
+          {label}
         </span>
       )
     }
 
     return (
       <button type="button" disabled className={OUT_OF_STOCK_CLASSES[variant]}>
-        Սպառված է
+        {label}
       </button>
     )
   }

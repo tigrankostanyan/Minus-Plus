@@ -218,6 +218,26 @@ async function resolveAndLockOrderItems(rawItems, t) {
       }
     }
 
+    const dealPrice = dealByProductId.get(product.id);
+    // Use regular expiry-aware price, lowered only by an active deal.
+    const effectiveProductPrice = resolveRegularPrice(product).price;
+    const basePrice =
+      dealPrice !== undefined && Math.round(dealPrice) < effectiveProductPrice
+        ? Math.round(dealPrice)
+        : effectiveProductPrice;
+    const unitPrice = getPackPrice(basePrice, product.unit, packOptions, selectedPack);
+    if (
+      !Number.isFinite(basePrice) ||
+      basePrice <= 0 ||
+      !Number.isFinite(unitPrice) ||
+      unitPrice <= 0
+    ) {
+      throw new AppError(
+        `«${product.name}» ապրանքի գինը սահմանված չէ և պատվիրել հնարավոր չէ`,
+        400,
+      );
+    }
+
     totalQtyByProductId.set(
       reqItem.productId,
       (totalQtyByProductId.get(reqItem.productId) || 0) + reqItem.qty,
@@ -233,6 +253,7 @@ async function resolveAndLockOrderItems(rawItems, t) {
       selectedPack,
       stockUnits,
       matchedVariant,
+      unitPrice,
     });
   }
 
@@ -288,20 +309,18 @@ async function resolveAndLockOrderItems(rawItems, t) {
   for (const {
     reqItem,
     product,
-    packOptions,
     selectedPack,
     stockUnits,
     matchedVariant,
+    unitPrice,
   } of resolvedWithPacks) {
-    const dealPrice = dealByProductId.get(product.id);
-    // Use regular expiry-aware price, lowered only by an active deal.
-    const effectiveProductPrice = resolveRegularPrice(product).price;
-    const basePrice =
-      dealPrice !== undefined && Math.round(dealPrice) < effectiveProductPrice
-        ? Math.round(dealPrice)
-        : effectiveProductPrice;
-    const unitPrice = getPackPrice(basePrice, product.unit, packOptions, selectedPack);
     const lineTotal = unitPrice * reqItem.qty;
+    if (!Number.isFinite(lineTotal) || lineTotal <= 0) {
+      throw new AppError(
+        `«${product.name}» ապրանքի գինը սահմանված չէ և պատվիրել հնարավոր չէ`,
+        400,
+      );
+    }
     subtotal += lineTotal;
     itemCount += reqItem.qty;
 
@@ -319,6 +338,10 @@ async function resolveAndLockOrderItems(rawItems, t) {
       stockUnits,
       lineTotal,
     });
+  }
+
+  if (!Number.isFinite(subtotal) || subtotal <= 0) {
+    throw new AppError("Պատվերի ընդհանուր արժեքը պետք է լինի 0-ից մեծ", 400);
   }
 
   return { subtotal, itemCount, preparedItems };

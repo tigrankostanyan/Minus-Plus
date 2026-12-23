@@ -1,6 +1,11 @@
 import type { useCartItems } from '~/hooks/useShopStore'
 import type { CheckoutPaymentMethod, OrderLocation } from '~/types/shop'
-import { getLineStockUnits, getVariantStockKey } from '~/utils/cartHelpers'
+import {
+  getCartItemUnitPrice,
+  getLineStockUnits,
+  getVariantStockKey,
+  hasOrderableProductPrice,
+} from '~/utils/cartHelpers'
 import { getMaxPackQuantity } from '~/utils/format'
 import { isValidArmenianPhone, PHONE_ERROR_MESSAGE } from '~/utils/phone'
 import { getEffectiveStock } from '~/utils/stockStorage'
@@ -44,6 +49,12 @@ export function buildLiveOrderItems(
   const remainingStockByKey = new Map<string, number>()
 
   for (const item of cartItems) {
+    if (
+      !hasOrderableProductPrice(item.product, item.selectedPack) ||
+      getCartItemUnitPrice(item) <= 0
+    ) {
+      continue
+    }
     const pid = item.product.id
     const stockKey = getVariantStockKey(pid, item.variantId)
     const baseStock = item.variant ? item.variant.stock : item.product.stock

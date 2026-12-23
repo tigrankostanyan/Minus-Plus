@@ -11,7 +11,7 @@ import {
   useVariantStock,
 } from '~/hooks/useShopStore'
 import type { Product, ProductVariant } from '~/types/shop'
-import { resolveProductVariant } from '~/utils/cartHelpers'
+import { hasOrderableProductPrice, resolveProductVariant } from '~/utils/cartHelpers'
 import {
   calcDiscountPercent,
   filterCompatiblePackOptions,
@@ -113,6 +113,10 @@ export function ProductPurchaseBox({
     product.price,
     product.unit,
     compatiblePackOptions,
+    selectedPack,
+  )
+  const isUnpriced = !hasOrderableProductPrice(
+    { ...product, packOptions: compatiblePackOptions },
     selectedPack,
   )
   const unitOldPrice = product.oldPrice
@@ -232,7 +236,9 @@ export function ProductPurchaseBox({
               : 'Ամբողջ հասանելի քանակը զամբյուղում է'}
           </span>
         ) : (
-          <span className="font-semibold text-rose-600">Սպառված է</span>
+          <span className="font-semibold text-rose-600">
+            Այս պահին անհասանելի է · Քանակն ավարտվել է
+          </span>
         )}
         {inCartPackQty > 0 && (
           <span className="text-[#8A949E]">· {inCartPackQty} հատ արդեն զամբյուղում</span>
@@ -246,7 +252,7 @@ export function ProductPurchaseBox({
           size="lg"
           variant="pill"
           quantity={effectiveQuantity}
-          disabled={maxAddable <= 0}
+          disabled={isUnpriced || maxAddable <= 0}
           minReached={effectiveQuantity <= 1}
           maxReached={effectiveQuantity >= maxAddable}
           onDecrement={() => setQuantity(Math.max(1, effectiveQuantity - 1))}
@@ -255,21 +261,23 @@ export function ProductPurchaseBox({
 
         <button
           type="button"
-          disabled={liveStock <= 0 || maxAddable <= 0}
+          disabled={isUnpriced || liveStock <= 0 || maxAddable <= 0}
           onClick={() => addToCart(product, effectiveQuantity, selectedPack, selectedVariant?.id)}
           className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-bold leading-tight min-[360px]:gap-2 min-[360px]:px-5 min-[360px]:text-sm md:h-11 md:flex-none md:px-6 ${
-            liveStock <= 0 || maxAddable <= 0
-              ? 'cursor-not-allowed border border-gray-200 bg-gray-100 text-gray-400'
+            isUnpriced || liveStock <= 0 || maxAddable <= 0
+              ? 'cursor-not-allowed border border-gray-200 bg-gray-100 text-gray-500 opacity-65'
               : 'pm-btn-gradient shadow-[0_8px_20px_-8px_rgba(31,211,127,0.55)] active:scale-[0.99]'
           }`}
         >
           <ShoppingCart className="h-4 w-4 shrink-0" />
           <span>
             {liveStock <= 0
-              ? 'Սպառված է'
-              : maxAddable <= 0
-                ? 'Առավելագույնը զամբյուղում է'
-                : 'Ավելացնել զամբյուղի մեջ'}
+              ? 'Քանակն ավարտվել է'
+              : isUnpriced
+                ? 'Գինը սահմանված չէ'
+                : maxAddable <= 0
+                  ? 'Առավելագույնը զամբյուղում է'
+                  : 'Ավելացնել զամբյուղի մեջ'}
           </span>
         </button>
       </div>

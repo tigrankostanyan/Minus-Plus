@@ -10,6 +10,8 @@ export {
   getStoredCartQuantity,
   getStoredCartStockUnits,
   getVariantStockKey,
+  hasOrderableProductPrice,
+  isOrderablePrice,
   resolveProductVariant,
   type AddProductResult,
   type CartTotals,

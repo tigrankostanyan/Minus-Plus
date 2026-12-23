@@ -177,6 +177,7 @@ function getPackStockUnits(quantity, baseUnit, packOptions, selectedPack) {
 }
 
 function getPackPrice(basePrice, baseUnit, packOptions, selectedPack) {
+  if (!Number.isFinite(basePrice) || basePrice <= 0) return 0;
   const ratio = getPackMultiplier(baseUnit, packOptions, selectedPack);
   if (ratio === 1) return basePrice;
   return Math.max(10, Math.round((basePrice * ratio) / 10) * 10);

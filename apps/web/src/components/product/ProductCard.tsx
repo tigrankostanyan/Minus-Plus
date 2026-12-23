@@ -9,7 +9,11 @@ import {
   useVariantStock,
 } from '~/hooks/useShopStore'
 import type { Product, ProductBadgeType, ProductVariant } from '~/types/shop'
-import { getDefaultPack, resolveProductVariant } from '~/utils/cartHelpers'
+import {
+  getDefaultPack,
+  hasOrderableProductPrice,
+  resolveProductVariant,
+} from '~/utils/cartHelpers'
 import { calcDiscountPercent, formatDram } from '~/utils/format'
 import { ProductCardSlider } from './ProductCardSlider'
 
@@ -66,13 +70,26 @@ function ProductCardAction({
   const maxAddable = useMaxAddablePackQuantity(product, defaultPack, variantId)
   const { addToCart, updateQuantity } = useShopActions()
   const outOfStock = liveStock <= 0
-  const inCart = packQuantity > 0 && !outOfStock
-  const atStockCap = maxAddable <= 0 && !outOfStock
+  const isUnpriced = !hasOrderableProductPrice(product, defaultPack)
+  const inCart = packQuantity > 0 && !outOfStock && !isUnpriced
+  const atStockCap = maxAddable <= 0 && !outOfStock && !isUnpriced
 
   if (outOfStock) {
     return (
-      <div className="mt-2.5 flex h-9 w-full items-center justify-center rounded-[8px] bg-[#F3F4F6] text-xs font-semibold text-[#9CA3AF]">
-        Սպառված է
+      <button
+        type="button"
+        disabled
+        className="mt-2.5 flex h-9 w-full cursor-not-allowed items-center justify-center rounded-[8px] border border-[#E5E7EB] bg-[#F3F4F6] px-2 text-xs font-semibold text-[#6B7280] opacity-65"
+      >
+        Քանակն ավարտվել է
+      </button>
+    )
+  }
+
+  if (isUnpriced) {
+    return (
+      <div className="mt-2.5 flex h-9 w-full cursor-not-allowed items-center justify-center rounded-[8px] bg-[#F3F4F6] text-xs font-semibold text-[#9CA3AF]">
+        Գինը նշված չէ
       </div>
     )
   }
@@ -177,21 +194,31 @@ export const ProductCard = memo(function ProductCard({
     <article
       className={`group flex h-full w-full flex-col [contain:layout_style] ${
         deferred ? '[content-visibility:auto] [contain-intrinsic-size:auto_420px] ' : ''
-      }${outOfStock ? 'opacity-80' : ''}`}
+      }${outOfStock ? 'opacity-75' : ''}`}
     >
       {/* Portrait Image Container with Wishlist & Bottom-left Badge */}
       <div className="relative">
         <ProductWishlistButton product={product} />
 
-        <ProductCardSlider
-          productId={product.id}
-          name={product.name}
-          images={sliderImages}
-          priority={priority}
-          activeIndex={activeSlideIndex}
-          onIndexChange={hasVariants ? handleSliderIndexChange : undefined}
-          linkSearch={linkSearch}
-        />
+        <div className={outOfStock ? 'grayscale-[40%] opacity-80' : ''}>
+          <ProductCardSlider
+            productId={product.id}
+            name={product.name}
+            images={sliderImages}
+            priority={priority}
+            activeIndex={activeSlideIndex}
+            onIndexChange={hasVariants ? handleSliderIndexChange : undefined}
+            linkSearch={linkSearch}
+          />
+        </div>
+
+        {outOfStock && (
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-[10px] bg-white/35">
+            <span className="rounded-full border border-rose-200 bg-white/95 px-3 py-1 text-[11px] font-bold text-rose-600 shadow-xs backdrop-blur-xs">
+              Քանակն ավարտվել է
+            </span>
+          </div>
+        )}
 
         {discountPercent > 0 ? (
           <span className="pointer-events-none absolute left-2.5 top-2.5 z-20 inline-flex items-center rounded-[6px] bg-[#E53935] px-2.5 py-1 text-xs font-extrabold leading-none text-white shadow-xs">

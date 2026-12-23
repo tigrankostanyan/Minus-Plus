@@ -11,7 +11,11 @@ import {
   useVariantStock,
 } from '~/hooks/useShopStore'
 import type { CartItem } from '~/types/shop'
-import { getCartItemUnitPrice, getLineStockUnits } from '~/utils/cartHelpers'
+import {
+  getCartItemUnitPrice,
+  getLineStockUnits,
+  hasOrderableProductPrice,
+} from '~/utils/cartHelpers'
 import { formatDram, getMaxPackQuantity } from '~/utils/format'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
 
@@ -46,7 +50,8 @@ export const CartItemRow = memo(function CartItemRow({
     variantId,
   )
   const displayImage = variant?.image || product.image
-  const isDeactivated = liveStock <= 0 || effectiveQuantity <= 0
+  const isPriceMissing = !hasOrderableProductPrice(product, selectedPack)
+  const isDeactivated = liveStock <= 0 || effectiveQuantity <= 0 || isPriceMissing
   const atCap =
     totalUnitsInCart -
       getLineStockUnits(product, selectedPack, quantity) +
@@ -143,7 +148,11 @@ export const CartItemRow = memo(function CartItemRow({
             <div className="mt-2 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-600 sm:text-[11px]">
                 <AlertCircle className="h-3 w-3 shrink-0" />
-                <span>Ապաակտիվացված է · Սպառվել է</span>
+                <span>
+                  {isPriceMissing
+                    ? 'Ապաակտիվացված է · Գինը սահմանված չէ'
+                    : 'Ապաակտիվացված է · Սպառվել է'}
+                </span>
               </span>
               <button
                 type="button"

@@ -6,6 +6,7 @@ import {
   getCartLineKey,
   getLineStockUnits,
   getVariantStockKey,
+  hasOrderableProductPrice,
   resolveEntryPack,
   resolveProductVariant,
   type CartTotals,
@@ -59,7 +60,7 @@ export function computeEffectiveCartLineQuantities(
       ? (remainingStockByKey.get(stockKey) ?? 0)
       : getEffectiveStock(stockKey, baseStock, stockOverrides)
     const effectiveQty =
-      remaining <= 0
+      remaining <= 0 || !hasOrderableProductPrice(item.product, item.selectedPack)
         ? 0
         : Math.min(
             item.quantity,
@@ -135,6 +136,7 @@ export function computeCartTotals(
 
   for (const item of cart) {
     resolvedIds.add(item.product.id)
+    if (!hasOrderableProductPrice(item.product, item.selectedPack)) continue
     const stockKey = getVariantStockKey(item.product.id, item.variantId)
     const baseStock = item.variant ? item.variant.stock : item.product.stock
     const remaining = remainingStockByKey.has(stockKey)

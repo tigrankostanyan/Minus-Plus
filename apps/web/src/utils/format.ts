@@ -193,6 +193,7 @@ export function getPackPrice(
   packOptions: string[],
   selectedPack?: string,
 ): number {
+  if (!Number.isFinite(basePrice) || basePrice <= 0) return 0
   const basePack = getDefaultPack({ unit: baseUnit, packOptions })
   if (!selectedPack || selectedPack === basePack) return basePrice
 

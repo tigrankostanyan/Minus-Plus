@@ -8,7 +8,7 @@ export const MAX_CART_LINES = 100
 
 export interface AddProductResult {
   nextEntries: StoredCartItem[]
-  status: 'out-of-stock' | 'at-cap' | 'clamped' | 'added' | 'cart-full'
+  status: 'out-of-stock' | 'invalid-price' | 'at-cap' | 'clamped' | 'added' | 'cart-full'
   liveStock: number
   addedQty: number
   pack: string
@@ -57,6 +57,17 @@ export function getEffectiveVariantStock(
     return getEffectiveStock(getVariantStockKey(product.id, variant.id), variant.stock, stockOverrides)
   }
   return getEffectiveStock(product.id, product.stock, stockOverrides)
+}
+
+export function isOrderablePrice(price: unknown): boolean {
+  return typeof price === 'number' && Number.isFinite(price) && price > 0
+}
+
+export function hasOrderableProductPrice(product: Product, selectedPack?: string): boolean {
+  if (!isOrderablePrice(product.price)) return false
+  const pack = resolveEntryPack(product, selectedPack)
+  const unitPrice = getPackPrice(product.price, product.unit, product.packOptions, pack)
+  return isOrderablePrice(unitPrice)
 }
 
 export function getCartItemUnitPrice(item: CartItem): number {
@@ -126,6 +137,7 @@ export function getMaxAddablePackQuantity(
   variantId?: string,
 ): number {
   if (!Number.isFinite(liveStock) || liveStock <= 0) return 0
+  if (!hasOrderableProductPrice(product, selectedPack)) return 0
   const defaultPack = getDefaultPack(product)
   const pack = resolveEntryPack(product, selectedPack)
   const resolvedVariant = resolveProductVariant(product, variantId)
