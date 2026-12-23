@@ -18,18 +18,21 @@ export function ZoomToolbar({
   onClose,
 }: ZoomToolbarProps) {
   return (
-    <div
-      onClick={(e) => e.stopPropagation()}
-      className="mb-3 flex w-[min(100%,64dvh)] items-center justify-between gap-2 text-white sm:w-[min(100%,93dvh,880px)]"
-    >
-      <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-white/90">
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 text-white">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="pointer-events-auto flex min-w-0 items-center gap-2 text-xs font-semibold text-white/90"
+      >
         <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold tabular-nums text-white">
           {activeIndex + 1} / {totalCount}
         </span>
-        <span className="hidden truncate text-white/80 sm:inline">{name}</span>
+        <span className="truncate text-white/85">{name}</span>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2"
+      >
         <div className="hidden items-center gap-1.5 sm:flex sm:gap-2">
           <button
             type="button"

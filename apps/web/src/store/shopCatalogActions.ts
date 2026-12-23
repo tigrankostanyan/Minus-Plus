@@ -215,7 +215,6 @@ export function createCatalogActions({
       const current = getSnapshot()
       updateSnapshot({ ...current, deliveryDistrict: district })
       persist(LOCATION_KEY, district)
-      getToastBridge()?.showToast(`Առաքման տարածքը փոխվեց՝ ${district}`)
     },
 
     showToast(message, title) {

@@ -35,7 +35,7 @@ export function ProductZoomModal({
       ariaLabel={name}
       overlayClassName="bg-black/88 backdrop-blur-md"
       frameClassName="flex flex-col items-center justify-center p-3 min-[380px]:p-4 sm:p-6"
-      contentClassName="flex w-full flex-col items-center justify-center"
+      contentClassName="relative flex h-full w-full flex-col items-center justify-center pt-12 sm:pt-14"
       onKeyDown={zoom.handleKeyDown}
     >
       <ZoomToolbar
