@@ -6,13 +6,11 @@ import {
   PackageCheck,
   ShieldCheck,
   ShoppingBag,
-  Store,
   Truck,
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
 import { buildDeliveryFaqItems } from '~/components/info/DeliveryFaqSection'
-import { DEFAULT_DELIVERY_ZONES } from '~/components/info/DeliveryZonesSection'
 import type { StoreContact } from '~/types/shop'
 import { serializeJsonLd } from '~/utils/safeHtml'
 
@@ -62,13 +60,13 @@ export function buildDeliveryPageData(contact: StoreContact | null): DeliveryPag
     contact?.deliveryDuration?.trim() ||
     contact?.workingHours?.deliveryDuration?.trim() ||
     '35-50 րոպե'
-  const defaultDistrict = contact?.defaultDeliveryDistrict?.trim() || 'Ք. Արթիկ'
+  const defaultDistrict = contact?.defaultDeliveryDistrict?.trim() || 'Ք․ Արթիկ'
   const deliveryFee = typeof contact?.deliveryFee === 'number' ? contact.deliveryFee : 800
   const freeThreshold =
     typeof contact?.freeDeliveryThreshold === 'number' ? contact.freeDeliveryThreshold : 10000
 
   const fromConfig = contact?.deliveryDistricts?.filter((d) => d.trim().length > 0)
-  const zones = fromConfig && fromConfig.length > 0 ? fromConfig : DEFAULT_DELIVERY_ZONES
+  const zones = fromConfig && fromConfig.length > 0 ? fromConfig : [defaultDistrict]
 
   const formattedFee =
     deliveryFee === 0 ? 'Անվճար' : `${deliveryFee.toLocaleString('en-US')} ֏`
@@ -124,13 +122,6 @@ export function buildDeliveryPageData(contact: StoreContact | null): DeliveryPag
       desc: 'Վճարեք պատվերը ստանալիս՝ կանխիկ կամ շարժական POS տերմինալով (ArCa, VISA, Mastercard)։',
       linkLabel: 'Իմանալ ավելին',
       href: '#delivery-faq',
-    },
-    {
-      icon: Store,
-      title: 'Ստացում խանութից',
-      desc: 'Պատվիրեք օնլայն և վերցրեք պատրաստի զամբյուղը մեր խանութից՝ Ձեզ հարմար ժամի։',
-      linkLabel: 'Խանութի հասցեն',
-      to: '/contact',
     },
   ]
 

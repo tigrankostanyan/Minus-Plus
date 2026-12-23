@@ -120,12 +120,12 @@ export function LoginMfaForm({
           {phase === 'submitting' ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Ստուգվում է...</span>
+              <span>Ստուգվում է…</span>
             </>
           ) : phase === 'success' ? (
             <>
               <CheckCircle2 className="h-4 w-4" />
-              <span>Մուտքը հաստատվեց...</span>
+              <span>Մուտքը հաստատվեց…</span>
             </>
           ) : (
             <span>Հաստատել և մուտք գործել</span>

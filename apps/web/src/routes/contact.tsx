@@ -254,7 +254,7 @@ function ContactPage() {
               maxLength={5000}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Գրեք ձեր հաղորդագրությունը..."
+              placeholder="Գրեք ձեր հաղորդագրությունը…"
               className="w-full rounded-[8px] border border-[#E2E8F0] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#1A2433] outline-none transition-colors focus:border-[#10B468] focus:bg-white"
             />
           </div>
@@ -283,7 +283,7 @@ function ContactPage() {
               ) : (
                 <Send className="h-4 w-4" />
               )}
-              <span>{submitting ? 'Ուղարկվում է...' : 'Ուղարկել հաղորդագրությունը'}</span>
+              <span>{submitting ? 'Ուղարկվում է…' : 'Ուղարկել հաղորդագրությունը'}</span>
             </button>
           </div>
         </form>

@@ -57,7 +57,7 @@ export function AdminTwoFactorCard({
             <ShieldOff className="h-3.5 w-3.5" />
           )}
           <span>
-            {loadingStatus ? 'Ստուգվում է...' : isEnabled ? 'Միացված է' : 'Անջատված է'}
+            {loadingStatus ? 'Ստուգվում է…' : isEnabled ? 'Միացված է' : 'Անջատված է'}
           </span>
         </span>
       </div>

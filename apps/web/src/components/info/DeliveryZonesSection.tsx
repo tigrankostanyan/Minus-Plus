@@ -2,21 +2,6 @@ import { useMemo } from 'react'
 import { MapPin, Phone } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 
-export const DEFAULT_DELIVERY_ZONES = [
-  'Ք. Արթիկ',
-  'Ք. Գյումրի',
-  'Ք. Մարալիկ',
-  'Պեմզաշեն',
-  'Հառիճ',
-  'Սարատակ',
-  'Հովտաշեն',
-  'Նոր Կյանք',
-  'Փանիկ',
-  'Արևշատ',
-  'Մեծ Մանթաշ',
-  'Փոքր Մանթաշ',
-]
-
 interface DeliveryZonesSectionProps {
   phone?: string
   defaultDistrict?: string
@@ -24,14 +9,14 @@ interface DeliveryZonesSectionProps {
 
 export function DeliveryZonesSection({
   phone = '',
-  defaultDistrict = 'Ք. Արթիկ',
+  defaultDistrict = 'Ք․ Արթիկ',
 }: DeliveryZonesSectionProps) {
   const { contact } = useStoreConfig()
 
   const zones = useMemo(() => {
     const fromConfig = contact?.deliveryDistricts?.filter((d) => d.trim().length > 0)
-    return fromConfig && fromConfig.length > 0 ? fromConfig : DEFAULT_DELIVERY_ZONES
-  }, [contact?.deliveryDistricts])
+    return fromConfig && fromConfig.length > 0 ? fromConfig : [defaultDistrict]
+  }, [contact?.deliveryDistricts, defaultDistrict])
 
   const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined
 

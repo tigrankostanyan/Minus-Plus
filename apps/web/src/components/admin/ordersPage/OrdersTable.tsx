@@ -172,7 +172,7 @@ export function OrdersTable({
                         {items.length > 0 ? `${items.length} ապրանք` : `${ord.itemCount} հատ`}
                       </p>
                       <p className="text-[10.5px] font-semibold text-[#0E9F5A]">
-                        {items.length > 0 ? `ընդ. ${ord.itemCount} հատ` : 'Բացել'}
+                        {items.length > 0 ? `ընդ․ ${ord.itemCount} հատ` : 'Բացել'}
                       </p>
                     </div>
                     <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-[#10B468]" />

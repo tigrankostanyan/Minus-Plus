@@ -109,7 +109,7 @@ export function CategoriesPageHeader({
                 onChange={(e) =>
                   rootSearchValidation.sanitizeChange(e.target.value, onRootSearchChange)
                 }
-                placeholder="Փնտրել կատեգորիա..."
+                placeholder="Փնտրել կատեգորիա…"
                 className={`w-44 rounded-lg border bg-[#F8FAFC] py-2 pr-3 pl-8 text-xs text-[#1E293B] outline-none transition-colors focus:bg-white sm:w-56 ${
                   rootSearchValidation.error
                     ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/15'
@@ -213,7 +213,7 @@ export function CategoriesPageHeader({
                     onProductSearchChange,
                   )
                 }}
-                placeholder="Փնտրել այս բաժնում..."
+                placeholder="Փնտրել այս բաժնում…"
                 className={`w-48 rounded-lg border bg-white py-1.5 pr-3 pl-8 text-xs text-[#1E293B] outline-none sm:w-60 ${
                   productSearchValidation.error
                     ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/15'

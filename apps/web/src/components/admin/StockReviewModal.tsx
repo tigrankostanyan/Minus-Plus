@@ -128,7 +128,7 @@ export function StockReviewModal({
                     <td className="px-3 py-2">
                       <div>{it.productName}</div>
                       <div className="text-[#94A3B8]">
-                        {it.selectedPack} · {it.unitPrice} դր.
+                        {it.selectedPack} · {it.unitPrice} դր․
                       </div>
                     </td>
                     <td className="px-3 py-2">{it.quantity}</td>

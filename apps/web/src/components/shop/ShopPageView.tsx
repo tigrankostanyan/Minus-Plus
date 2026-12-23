@@ -198,7 +198,7 @@ export function ShopPageView({
             {isLoadingMore ? (
               <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#6B7280]">
                 <Loader2 className="h-4 w-4 animate-spin text-[#0E9F5A]" />
-                <span>Բեռնվում են հաջորդ ապրանքները...</span>
+                <span>Բեռնվում են հաջորդ ապրանքները…</span>
               </div>
             ) : loadMoreError ? (
               <button

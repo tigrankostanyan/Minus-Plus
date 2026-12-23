@@ -177,7 +177,7 @@ export function ConfirmDialog({
             className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-rose-700 disabled:opacity-60"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            <span>{isBusy ? 'Կատարվում է...' : shown.confirmLabel}</span>
+            <span>{isBusy ? 'Կատարվում է…' : shown.confirmLabel}</span>
           </button>
         </>
       }

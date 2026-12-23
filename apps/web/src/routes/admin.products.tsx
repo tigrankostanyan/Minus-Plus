@@ -56,7 +56,7 @@ function AdminProductsPage() {
   })
 
   return (
-    <AdminPageReveal loading={data.loading} label="Բեռնվում են ապրանքները...">
+    <AdminPageReveal loading={data.loading} label="Բեռնվում են ապրանքները…">
       <div className="space-y-5">
         <div className="rounded-xl border border-[#E5E7EB] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
           <ProductsPageHeader

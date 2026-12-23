@@ -64,7 +64,7 @@ export function DeliveryHeroSection({
                   type="text"
                   value={zoneQuery}
                   onChange={(e) => onZoneQueryChange(e.target.value)}
-                  placeholder="Ստուգեք Ձեր բնակավայրը..."
+                  placeholder="Ստուգեք Ձեր բնակավայրը…"
                   className="min-w-0 flex-1 bg-transparent py-1.5 text-[13.5px] text-[#18222F] placeholder:text-[#8A96A3] outline-none sm:text-sm"
                 />
                 <button

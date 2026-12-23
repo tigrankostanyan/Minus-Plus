@@ -27,6 +27,7 @@ export type PendingOrderPayload = {
     selectedPack: string
     quantity: number
     variantId?: string
+    expectedUnitPrice?: number
   }>
   totalItemsCount: number
   subtotal: number
@@ -75,6 +76,7 @@ export function buildLiveOrderItems(
       productId: pid,
       selectedPack: item.selectedPack,
       quantity: effectiveQty,
+      expectedUnitPrice: getCartItemUnitPrice(item),
       ...(item.variantId ? { variantId: item.variantId } : {}),
     })
     totalItemsCount += effectiveQty

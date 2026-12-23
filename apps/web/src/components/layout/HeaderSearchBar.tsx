@@ -63,7 +63,7 @@ export function HeaderSearchBar({ categories }: { categories: Category[] }) {
         onBlur={handleBlur}
         onChange={(e) => handleInputChange(e.target.value)}
         onKeyDown={handleInputKeyDown}
-        placeholder="Ցանկանում եմ գնել..."
+        placeholder="Ցանկանում եմ գնել…"
         className="min-w-0 w-full bg-transparent px-1.5 py-1.5 text-base text-[#1A2433] placeholder:text-xs placeholder:text-[#8D9299] outline-none min-[380px]:px-2 sm:px-3 sm:text-sm sm:placeholder:text-sm"
       />
 

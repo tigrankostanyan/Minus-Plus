@@ -44,7 +44,7 @@ function AdminDashboardPage() {
   const categoryData = data?.categoryData ?? []
 
   return (
-    <AdminPageReveal loading={loading} label="Բեռնվում է վահանակը...">
+    <AdminPageReveal loading={loading} label="Բեռնվում է վահանակը…">
       <div className="space-y-6">
         <DashboardKpiGrid summary={data?.summary} />
 

@@ -72,7 +72,7 @@ export function ProductFormModal({
               className="min-w-[180px] rounded-lg bg-[#10B468] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0E9F5A] disabled:opacity-60"
             >
               {form.saving
-                ? 'Պահպանվում է...'
+                ? 'Պահպանվում է…'
                 : form.isEdit
                   ? 'Պահպանել փոփոխությունները'
                   : 'Ստեղծել ապրանք'}

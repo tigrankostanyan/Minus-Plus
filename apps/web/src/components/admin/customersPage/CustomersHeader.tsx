@@ -63,7 +63,7 @@ export function CustomersHeader({
               value={searchQuery}
               onBlur={onSearchBlur}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Անուն, հեռախոս, տարածք..."
+              placeholder="Անուն, հեռախոս, տարածք…"
               className={`w-52 rounded-lg border bg-[#F8FAFC] py-2 pr-3 pl-8 text-xs text-[#1E293B] outline-none focus:bg-white sm:w-64 ${
                 searchError
                   ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/15'

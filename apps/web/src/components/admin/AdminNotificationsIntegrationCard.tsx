@@ -90,7 +90,7 @@ export function AdminNotificationsIntegrationCard() {
           disabled={form.saving}
           className="rounded-lg bg-[#10B468] px-6 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#0E9F5A] disabled:opacity-60"
         >
-          {form.saving ? 'Պահպանվում է...' : 'Պահպանել ծանուցումները'}
+          {form.saving ? 'Պահպանվում է…' : 'Պահպանել ծանուցումները'}
         </button>
       </div>
     </form>

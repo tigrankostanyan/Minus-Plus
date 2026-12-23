@@ -159,7 +159,7 @@ export function PromoBannerModal({
             disabled={saving}
             className="rounded-lg bg-[#10B468] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E9F5A] disabled:opacity-60"
           >
-            {saving ? 'Պահպանվում է...' : 'Պահպանել'}
+            {saving ? 'Պահպանվում է…' : 'Պահպանել'}
           </button>
         </>
       }

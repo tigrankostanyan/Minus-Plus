@@ -39,7 +39,7 @@ export function AdminProductsFooter({
           {loadingMore ? (
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#0E9F5A]">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              <span>Բեռնվում է...</span>
+              <span>Բեռնվում է…</span>
             </span>
           ) : hasMore && onLoadMore ? (
             <button

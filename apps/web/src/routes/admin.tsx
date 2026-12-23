@@ -57,7 +57,7 @@ function AdminGuard() {
   }
 
   if (loading || !user || user.role !== 'admin') {
-    return <AdminLoaderView label="Բեռնվում է ադմին պանելը..." fullScreen />
+    return <AdminLoaderView label="Բեռնվում է ադմին պանելը…" fullScreen />
   }
 
   return (

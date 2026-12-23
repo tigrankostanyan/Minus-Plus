@@ -134,7 +134,7 @@ export function CheckoutConfirmStep({
           {submitting ? (
             <span className="inline-flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Գրանցվում է...</span>
+              <span>Գրանցվում է…</span>
             </span>
           ) : (
             'Հաստատել պատվերը'

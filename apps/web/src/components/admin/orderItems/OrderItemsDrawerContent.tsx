@@ -234,7 +234,7 @@ export function OrderItemsDrawerContent({
             rows={2}
             value={notes}
             onChange={(e) => onNotesChange(e.target.value)}
-            placeholder="Առաքչի կամ ադմինի նշում..."
+            placeholder="Առաքչի կամ ադմինի նշում…"
             className={ADMIN_TEXTAREA_CLASS}
           />
         </div>
@@ -278,7 +278,7 @@ export function OrderItemsDrawerContent({
             className="inline-flex flex-1 items-center justify-center rounded-lg bg-[#10B468] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#0E9F5A] disabled:opacity-60"
           >
             {saving
-              ? 'Պահպանվում է...'
+              ? 'Պահպանվում է…'
               : order.status === 'PENDING_APPROVAL' && status === 'CONFIRMED'
                 ? 'Հաստատել'
                 : 'Պահպանել կարգավիճակը'}

@@ -195,7 +195,7 @@ export function CheckoutFormStep({
           maxLength={500}
           value={notes}
           onChange={(e) => onNotesChange(e.target.value)}
-          placeholder="Մուտք, հարկ, դոմոֆոն կամ այլ մանրամասներ..."
+          placeholder="Մուտք, հարկ, դոմոֆոն կամ այլ մանրամասներ…"
           className="input-field resize-none"
         />
       </div>

@@ -15,7 +15,7 @@ function AdminAboutPage() {
   const about = useAdminAboutPage()
 
   return (
-    <AdminPageReveal loading={about.loading} label="Բեռնվում են «Մեր մասին» տվյալները...">
+    <AdminPageReveal loading={about.loading} label="Բեռնվում են «Մեր մասին» տվյալները…">
       <form onSubmit={about.handleSave} className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-white px-5 py-3.5 shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
           <div>
@@ -40,7 +40,7 @@ function AdminAboutPage() {
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#10B468] px-5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#0E9F5A] disabled:opacity-60"
             >
               <Save className="h-3.5 w-3.5" />
-              <span>{about.saving ? 'Պահպանվում է...' : 'Պահպանել փոփոխությունները'}</span>
+              <span>{about.saving ? 'Պահպանվում է…' : 'Պահպանել փոփոխությունները'}</span>
             </button>
           </div>
         </div>
@@ -96,7 +96,7 @@ function AdminAboutPage() {
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#10B468] px-6 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#0E9F5A] disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5" />
-            <span>{about.saving ? 'Պահպանվում է...' : 'Պահպանել փոփոխությունները'}</span>
+            <span>{about.saving ? 'Պահպանվում է…' : 'Պահպանել փոփոխությունները'}</span>
           </button>
         </div>
       </form>

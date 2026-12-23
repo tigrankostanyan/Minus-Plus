@@ -20,7 +20,7 @@ function AdminOrdersPage() {
   const state = useAdminOrdersPage(deepLinkOrderNumber)
 
   return (
-    <AdminPageReveal loading={state.loading} label="Բեռնվում են պատվերները...">
+    <AdminPageReveal loading={state.loading} label="Բեռնվում են պատվերները…">
       <div className="space-y-5">
         <div className="rounded-xl border border-[#E5E7EB] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
           <OrdersToolbar

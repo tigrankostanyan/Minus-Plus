@@ -70,7 +70,7 @@ export function CheckoutLocationField({
               ) : (
                 <LocateFixed className="h-3 w-3" />
               )}
-              <span>{locating ? 'Որոշվում է...' : 'GPS-ով'}</span>
+              <span>{locating ? 'Որոշվում է…' : 'GPS-ով'}</span>
             </button>
           </div>
         )}
@@ -87,7 +87,7 @@ export function CheckoutLocationField({
         aria-describedby={addressError ? 'checkout-address-error' : undefined}
         value={address}
         onChange={(e) => onAddressChange(e.target.value)}
-        placeholder="Օրինակ՝ Ք. Արթիկ, Աբովյան փող. 12, բն. 5"
+        placeholder="Օրինակ՝ Ք․ Արթիկ, Աբովյան փող․ 12, բն․ 5"
         className="input-field"
       />
       {addressError && (

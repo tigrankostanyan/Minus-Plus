@@ -37,7 +37,7 @@ function normalizeEditorHtml(raw: string): string {
 export function AdminRichTextEditor({
   value,
   onChange,
-  placeholder = 'Մուտքագրեք նկարագրությունը...',
+  placeholder = 'Մուտքագրեք նկարագրությունը…',
 }: AdminRichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null)
   const lastEmittedRef = useRef<string | null>(null)

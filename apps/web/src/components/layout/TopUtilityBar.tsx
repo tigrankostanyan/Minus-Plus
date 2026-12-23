@@ -40,7 +40,7 @@ export function TopUtilityBar() {
   const displayLabel = deviceLoc.shortLabel
     ? deviceLoc.shortLabel
     : deviceLoc.status === 'locating'
-      ? 'Որոշվում է...'
+      ? 'Որոշվում է…'
       : 'Որոշել տեղանքը'
 
   const isLocationOff =

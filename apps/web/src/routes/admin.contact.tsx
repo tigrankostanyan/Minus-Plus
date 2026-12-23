@@ -13,7 +13,7 @@ function AdminContactPage() {
   const contact = useAdminContactPage()
 
   return (
-    <AdminPageReveal loading={contact.loading} label="Բեռնվում են կոնտակտային տվյալները...">
+    <AdminPageReveal loading={contact.loading} label="Բեռնվում են կոնտակտային տվյալները…">
       <div className="space-y-6 rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] sm:p-6">
         <SiteMediaSection
           siteLogoUrl={contact.siteLogoUrl}
@@ -79,7 +79,7 @@ function AdminContactPage() {
               disabled={contact.saving}
               className="rounded-lg bg-[#10B468] px-6 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#0E9F5A] disabled:opacity-60"
             >
-              {contact.saving ? 'Պահպանվում է...' : 'Պահպանել կոնտակտները'}
+              {contact.saving ? 'Պահպանվում է…' : 'Պահպանել կոնտակտները'}
             </button>
           </div>
         </form>

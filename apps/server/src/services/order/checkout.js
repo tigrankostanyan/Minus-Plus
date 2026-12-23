@@ -10,7 +10,7 @@ const DB = require("../../models");
 const { Order, OrderItem } = DB.models;
 const { PRODUCTS_VERSION_KEY, DEALS_ALL_KEY } = require("../../constants/cache");
 const { ORDER_STATUS, ORDER_CACHE_BUMP_THROTTLE_MS } = require("./constants");
-const { getDeliveryRules, resolveDeliveryDistrict } = require("./delivery");
+const { getDeliveryRules, resolveDeliveryDistrict, validateDeliveryAddressArea } = require("./delivery");
 const {
   generateUniqueOrderNumber,
   findByIdempotencyKey,
@@ -52,6 +52,7 @@ async function createOrder(body) {
   const deliveryRules = await getDeliveryRules();
   const { freeThreshold, deliveryFee: baseDeliveryFee } = deliveryRules;
   const deliveryDistrict = resolveDeliveryDistrict(rawDeliveryDistrict, deliveryRules);
+  validateDeliveryAddressArea(address, deliveryRules);
 
   let created;
   try {

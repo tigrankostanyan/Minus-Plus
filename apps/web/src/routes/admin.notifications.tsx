@@ -126,7 +126,7 @@ function AdminNotificationsPage() {
   }
 
   return (
-    <AdminPageReveal loading={loading} label="Բեռնվում են ծանուցումները...">
+    <AdminPageReveal loading={loading} label="Բեռնվում են ծանուցումները…">
       <div className="space-y-6">
         <div className="flex flex-wrap items-center gap-6 border-b border-[#E5E7EB] px-1">
           {[

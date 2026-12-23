@@ -44,7 +44,7 @@ export function AdminSelect({
   value,
   options,
   onChange,
-  placeholder = 'Ընտրեք...',
+  placeholder = 'Ընտրեք…',
   selectedLabel,
   disabled = false,
   ariaLabel,
@@ -188,7 +188,7 @@ export function AdminSelect({
                         onSearchChange?.(normalizeSearchQuery(val))
                       })
                     }}
-                    placeholder="Փնտրել..."
+                    placeholder="Փնտրել…"
                     className={`w-full rounded-lg border bg-[#F8FAFC] py-1.5 pr-2.5 pl-8 text-xs text-[#1A2433] placeholder:text-[#94A3B8]/70 outline-none focus:bg-white ${
                       searchError
                         ? 'border-rose-400 focus:border-rose-500'
@@ -215,7 +215,7 @@ export function AdminSelect({
             >
               {loading && filteredOptions.length === 0 ? (
                 <p className="px-3 py-4 text-center text-xs text-[#94A3B8]">
-                  Բեռնվում է...
+                  Բեռնվում է…
                 </p>
               ) : filteredOptions.length === 0 ? (
                 <p className="px-3 py-4 text-center text-xs text-[#94A3B8]">

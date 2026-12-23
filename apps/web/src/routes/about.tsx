@@ -9,7 +9,7 @@ import { buildCanonicalUrl } from '~/utils/canonical'
 
 const PAGE_TITLE = 'Մեր մասին | Plus-Minus Առցանց Սուպերմարկետ'
 const PAGE_DESCRIPTION =
-  '«Plus-Minus» Առցանց Սուպերմարկետ՝ ամենօրյա թարմ մթերքներ, կաթնամթերք, միրգ-բանջարեղեն և արագ առաքում Ք. Արթիկում ու հարակից համայնքներում։'
+  '«Plus-Minus» Առցանց Սուպերմարկետ՝ ամենօրյա թարմ մթերքներ, կաթնամթերք, միրգ-բանջարեղեն և արագ առաքում Ք․ Արթիկում ու հարակից համայնքներում։'
 
 export const Route = createFileRoute('/about')({
   loader: () => fetchAboutSettings(),

@@ -107,7 +107,7 @@ export function AboutHeroSection({
                 ) : (
                   <Camera className="h-4 w-4 text-[#10B468]" />
                 )}
-                <span>{uploadingImage ? 'Վերբեռնվում է...' : 'Փոխել նկարը'}</span>
+                <span>{uploadingImage ? 'Վերբեռնվում է…' : 'Փոխել նկարը'}</span>
               </span>
             </button>
 
@@ -154,7 +154,7 @@ export function AboutHeroSection({
                 ) : (
                   <ImagePlus className="h-3.5 w-3.5" />
                 )}
-                <span>{uploadingImage ? 'Վերբեռնվում է...' : 'Փոխել նկարը'}</span>
+                <span>{uploadingImage ? 'Վերբեռնվում է…' : 'Փոխել նկարը'}</span>
               </button>
               {hasCustomAboutImage && (
                 <button

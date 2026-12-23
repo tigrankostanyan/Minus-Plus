@@ -115,7 +115,7 @@ export function SiteMediaSection({
             ) : (
               <ImagePlus className="h-3.5 w-3.5" />
             )}
-            <span>{uploadingLogo ? 'Վերբեռնվում է...' : 'Փոխել լոգոն'}</span>
+            <span>{uploadingLogo ? 'Վերբեռնվում է…' : 'Փոխել լոգոն'}</span>
           </button>
 
           {hasCustomLogoFile && (
@@ -185,7 +185,7 @@ export function SiteMediaSection({
                     ) : (
                       <ImagePlus className="h-3 w-3" />
                     )}
-                    <span>{isBusy ? 'Վերբեռնում...' : 'Փոխել'}</span>
+                    <span>{isBusy ? 'Վերբեռնում…' : 'Փոխել'}</span>
                   </label>
                   {hasCustom && (
                     <button

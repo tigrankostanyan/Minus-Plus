@@ -77,6 +77,7 @@ export const CartItemRow = memo(function CartItemRow({
         <Link
           to="/product/$productId"
           params={{ productId: product.id }}
+          search={variantId ? { variant: variantId } : undefined}
           className="h-16 w-16 shrink-0 overflow-hidden rounded-[8px] border border-[#F0F2F1] bg-[#F7F9F8] min-[360px]:h-[72px] min-[360px]:w-[72px] sm:h-20 sm:w-24"
         >
           <img
@@ -94,6 +95,7 @@ export const CartItemRow = memo(function CartItemRow({
               <Link
                 to="/product/$productId"
                 params={{ productId: product.id }}
+                search={variantId ? { variant: variantId } : undefined}
                 className={`line-clamp-2 text-[13px] font-bold leading-snug transition-colors hover:text-[#0E9F5A] sm:text-sm ${
                   isDeactivated ? 'text-gray-500 line-through' : 'text-[#1E2F3B]'
                 }`}

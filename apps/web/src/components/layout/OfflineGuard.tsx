@@ -131,7 +131,7 @@ export function OfflineGuard({ isOnline, onRetry }: OfflineGuardProps) {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
           </span>
-          <span>Սպասում է կապի վերականգնմանը...</span>
+          <span>Սպասում է կապի վերականգնմանը…</span>
         </div>
 
         <button

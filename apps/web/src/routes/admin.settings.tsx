@@ -108,7 +108,7 @@ function AdminSettingsPage() {
   }
 
   return (
-    <AdminPageReveal loading={false} label="Բեռնվում է անվտանգությունը...">
+    <AdminPageReveal loading={false} label="Բեռնվում է անվտանգությունը…">
       <div className="space-y-5">
         <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] sm:p-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -243,7 +243,7 @@ function AdminSettingsPage() {
                   disabled={saving}
                   className="rounded-lg bg-[#10B468] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#0E9F5A] disabled:opacity-60"
                 >
-                  {saving ? 'Թարմացվում է...' : 'Թարմացնել գաղտնաբառը'}
+                  {saving ? 'Թարմացվում է…' : 'Թարմացնել գաղտնաբառը'}
                 </button>
               </form>
             </div>

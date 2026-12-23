@@ -81,7 +81,7 @@ export function SearchAutocomplete({
         </div>
       ) : loading && visibleMatches.length === 0 ? (
         <div className="px-2 py-6 text-center text-xs font-semibold text-[#47525A]">
-          Որոնվում է...
+          Որոնվում է…
         </div>
       ) : searchError && visibleMatches.length === 0 ? (
         <div className="px-2 py-5 text-center">
@@ -123,7 +123,7 @@ export function SearchAutocomplete({
         <div className={`space-y-1 transition-opacity duration-150 ${loading ? 'opacity-65' : 'opacity-100'}`}>
           {loading && (
             <div className="px-2 pb-0.5 text-[11px] font-semibold text-[#0E9F5A]">
-              Թարմացվում է...
+              Թարմացվում է…
             </div>
           )}
           {visibleMatches.map((product, index) => {

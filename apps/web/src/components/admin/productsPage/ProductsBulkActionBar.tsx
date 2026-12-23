@@ -48,7 +48,7 @@ export function ProductsBulkActionBar({
           onClick={() => onBulkToggleActive(true)}
           className="rounded-lg bg-[#10B468] px-3 py-1 font-semibold text-white hover:bg-[#0E9F5A] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {bulkUpdating ? 'Թարմացվում է...' : 'Ակտիվացնել'}
+          {bulkUpdating ? 'Թարմացվում է…' : 'Ակտիվացնել'}
         </button>
         <button
           type="button"

@@ -43,7 +43,7 @@ export function ProductsPageHeader({
             value={searchQuery}
             onBlur={() => onSearchSanitizeBlur(searchQuery, onSearchChange)}
             onChange={(e) => onSearchSanitizeChange(e.target.value, onSearchChange)}
-            placeholder="Փնտրել..."
+            placeholder="Փնտրել…"
             className={`w-44 rounded-lg border bg-[#F8FAFC] py-2 pr-3 pl-8 text-xs text-[#1E293B] outline-none transition-colors focus:bg-white sm:w-56 ${
               searchError
                 ? 'border-rose-400 focus:border-rose-500 ring-2 ring-rose-500/15'

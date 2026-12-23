@@ -143,7 +143,7 @@ export function ProductMetaAndFlagsSection({
         <AdminRichTextEditor
           value={description}
           onChange={onDescriptionChange}
-          placeholder="Ապրանքի համառոտ նկարագրությունը..."
+          placeholder="Ապրանքի համառոտ նկարագրությունը…"
         />
       </div>
 

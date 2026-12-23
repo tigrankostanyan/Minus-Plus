@@ -89,6 +89,12 @@ function parseOrderLocation(body) {
   };
 }
 
+function parseExpectedUnitPrice(value) {
+  if (value === undefined || value === null || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
 async function resolveAndLockOrderItems(rawItems, t) {
   const parsedRaw = [];
   const numericIds = new Set();
@@ -112,6 +118,7 @@ async function resolveAndLockOrderItems(rawItems, t) {
       qty,
       rawPack: typeof raw?.selectedPack === "string" ? raw.selectedPack.trim().slice(0, 100) : "",
       rawVariantId: typeof raw?.variantId === "string" ? raw.variantId.trim().slice(0, 64) : "",
+      expectedUnitPrice: parseExpectedUnitPrice(raw?.expectedUnitPrice),
     });
   }
 
@@ -145,6 +152,7 @@ async function resolveAndLockOrderItems(rawItems, t) {
       qty: item.qty,
       rawPack: item.rawPack,
       rawVariantId: item.rawVariantId,
+      expectedUnitPrice: item.expectedUnitPrice,
     });
   }
 
@@ -235,6 +243,14 @@ async function resolveAndLockOrderItems(rawItems, t) {
       throw new AppError(
         `«${product.name}» ապրանքի գինը սահմանված չէ և պատվիրել հնարավոր չէ`,
         400,
+      );
+    }
+
+    // The price the customer saw in the cart must still be the current price.
+    if (reqItem.expectedUnitPrice !== null && reqItem.expectedUnitPrice !== unitPrice) {
+      throw new AppError(
+        `«${product.name}» ապրանքի գինը փոխվել է։ Խնդրում ենք ստուգել զամբյուղը և կրկին հաստատել պատվերը`,
+        409,
       );
     }
 

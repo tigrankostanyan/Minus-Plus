@@ -23,7 +23,7 @@ function AdminDiscountsPage() {
   const page = useAdminDiscountsPage()
 
   return (
-    <AdminPageReveal loading={page.loading} label="Բեռնվում են զեղչերը...">
+    <AdminPageReveal loading={page.loading} label="Բեռնվում են զեղչերը…">
       <div className="space-y-5">
         <div className="rounded-xl border border-[#E5E7EB] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] px-6 pt-4">

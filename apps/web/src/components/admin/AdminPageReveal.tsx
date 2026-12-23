@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useLiveSiteLogoUrl } from '~/store/siteLogoStore'
 
 export function AdminLoaderView({
-  label = 'Բեռնվում է...',
+  label = 'Բեռնվում է…',
   fullScreen = false,
   fadingOut = false,
 }: {
@@ -57,7 +57,7 @@ export function AdminLoaderView({
 
 export function AdminPageReveal({
   loading,
-  label = 'Բեռնվում է...',
+  label = 'Բեռնվում է…',
   children,
 }: {
   loading: boolean
