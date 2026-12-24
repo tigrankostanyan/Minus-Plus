@@ -1,19 +1,19 @@
 import type { FormEvent, RefObject } from 'react'
+import { AlertCircle, MapPin } from 'lucide-react'
 import { PAYMENT_METHOD_OPTIONS } from '~/constants/orders'
-import type { CheckoutPaymentMethod, StoreContact } from '~/types/shop'
+import type { CheckoutPaymentMethod } from '~/types/shop'
 import { isValidArmenianPhone } from '~/utils/phone'
-import { DeliveryMapSelector } from '../DeliveryMapSelector'
 import { CheckoutTurnstileBlock } from './CheckoutTurnstileBlock'
 import type { FieldErrors } from './types'
 
 interface CheckoutFormStepProps {
   formId: string
-  contact: StoreContact | null
-  subtotal: number
   hasLocation: boolean
+  deliveryAddress: string
+  deliveryAddressDetails: string
+  quoteError: string | null
   nameInputRef: RefObject<HTMLInputElement | null>
   phoneInputRef: RefObject<HTMLInputElement | null>
-  addressInputRef: RefObject<HTMLInputElement | null>
   website: string
   name: string
   phone: string
@@ -29,6 +29,7 @@ interface CheckoutFormStepProps {
   onPhoneChange: (value: string) => void
   onNotesChange: (value: string) => void
   onPaymentChange: (value: CheckoutPaymentMethod) => void
+  onChangeAddress: () => void
   onTurnstileToken: (token: string | null) => void
   onTurnstileExpire: () => void
   onTurnstileError: () => void
@@ -37,12 +38,12 @@ interface CheckoutFormStepProps {
 
 export function CheckoutFormStep({
   formId,
-  contact,
-  subtotal,
   hasLocation,
+  deliveryAddress,
+  deliveryAddressDetails,
+  quoteError,
   nameInputRef,
   phoneInputRef,
-  addressInputRef,
   website,
   name,
   phone,
@@ -58,6 +59,7 @@ export function CheckoutFormStep({
   onPhoneChange,
   onNotesChange,
   onPaymentChange,
+  onChangeAddress,
   onTurnstileToken,
   onTurnstileExpire,
   onTurnstileError,
@@ -131,13 +133,78 @@ export function CheckoutFormStep({
         )}
       </div>
 
-      <DeliveryMapSelector
-        contact={contact}
-        subtotal={subtotal}
-        defaultMapExpanded={!hasLocation}
-        addressInputRef={addressInputRef}
-        addressError={fieldErrors.address}
-      />
+      <div>
+        <span className="mb-1 block text-xs font-bold text-[#253D4E]">
+          Առաքման հասցե *
+        </span>
+        {quoteError ? (
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-2.5 rounded-[8px] border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700"
+          >
+            <div className="flex min-w-0 items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="min-w-0 space-y-0.5">
+                {deliveryAddress && (
+                  <p className="break-words font-semibold text-[#253D4E]">{deliveryAddress}</p>
+                )}
+                <p className="font-semibold">{quoteError}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onChangeAddress}
+              className="shrink-0 rounded-[6px] border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-bold text-rose-700 transition-colors hover:bg-rose-100"
+            >
+              Փոխել
+            </button>
+          </div>
+        ) : !hasLocation ? (
+          <div className="flex items-center justify-between gap-2.5 rounded-[8px] border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+            <div className="flex min-w-0 items-start gap-2">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              <span className="font-semibold">
+                Առաքման հասցեն ընտրված չէ զամբյուղի էջում
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={onChangeAddress}
+              className="shrink-0 rounded-[6px] bg-amber-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-amber-700"
+            >
+              Ընտրել հասցեն
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-start justify-between gap-2.5 rounded-[8px] border border-[#BCE3C9] bg-[#F3FBF7] px-3 py-2.5 text-xs">
+            <div className="flex min-w-0 items-start gap-2">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#0E9F5A]" />
+              <div className="min-w-0">
+                <p className="break-words font-bold text-[#253D4E]">
+                  {deliveryAddress || 'Քարտեզում նշված կետ'}
+                </p>
+                {deliveryAddressDetails && (
+                  <p className="mt-0.5 break-words text-[11px] font-medium text-[#47525A]">
+                    {deliveryAddressDetails}
+                  </p>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onChangeAddress}
+              className="shrink-0 rounded-[6px] px-2 py-1 text-[11px] font-bold text-[#0E9F5A] transition-colors hover:bg-white"
+            >
+              Փոխել
+            </button>
+          </div>
+        )}
+        {fieldErrors.address && (
+          <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">
+            {fieldErrors.address}
+          </p>
+        )}
+      </div>
 
       <div>
         <span className="mb-1.5 block text-xs font-bold text-[#253D4E]">

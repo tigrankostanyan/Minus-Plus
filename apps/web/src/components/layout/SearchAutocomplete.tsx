@@ -5,6 +5,7 @@ import type { CategorySlug, Product } from '~/types/shop'
 import { isOrderablePrice } from '~/utils/cartHelpers'
 import { formatDram } from '~/utils/format'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
+import { ProductImagePlaceholder } from '~/components/product/ProductImagePlaceholder'
 
 interface SearchAutocompleteProps {
   open: boolean
@@ -158,14 +159,20 @@ export function SearchAutocomplete({
                   highlighted ? 'bg-[#F3FBF7] ring-1 ring-[#DEF9EC]' : 'hover:bg-[#F8FAF9]'
                 }`}
               >
-                <img
-                  src={optimizeImageUrl(product.image, IMAGE_WIDTHS.thumb)}
-                  alt={product.name}
-                  width={44}
-                  height={44}
-                  decoding="async"
-                  className="h-11 w-11 shrink-0 rounded-xl border border-[#ECECEC] bg-[#F8FAF9] object-cover"
-                />
+                {product.image?.trim() ? (
+                  <img
+                    src={optimizeImageUrl(product.image, IMAGE_WIDTHS.thumb)}
+                    alt={product.name}
+                    width={44}
+                    height={44}
+                    decoding="async"
+                    className="h-11 w-11 shrink-0 rounded-xl border border-[#ECECEC] bg-[#F8FAF9] object-cover"
+                  />
+                ) : (
+                  <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-[#ECECEC] bg-[#F8FAF9]">
+                    <ProductImagePlaceholder compact />
+                  </div>
+                )}
 
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5 min-[400px]:flex-row min-[400px]:items-center min-[400px]:justify-between min-[400px]:gap-2.5">
                   <div className="min-w-0 flex-1">

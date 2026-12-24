@@ -79,7 +79,6 @@ export function useCheckoutFlow({
 
   const nameInputRef = useRef<HTMLInputElement>(null)
   const phoneInputRef = useRef<HTMLInputElement>(null)
-  const addressInputRef = useRef<HTMLInputElement>(null)
   const submittingRef = useRef(false)
 
   useEffect(() => {
@@ -156,7 +155,6 @@ export function useCheckoutFlow({
       setError(null)
       if (errors.name) nameInputRef.current?.focus()
       else if (errors.phone) phoneInputRef.current?.focus()
-      else addressInputRef.current?.focus()
       return
     }
 
@@ -291,7 +289,7 @@ export function useCheckoutFlow({
     step, contact, cartSubtotal, name, phone, notes, payment, website,
     selection, effectiveQuote, isWaitingForQuote, error, fieldErrors, pendingOrder, submittedOrder,
     canContinue, turnstileConfig, turnstileResetKey: turnstileState.resetKey,
-    nameInputRef, phoneInputRef, addressInputRef,
+    nameInputRef, phoneInputRef,
     setNotes, setPayment, setWebsite,
     handleNameChange, handlePhoneChange, handleContinueToConfirm, handleBackToForm,
     handleTurnstileToken, handleTurnstileExpire, handleTurnstileError, handleInstantPlaceOrder,

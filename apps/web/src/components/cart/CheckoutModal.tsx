@@ -38,6 +38,24 @@ function CheckoutModalContent({
   })
   const quote = flow.effectiveQuote
   const footerTotal = Math.max(0, flow.cartSubtotal + (quote ? quote.deliveryFee : 0))
+  const deliveryAddress =
+    flow.selection.location?.resolvedAddress?.trim() ||
+    flow.selection.address.trim() ||
+    (flow.selection.location
+      ? `${flow.selection.location.lat.toFixed(5)}, ${flow.selection.location.lng.toFixed(5)}`
+      : '')
+  const deliveryAddressDetails = flow.selection.addressDetails.trim()
+
+  const handleChangeAddress = () => {
+    onClose()
+    if (typeof document !== 'undefined') {
+      requestAnimationFrame(() => {
+        document
+          .getElementById('cart-delivery-address')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      })
+    }
+  }
 
   return (
     <div
@@ -87,12 +105,12 @@ function CheckoutModalContent({
         ) : (
           <CheckoutFormStep
             formId="checkout-order-form"
-            contact={flow.contact}
-            subtotal={flow.cartSubtotal}
             hasLocation={Boolean(flow.selection.location)}
+            deliveryAddress={deliveryAddress}
+            deliveryAddressDetails={deliveryAddressDetails}
+            quoteError={flow.selection.quoteError}
             nameInputRef={flow.nameInputRef}
             phoneInputRef={flow.phoneInputRef}
-            addressInputRef={flow.addressInputRef}
             website={flow.website}
             name={flow.name}
             phone={flow.phone}
@@ -108,6 +126,7 @@ function CheckoutModalContent({
             onPhoneChange={flow.handlePhoneChange}
             onNotesChange={flow.setNotes}
             onPaymentChange={flow.setPayment}
+            onChangeAddress={handleChangeAddress}
             onTurnstileToken={flow.handleTurnstileToken}
             onTurnstileExpire={flow.handleTurnstileExpire}
             onTurnstileError={flow.handleTurnstileError}

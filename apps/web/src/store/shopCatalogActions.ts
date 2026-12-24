@@ -24,6 +24,8 @@ import {
   type ShopActions,
 } from './shopTypes'
 
+import { setWishlistVariantId } from './wishlistVariants'
+
 type CatalogActionKeys =
   | 'toggleWishlist'
   | 'clearWishlist'
@@ -43,7 +45,7 @@ export function createCatalogActions({
   resolveWishlist,
 }: ShopActionsDeps): Pick<ShopActions, CatalogActionKeys> {
   return {
-    toggleWishlist(product) {
+    toggleWishlist(product, variantId) {
       if (isDeviceOffline()) return
       cacheProducts([product])
       const current = getSnapshot()
@@ -61,6 +63,7 @@ export function createCatalogActions({
         wishlistProducts: resolveWishlist(finalWishlist),
       })
       persist(WISHLIST_KEY, finalWishlist)
+      setWishlistVariantId(product.id, exists ? undefined : variantId)
 
       getToastBridge()?.pushToast({
         title: exists ? 'Հեռացվեց նախընտրածներից' : 'Նախընտրածներում է',

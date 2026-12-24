@@ -27,6 +27,7 @@ interface ShopFilterBarProps {
   onRemoveMaxPrice: () => void
   onRemoveTag: (tag: string) => void
   onResetFilters: () => void
+  onShowAll?: () => void
 }
 
 export function ShopFilterBar({
@@ -111,13 +112,15 @@ export function ShopFilterBar({
       {drawerMounted && (
       <div
         aria-hidden={!drawerVisible}
-        className={`fixed inset-0 z-50 overflow-hidden transition-opacity duration-250 ${
-          drawerVisible ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+        className={`fixed inset-0 z-50 overflow-hidden ${
+          drawerVisible ? 'pointer-events-auto' : 'pointer-events-none'
         }`}
       >
         <div
           onClick={() => setFiltersOpen(false)}
-          className="absolute inset-0 bg-black/40 backdrop-blur-[1px]"
+          className={`absolute inset-0 transition-[background-color,backdrop-filter,-webkit-backdrop-filter] duration-250 ease-out ${
+            drawerVisible ? 'bg-black/40 backdrop-blur-[1px]' : 'bg-black/0 backdrop-blur-[0px]'
+          }`}
         />
 
         <aside

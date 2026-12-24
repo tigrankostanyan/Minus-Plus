@@ -7,18 +7,12 @@ import {
 
 let lockCount = 0
 let savedScrollY = 0
-let lockedPathname = ''
+let lockedLocationKey = ''
 let savedHtmlOverflow = ''
 let savedHtmlOverscroll = ''
-let savedBodyOverflow = ''
-let savedBodyOverscroll = ''
-let savedBodyPosition = ''
-let savedBodyTop = ''
-let savedBodyLeft = ''
-let savedBodyRight = ''
-let savedBodyWidth = ''
 let savedBodyPaddingRight = ''
 let cleanupTouchListeners: (() => void) | null = null
+let cleanupScrollGuard: (() => void) | null = null
 
 interface ScrollableAncestors {
   vertical: HTMLElement | null
@@ -120,91 +114,108 @@ function attachTouchScrollGuard(): () => void {
   }
 }
 
+function getLocationKey(): string {
+  return `${window.location.pathname}${window.location.search}`
+}
+
+function restoreScrollPosition(): void {
+  try {
+    window.scrollTo({ top: savedScrollY, left: 0, behavior: 'instant' as ScrollBehavior })
+  } catch {
+    window.scrollTo(0, savedScrollY)
+  }
+}
+
+function attachScrollPositionGuard(): () => void {
+  const onScroll = () => {
+    if (getLocationKey() !== lockedLocationKey) return
+    const currentY = window.scrollY || document.documentElement.scrollTop || 0
+    if (Math.abs(currentY - savedScrollY) > 1) {
+      restoreScrollPosition()
+    }
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true })
+  return () => {
+    window.removeEventListener('scroll', onScroll)
+  }
+}
+
+export function acquireBodyScrollLock(): void {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return
+
+  // Reference-count scroll locks so stacked overlays restore scroll safely
+  if (lockCount === 0) {
+    const docEl = document.documentElement
+    const body = document.body
+
+    savedScrollY = window.scrollY || docEl.scrollTop || 0
+    lockedLocationKey = getLocationKey()
+    const scrollbarWidth = Math.max(0, window.innerWidth - docEl.clientWidth)
+    // Read computed padding BEFORE mutating styles to avoid write-then-read forced relayout
+    const computedPadding =
+      scrollbarWidth > 0
+        ? Number.parseFloat(window.getComputedStyle(body).paddingRight) || 0
+        : 0
+
+    savedHtmlOverflow = docEl.style.overflow
+    savedHtmlOverscroll = docEl.style.overscrollBehavior
+    savedBodyPaddingRight = body.style.paddingRight
+
+    docEl.classList.add('pm-scroll-locked')
+    docEl.style.overflow = 'hidden'
+    docEl.style.overscrollBehavior = 'none'
+
+    if (scrollbarWidth > 0) {
+      body.style.paddingRight = `${computedPadding + scrollbarWidth}px`
+      docEl.style.setProperty('--pm-scrollbar-comp', `${scrollbarWidth}px`)
+    }
+
+    // Pause Lenis after adding pm-scroll-locked so overflow: hidden !important overrides .lenis-stopped
+    pauseSmoothScroll()
+    cleanupTouchListeners = attachTouchScrollGuard()
+    cleanupScrollGuard = attachScrollPositionGuard()
+  }
+  lockCount += 1
+}
+
+export function releaseBodyScrollLock(): void {
+  if (typeof document === 'undefined' || typeof window === 'undefined' || lockCount === 0) return
+
+  lockCount = Math.max(0, lockCount - 1)
+  if (lockCount === 0) {
+    cleanupTouchListeners?.()
+    cleanupTouchListeners = null
+    cleanupScrollGuard?.()
+    cleanupScrollGuard = null
+
+    const docEl = document.documentElement
+    const body = document.body
+
+    // Resume Lenis before removing pm-scroll-locked so .lenis-stopped (overflow: clip) never flashes on html
+    resumeSmoothScroll()
+
+    docEl.classList.remove('pm-scroll-locked')
+    docEl.style.removeProperty('--pm-scrollbar-comp')
+    docEl.style.overflow = savedHtmlOverflow
+    docEl.style.overscrollBehavior = savedHtmlOverscroll
+    body.style.paddingRight = savedBodyPaddingRight
+
+    const currentY = window.scrollY || docEl.scrollTop || 0
+    if (getLocationKey() === lockedLocationKey && Math.abs(currentY - savedScrollY) > 1) {
+      restoreScrollPosition()
+    }
+
+    syncSmoothScrollPosition()
+  }
+}
+
 export function useBodyScrollLock(locked: boolean): void {
   useEffect(() => {
     if (!locked || typeof document === 'undefined' || typeof window === 'undefined') return
-
-    // Reference-count scroll locks so stacked overlays restore scroll safely
-    if (lockCount === 0) {
-      const docEl = document.documentElement
-      const body = document.body
-
-      savedScrollY = window.scrollY || docEl.scrollTop || 0
-      lockedPathname = window.location.pathname
-      const scrollbarWidth = Math.max(0, window.innerWidth - docEl.clientWidth)
-      // Read computed padding BEFORE mutating styles to avoid write-then-read forced relayout
-      const computedPadding =
-        scrollbarWidth > 0
-          ? Number.parseFloat(window.getComputedStyle(body).paddingRight) || 0
-          : 0
-
-      savedHtmlOverflow = docEl.style.overflow
-      savedHtmlOverscroll = docEl.style.overscrollBehavior
-      savedBodyOverflow = body.style.overflow
-      savedBodyOverscroll = body.style.overscrollBehavior
-      savedBodyPosition = body.style.position
-      savedBodyTop = body.style.top
-      savedBodyLeft = body.style.left
-      savedBodyRight = body.style.right
-      savedBodyWidth = body.style.width
-      savedBodyPaddingRight = body.style.paddingRight
-
-      docEl.classList.add('pm-scroll-locked')
-      docEl.style.overflow = 'hidden'
-      docEl.style.overscrollBehavior = 'none'
-
-      body.style.overflow = 'hidden'
-      body.style.overscrollBehavior = 'none'
-      body.style.position = 'fixed'
-      body.style.top = `-${savedScrollY}px`
-      body.style.left = '0'
-      body.style.right = '0'
-      body.style.width = '100%'
-
-      if (scrollbarWidth > 0) {
-        body.style.paddingRight = `${computedPadding + scrollbarWidth}px`
-        docEl.style.setProperty('--pm-scrollbar-comp', `${scrollbarWidth}px`)
-      }
-
-      pauseSmoothScroll()
-      cleanupTouchListeners = attachTouchScrollGuard()
-    }
-    lockCount += 1
-
+    acquireBodyScrollLock()
     return () => {
-      lockCount = Math.max(0, lockCount - 1)
-      if (lockCount === 0) {
-        cleanupTouchListeners?.()
-        cleanupTouchListeners = null
-
-        const docEl = document.documentElement
-        const body = document.body
-
-        docEl.classList.remove('pm-scroll-locked')
-        docEl.style.removeProperty('--pm-scrollbar-comp')
-        docEl.style.overflow = savedHtmlOverflow
-        docEl.style.overscrollBehavior = savedHtmlOverscroll
-
-        body.style.overflow = savedBodyOverflow
-        body.style.overscrollBehavior = savedBodyOverscroll
-        body.style.position = savedBodyPosition
-        body.style.top = savedBodyTop
-        body.style.left = savedBodyLeft
-        body.style.right = savedBodyRight
-        body.style.width = savedBodyWidth
-        body.style.paddingRight = savedBodyPaddingRight
-
-        if (window.location.pathname === lockedPathname) {
-          try {
-            window.scrollTo({ top: savedScrollY, left: 0, behavior: 'instant' as ScrollBehavior })
-          } catch {
-            window.scrollTo(0, savedScrollY)
-          }
-        }
-
-        resumeSmoothScroll()
-        syncSmoothScrollPosition()
-      }
+      releaseBodyScrollLock()
     }
   }, [locked])
 }

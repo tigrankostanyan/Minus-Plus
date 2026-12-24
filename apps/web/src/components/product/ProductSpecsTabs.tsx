@@ -25,12 +25,13 @@ export function ProductSpecsTabs({ product, selectedPack }: ProductSpecsTabsProp
     contact?.deliveryDuration?.trim() ||
     contact?.workingHours?.deliveryDuration?.trim() ||
     '35-50 րոպե'
-  const hasDiscount = Boolean(product.oldPrice && product.oldPrice > product.price)
+  const hasDiscount =
+    product.price > 0 && Boolean(product.oldPrice && product.oldPrice > product.price)
 
   const specRows = [
     { label: 'Արտադրման երկիր', value: product.specs.origin },
     { label: 'Ապրանքանիշ', value: product.producer },
-    { label: 'Քաշ / ծավալ', value: selectedPack || product.specs.weight },
+    { label: 'Քաշ / ծավալ', value: selectedPack || product.unit || product.specs.weight },
     { label: 'Պահպանման ժամկետ', value: product.specs.shelfLife },
     { label: 'Պահպանման պայմաններ', value: product.specs.storage },
     ...(product.specs.calories

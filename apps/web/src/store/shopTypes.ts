@@ -70,7 +70,7 @@ export interface ShopActions {
   clearCart: () => void
   setProductStock: (productId: string, newStock: number) => void
   deductCartStock: () => void
-  toggleWishlist: (product: Product) => void
+  toggleWishlist: (product: Product, variantId?: string) => void
   clearWishlist: () => void
   placeOrder: (input: PlaceOrderInput) => OrderRecord | null
   setDeliveryDistrict: (district: string) => void

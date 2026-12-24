@@ -39,8 +39,7 @@
     transition-behavior: allow-discrete;
   }
 
-  html.pm-scroll-locked,
-  html.pm-scroll-locked body {
+  html.pm-scroll-locked {
     overflow: hidden !important;
     overscroll-behavior: none !important;
   }

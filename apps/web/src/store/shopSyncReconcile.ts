@@ -1,5 +1,10 @@
 import type { Product, StoredCartItem } from '~/types/shop'
-import { getCartLineKey, getVariantStockKey, resolveProductVariant } from '~/utils/cartHelpers'
+import {
+  getCartLineKey,
+  getVariantProduct,
+  getVariantStockKey,
+  resolveProductVariant,
+} from '~/utils/cartHelpers'
 import { buildProductLookupMap } from './shopProductCache'
 import { EMPTY_CART_ENTRIES, EMPTY_WISHLIST } from './shopTypes'
 
@@ -43,14 +48,21 @@ export function reconcileSyncedCartEntries(
       entriesChanged = true
     }
 
-    const resolvedPack = packKey && match.packOptions.includes(packKey) ? packKey : ''
-    if (resolvedPack !== packKey) {
+    const hasVariants = Array.isArray(match.variants) && match.variants.length > 0
+    if (rawVariantId && hasVariants && !match.variants!.some((v) => v.id === rawVariantId)) {
       entriesChanged = true
+      continue
     }
 
     const resolvedVariant = resolveProductVariant(match, rawVariantId || undefined)
     const resolvedVariantId = resolvedVariant?.id ?? ''
     if (resolvedVariantId !== rawVariantId) {
+      entriesChanged = true
+    }
+
+    const sellable = getVariantProduct(match, resolvedVariant)
+    const resolvedPack = packKey && sellable.packOptions.includes(packKey) ? packKey : ''
+    if (resolvedPack !== packKey) {
       entriesChanged = true
     }
 

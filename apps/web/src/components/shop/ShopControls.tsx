@@ -44,6 +44,7 @@ interface ShopControlsProps {
   onRemoveMaxPrice?: () => void
   onRemoveTag?: (tag: string) => void
   onResetFilters: () => void
+  onShowAll?: () => void
   hasActiveFilters: boolean
 }
 
@@ -68,6 +69,7 @@ export function ShopControls({
   onRemoveMaxPrice,
   onRemoveTag,
   onResetFilters,
+  onShowAll,
   hasActiveFilters,
 }: ShopControlsProps) {
   const hasExtraFilters = Boolean(
@@ -181,6 +183,16 @@ export function ShopControls({
             className="border border-[#E5E7EB] bg-white text-[#374151] hover:border-[#D1D5DB]"
           />
         ))}
+
+        {onShowAll && (activeCategoryLabel || activeSubcategoryLabel) && (
+          <button
+            type="button"
+            onClick={onShowAll}
+            className="ml-1 inline-flex items-center gap-1 text-xs font-semibold text-[#0E9F5A] underline-offset-2 hover:underline"
+          >
+            Ամբողջ տեսականին
+          </button>
+        )}
 
         {(hasExtraFilters || (hasActiveFilters && !activeCategoryLabel && !activeSubcategoryLabel)) && (
           <button

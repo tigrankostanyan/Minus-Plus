@@ -43,6 +43,9 @@ export interface ProductVariant {
   slideIndices?: number[]
   image?: string
   images?: string[]
+  // Optional selling attributes (see getVariantProduct)
+  sku?: string; price?: number; oldPrice?: number; discountEndsAt?: string | null
+  unit?: string; packOptions?: string[]; description?: string
 }
 
 export interface Product {

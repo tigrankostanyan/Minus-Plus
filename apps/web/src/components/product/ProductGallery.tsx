@@ -11,6 +11,7 @@ import {
 import { useCartCount } from '~/hooks/useShopStore'
 import { calcDiscountPercent } from '~/utils/format'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
+import { ProductImagePlaceholder } from './ProductImagePlaceholder'
 import { useGalleryCarousel } from './useGalleryCarousel'
 
 const ProductZoomModal = lazy(() =>
@@ -75,15 +76,10 @@ export function ProductGallery({
   controlledIndex,
   unavailableLabel,
 }: ProductGalleryProps) {
-  const slides = images.length > 0 ? images : ['']
-  const {
-    activeIndex,
-    trackRef,
-    clearProgrammaticLock,
-    goTo,
-    handleModalIndexChange,
-    handleScroll,
-  } = useGalleryCarousel(slides.length)
+  const slides = images.filter((u) => typeof u === 'string' && u.trim().length > 0)
+  const hasImages = slides.length > 0
+  const { activeIndex, trackRef, clearProgrammaticLock, goTo, handleModalIndexChange, handleScroll } =
+    useGalleryCarousel(Math.max(1, slides.length))
 
   const prevControlledRef = useRef<number | undefined>(undefined)
   useEffect(() => {
@@ -101,15 +97,17 @@ export function ProductGallery({
   const [modalOpen, setModalOpen] = useState(false)
   const [hasOpenedModal, setHasOpenedModal] = useState(false)
   const imgRef = useRef<HTMLImageElement>(null)
-  const discount = calcDiscountPercent(price, oldPrice)
+  const discount = price > 0 ? calcDiscountPercent(price, oldPrice) : 0
 
   const openModal = () => {
+    if (!hasImages) return
     setHasOpenedModal(true)
     setModalOpen(true)
   }
 
   return (
     <div className="space-y-2.5 md:flex md:items-start md:gap-3.5 md:space-y-0">
+      {hasImages && (
       <div className="hidden md:flex md:w-[68px] md:shrink-0 md:flex-col md:gap-2.5">
         {slides.map((img, i) => (
           <button
@@ -137,10 +135,11 @@ export function ProductGallery({
           </button>
         ))}
       </div>
+      )}
 
       <div
         onMouseMove={(e) => {
-          if (!hoverZoom || !imgRef.current) return
+          if (!hasImages || !hoverZoom || !imgRef.current) return
           const rect = e.currentTarget.getBoundingClientRect()
           const x = ((e.clientX - rect.left) / rect.width) * 100
           const y = ((e.clientY - rect.top) / rect.height) * 100
@@ -157,6 +156,7 @@ export function ProductGallery({
           </span>
         )}
 
+        {hasImages && (
         <div className="absolute bottom-3 right-3 z-10 flex items-center gap-1.5 md:bottom-auto md:right-4 md:top-4 md:gap-2">
           <button
             type="button"
@@ -180,7 +180,9 @@ export function ProductGallery({
             <span className="hidden md:inline">Մեծացնել</span>
           </button>
         </div>
+        )}
 
+        {hasImages ? (
         <div
           ref={trackRef}
           onScroll={slides.length > 1 ? handleScroll : undefined}
@@ -195,10 +197,7 @@ export function ProductGallery({
           style={slides.length > 1 ? { WebkitOverflowScrolling: 'touch' } : undefined}
         >
           {slides.map((src, i) => (
-            <div
-              key={`${src}-slide-${i}`}
-              className="h-full w-full shrink-0 snap-center snap-always overflow-hidden"
-            >
+            <div key={`${src}-slide-${i}`} className="h-full w-full shrink-0 snap-center snap-always overflow-hidden">
               <img
                 ref={i === activeIndex ? imgRef : undefined}
                 src={optimizeImageUrl(src, IMAGE_WIDTHS.gallery)}
@@ -218,6 +217,12 @@ export function ProductGallery({
             </div>
           ))}
         </div>
+        ) : (
+          <ProductImagePlaceholder
+            label="Նկար առկա չէ"
+            className={unavailableLabel ? 'opacity-55' : ''}
+          />
+        )}
 
         {unavailableLabel && (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-white/20">
@@ -275,7 +280,7 @@ export function ProductGallery({
         </div>
       )}
 
-      {hasOpenedModal && (
+      {hasImages && hasOpenedModal && (
         <Suspense fallback={null}>
           <ProductZoomModal
             open={modalOpen}

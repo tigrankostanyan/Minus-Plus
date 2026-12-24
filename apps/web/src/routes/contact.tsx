@@ -265,7 +265,6 @@ function ContactPage() {
               className="w-full rounded-[8px] border border-[#E2E8F0] bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#1A2433] outline-none transition-colors focus:border-[#10B468] focus:bg-white"
             />
           </div>
-
           {feedback && (
             <div
               className={`sm:col-span-2 flex items-center gap-2 rounded-[8px] px-4 py-2.5 text-xs font-semibold ${

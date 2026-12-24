@@ -7,6 +7,7 @@ import {
   getEffectiveVariantStock,
   getLineStockUnits,
   getMaxAddablePackQuantity,
+  getVariantProduct,
   getStoredCartStockUnits,
   hasOrderableProductPrice,
   matchesCartEntry,
@@ -23,12 +24,13 @@ export function addProductToStoredCart(
   selectedPack?: string,
   variantId?: string,
 ): AddProductResult {
-  const defaultPack = getDefaultPack(product)
-  const pack = resolveEntryPack(product, selectedPack)
   const variant = resolveProductVariant(product, variantId)
+  const sellable = getVariantProduct(product, variant)
+  const defaultPack = getDefaultPack(sellable)
+  const pack = resolveEntryPack(sellable, selectedPack)
   const effVariantId = variant?.id
   const liveStock = getEffectiveVariantStock(product, stockOverrides, effVariantId)
-  if (!hasOrderableProductPrice(product, pack)) {
+  if (!hasOrderableProductPrice(sellable, pack)) {
     return { nextEntries: entries, status: 'invalid-price', liveStock, addedQty: 0, pack, variant }
   }
   if (liveStock <= 0) {
@@ -96,8 +98,9 @@ export function addMultipleProductsToStoredCart(
   }
 
   for (const product of products) {
-    if (!hasOrderableProductPrice(product)) continue
     const variant = resolveProductVariant(product)
+    const sellable = getVariantProduct(product, variant)
+    if (!hasOrderableProductPrice(sellable)) continue
     const effVariantId = variant?.id
     const stockKey = effVariantId ? `${product.id}::${effVariantId}` : product.id
     if (!totalByStockKey.has(stockKey)) {
@@ -109,7 +112,7 @@ export function addMultipleProductsToStoredCart(
     const currentQty = totalByStockKey.get(stockKey) ?? 0
     if (currentQty >= liveStock) continue
 
-    const defaultPack = getDefaultPack(product)
+    const defaultPack = getDefaultPack(sellable)
     const lineKey = getCartLineKey(product.id, defaultPack, effVariantId)
     let idx = indexByLineKey.get(lineKey)
     if (idx === undefined && !effVariantId) {
@@ -172,7 +175,13 @@ export function updateStoredCartQuantity(
     return removeProductFromStoredCart(entries, productId, selectedPack, productCache, variantId)
   }
 
-  const cachedProduct = productCache.get(productId)
+  const rawCachedProduct = productCache.get(productId)
+  const cachedProduct = rawCachedProduct
+    ? getVariantProduct(
+        rawCachedProduct,
+        resolveProductVariant(rawCachedProduct, entries.find((e) => matchesCartEntry(e, productId, selectedPack, undefined, variantId))?.variantId ?? variantId),
+      )
+    : undefined
   const defaultPack = cachedProduct ? getDefaultPack(cachedProduct) : undefined
   const targetIdx = entries.findIndex((entry) =>
     matchesCartEntry(entry, productId, selectedPack, defaultPack, variantId),
@@ -182,7 +191,7 @@ export function updateStoredCartQuantity(
 
   const effVariantId = target.variantId ?? variantId
   const liveStock = cachedProduct
-    ? getEffectiveVariantStock(cachedProduct, stockOverrides, effVariantId)
+    ? getEffectiveVariantStock(rawCachedProduct as Product, stockOverrides, effVariantId)
     : normalizedQty
   const targetPack = cachedProduct ? resolveEntryPack(cachedProduct, target.selectedPack) : ''
   const isDecrement = normalizedQty < target.quantity
@@ -192,7 +201,7 @@ export function updateStoredCartQuantity(
   const otherUnits = cachedProduct
     ? Math.max(
         0,
-        getStoredCartStockUnits(entries, cachedProduct, effVariantId) -
+        getStoredCartStockUnits(entries, rawCachedProduct as Product, effVariantId) -
           getLineStockUnits(cachedProduct, targetPack, target.quantity),
       )
     : 0

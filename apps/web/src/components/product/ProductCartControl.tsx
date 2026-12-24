@@ -4,18 +4,25 @@ import { QuantityStepper } from '~/components/common/QuantityStepper'
 import {
   useCartPackQuantity,
   useMaxAddablePackQuantity,
-  useProductStock,
+  useVariantStock,
   useShopActions,
   useShopHydrated,
 } from '~/hooks/useShopStore'
 import type { Product } from '~/types/shop'
-import { getDefaultPack, hasOrderableProductPrice } from '~/utils/cartHelpers'
+import {
+  getDefaultPack,
+  getVariantProduct,
+  hasOrderableProductPrice,
+  resolveProductVariant,
+} from '~/utils/cartHelpers'
 
 type CartControlVariant = 'card' | 'card-pill' | 'deal' | 'autocomplete'
 
 interface ProductCartControlProps {
   product: Product
   variant?: CartControlVariant
+  /** Chosen variant of a grouped product; price, unit and stock follow it. */
+  variantId?: string
 }
 
 const OUT_OF_STOCK_CLASSES: Record<'card' | 'deal', string> = {
@@ -32,15 +39,18 @@ const ADD_BUTTON_CLASSES: Record<Exclude<CartControlVariant, 'card-pill'>, strin
 export const ProductCartControl = memo(function ProductCartControl({
   product,
   variant = 'card',
+  variantId,
 }: ProductCartControlProps) {
-  const defaultPack = getDefaultPack(product)
+  const chosenVariant = variantId ? resolveProductVariant(product, variantId) : undefined
+  const sellable = getVariantProduct(product, chosenVariant)
+  const defaultPack = getDefaultPack(sellable)
   const isHydrated = useShopHydrated()
-  const quantity = useCartPackQuantity(product.id, defaultPack)
-  const liveStock = useProductStock(product.id, product.stock)
-  const maxAddable = useMaxAddablePackQuantity(product, defaultPack)
+  const quantity = useCartPackQuantity(product.id, defaultPack, chosenVariant?.id)
+  const liveStock = useVariantStock(product, chosenVariant?.id)
+  const maxAddable = useMaxAddablePackQuantity(product, defaultPack, chosenVariant?.id)
   const { addToCart, updateQuantity } = useShopActions()
   const atStockCap = maxAddable <= 0
-  const isUnpriced = !hasOrderableProductPrice(product, defaultPack)
+  const isUnpriced = !hasOrderableProductPrice(sellable, defaultPack)
 
   if (liveStock <= 0 || isUnpriced) {
     const label = liveStock <= 0 ? 'Քանակն ավարտվել է' : 'Անհասանելի է'
@@ -76,7 +86,7 @@ export const ProductCartControl = memo(function ProductCartControl({
           aria-busy={!isHydrated || undefined}
           data-hydrating={!isHydrated ? 'true' : undefined}
           aria-label={`Ավելացնել ${product.name} զամբյուղ`}
-          onClick={() => addToCart(product)}
+          onClick={() => addToCart(product, 1, defaultPack, chosenVariant?.id)}
           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] shadow-xs transition-colors sm:h-8 sm:w-8 ${
             !isHydrated
               ? 'cursor-wait bg-[#E5EAE8] text-[#5B6B64]'
@@ -99,7 +109,7 @@ export const ProductCartControl = memo(function ProductCartControl({
         aria-busy={!isHydrated || undefined}
         data-hydrating={!isHydrated ? 'true' : undefined}
         aria-label={variant === 'autocomplete' ? `Ավելացնել ${product.name} զամբյուղ` : undefined}
-        onClick={() => addToCart(product)}
+        onClick={() => addToCart(product, 1, defaultPack, chosenVariant?.id)}
         className={`${ADD_BUTTON_CLASSES[variant]} ${
           !isHydrated
             ? 'cursor-wait opacity-75'
@@ -122,8 +132,8 @@ export const ProductCartControl = memo(function ProductCartControl({
       variant={variant === 'card-pill' ? 'pill' : 'mint'}
       quantity={quantity}
       maxReached={atStockCap}
-      onDecrement={() => updateQuantity(product.id, quantity - 1, defaultPack)}
-      onIncrement={() => updateQuantity(product.id, quantity + 1, defaultPack)}
+      onDecrement={() => updateQuantity(product.id, quantity - 1, defaultPack, chosenVariant?.id)}
+      onIncrement={() => updateQuantity(product.id, quantity + 1, defaultPack, chosenVariant?.id)}
     />
   )
 })

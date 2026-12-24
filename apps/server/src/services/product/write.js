@@ -53,7 +53,11 @@ async function create(body, reqFiles = null) {
     maxItems: 30,
     maxItemLen: 60,
   });
-  const variants = validateProductVariants(body.variants);
+  const variants = validateProductVariants(body.variants).map((v) =>
+    v.description !== undefined
+      ? { ...v, description: sanitizeDescriptionHtml(v.description) }
+      : v,
+  );
   const effectiveStock =
     variants.length > 0
       ? variants.reduce((sum, v) => sum + v.stock, 0)
@@ -195,7 +199,11 @@ async function update(idOrSlug, body, reqFiles = null) {
     });
   }
   if (body.variants !== undefined) {
-    const validatedVariants = validateProductVariants(body.variants);
+    const validatedVariants = validateProductVariants(body.variants).map((v) =>
+      v.description !== undefined
+        ? { ...v, description: sanitizeDescriptionHtml(v.description) }
+        : v,
+    );
     payload.variants = validatedVariants;
     if (validatedVariants.length > 0) {
       payload.stock = validatedVariants.reduce((sum, v) => sum + v.stock, 0);

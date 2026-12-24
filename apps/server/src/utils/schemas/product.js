@@ -95,6 +95,67 @@ function normalizeHexColor(raw) {
   return trimmed.toUpperCase();
 }
 
+const MAX_VARIANT_PRICE = 100_000_000;
+
+function isBlank(v) {
+  return v === undefined || v === null || v === "";
+}
+
+// Optional per-variant selling fields (sku, price, oldPrice, unit, description).
+// Errors always name the variant and the offending field.
+function validateVariantSellingFields(item, label, seenSkus) {
+  const out = {};
+  if (!isBlank(item.sku)) {
+    const sku = String(item.sku).trim().slice(0, 64);
+    if (!/^[\p{L}\p{N}._\-/]+$/u.test(sku)) {
+      throw new AppError(`«${label}» տարբերակի sku դաշտը անվավեր է`, 400);
+    }
+    const key = sku.toLowerCase();
+    if (seenSkus.has(key)) {
+      throw new AppError(`«${label}» տարբերակի sku դաշտը կրկնվում է (${sku})`, 400);
+    }
+    seenSkus.add(key);
+    out.sku = sku;
+  }
+  if (!isBlank(item.price)) {
+    const price = Number(item.price);
+    if (!Number.isInteger(price) || price <= 0 || price > MAX_VARIANT_PRICE) {
+      throw new AppError(`«${label}» տարբերակի price դաշտը պետք է լինի դրական ամբողջ թիվ (֏)`, 400);
+    }
+    out.price = price;
+  }
+  if (!isBlank(item.oldPrice)) {
+    const oldPrice = Number(item.oldPrice);
+    if (out.price === undefined) {
+      throw new AppError(`«${label}» տարբերակի oldPrice դաշտը պահանջում է price`, 400);
+    }
+    if (!Number.isInteger(oldPrice) || oldPrice <= out.price || oldPrice > MAX_VARIANT_PRICE) {
+      throw new AppError(`«${label}» տարբերակի oldPrice դաշտը պետք է մեծ լինի price-ից`, 400);
+    }
+    out.oldPrice = oldPrice;
+    if (!isBlank(item.discountEndsAt)) {
+      const d = new Date(item.discountEndsAt);
+      if (Number.isNaN(d.getTime())) {
+        throw new AppError(`«${label}» տարբերակի discountEndsAt դաշտը անվավեր է`, 400);
+      }
+      out.discountEndsAt = d.toISOString();
+    }
+  }
+  if (!isBlank(item.unit)) {
+    if (typeof item.unit !== "string" || !item.unit.trim() || item.unit.trim().length > 100) {
+      throw new AppError(`«${label}» տարբերակի unit դաշտը անվավեր է`, 400);
+    }
+    out.unit = item.unit.trim();
+  }
+  if (!isBlank(item.description)) {
+    if (typeof item.description !== "string" || item.description.length > 5000) {
+      throw new AppError(`«${label}» տարբերակի description դաշտը անվավեր է`, 400);
+    }
+    out.description = item.description;
+  }
+  return out;
+}
+
 function validateProductVariants(raw) {
   if (raw === undefined || raw === null || raw === "") return [];
   const parsed = parseMaybeJson(raw, "variants");
@@ -106,6 +167,7 @@ function validateProductVariants(raw) {
     throw new AppError("Առավելագույնը 20 գույնի տարբերակ է թույլատրվում", 400);
   }
   const seenIds = new Set();
+  const seenSkus = new Set();
   const out = [];
   for (let i = 0; i < parsed.length; i++) {
     const item = parsed[i];
@@ -139,6 +201,7 @@ function validateProductVariants(raw) {
       color,
       stock: rawStock,
     };
+    Object.assign(entry, validateVariantSellingFields(item, label, seenSkus));
     if (Array.isArray(item.slideIndices)) {
       const cleanIndices = Array.from(
         new Set(

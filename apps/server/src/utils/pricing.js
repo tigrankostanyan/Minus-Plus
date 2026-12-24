@@ -47,4 +47,41 @@ function resolveSellingPrice(plain, deals, now = Date.now()) {
   return { ...regular, deal: deal || null };
 }
 
-module.exports = { resolveRegularPrice, resolveSellingPrice, pickBestActiveDeal, isDealActive };
+// Selling attributes of one sellable unit (product or one of its variants).
+// Inheritance rule: a variant with its own price is fully self-describing
+// (its own unit, old price, SKU). A variant without a price inherits the
+// product price only when it does not change the unit; otherwise it is
+// unpriced (price 0) so it can never be bought at a wrong price.
+function resolveSellableUnit(product, variant) {
+  const base = {
+    sku: product.sku,
+    price: product.price,
+    oldPrice: product.oldPrice,
+    discountEndsAt: product.discountEndsAt,
+    unit: product.unit,
+    packOptions: product.packOptions,
+    ownPrice: false,
+  };
+  if (!variant) return base;
+  const unit = typeof variant.unit === "string" && variant.unit.trim() ? variant.unit.trim() : product.unit;
+  const unitChanged = unit !== product.unit;
+  const ownPrice = Number(variant.price) > 0;
+  const sku = typeof variant.sku === "string" && variant.sku.trim() ? variant.sku.trim() : product.sku;
+  if (ownPrice) {
+    return {
+      sku,
+      price: Number(variant.price),
+      oldPrice: variant.oldPrice ?? null,
+      discountEndsAt: variant.discountEndsAt ?? null,
+      unit,
+      packOptions: unitChanged ? [unit] : product.packOptions,
+      ownPrice: true,
+    };
+  }
+  if (unitChanged) {
+    return { sku, price: 0, oldPrice: null, discountEndsAt: null, unit, packOptions: [unit], ownPrice: false };
+  }
+  return { ...base, sku };
+}
+
+module.exports = { resolveSellableUnit, resolveRegularPrice, resolveSellingPrice, pickBestActiveDeal, isDealActive };

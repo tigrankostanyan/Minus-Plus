@@ -4,6 +4,7 @@ import { useVariantStock } from '~/hooks/useShopStore'
 import type { Product, ProductBadgeType } from '~/types/shop'
 import {
   getDefaultPack,
+  getVariantProduct,
   hasOrderableProductPrice,
   resolveProductVariant,
 } from '~/utils/cartHelpers'
@@ -40,7 +41,8 @@ export const ProductCard = memo(function ProductCard({
   )
   const liveStock = useVariantStock(product, selectedVariant?.id)
   const outOfStock = liveStock <= 0
-  const isUnpriced = !hasOrderableProductPrice(product, getDefaultPack(product))
+  const sellable = getVariantProduct(product, selectedVariant)
+  const isUnpriced = !hasOrderableProductPrice(sellable, getDefaultPack(sellable))
   const isUnavailable = outOfStock || isUnpriced
   const unavailableLabel = outOfStock ? 'Քանակն ավարտվել է' : 'Անհասանելի է'
   const sliderImages = useMemo(() => {
@@ -52,8 +54,8 @@ export const ProductCard = memo(function ProductCard({
         return variantCovers.slice(0, 3)
       }
     }
-    const all = product.gallery.length > 0 ? product.gallery : [product.image]
-    return all.slice(0, 3)
+    const all = product.gallery.length > 0 ? product.gallery : product.image ? [product.image] : []
+    return all.filter((u): u is string => typeof u === 'string' && u.trim().length > 0).slice(0, 3)
   }, [hasVariants, variants, product.gallery, product.image])
   const activeSlideIndex = useMemo(() => {
     if (!selectedVariant) return undefined
@@ -74,8 +76,8 @@ export const ProductCard = memo(function ProductCard({
   )
 
   const linkSearch = selectedVariant ? { variant: selectedVariant.id } : undefined
-  const hasDiscount = Boolean(!isUnpriced && product.oldPrice && product.oldPrice > product.price)
-  const discountPercent = hasDiscount ? calcDiscountPercent(product.price, product.oldPrice) : 0
+  const hasDiscount = Boolean(!isUnpriced && sellable.oldPrice && sellable.oldPrice > sellable.price)
+  const discountPercent = hasDiscount ? calcDiscountPercent(sellable.price, sellable.oldPrice) : 0
   const badgeClass = product.badge ? BADGE_STYLES[product.badge.type] : null
 
   return (
@@ -144,14 +146,14 @@ export const ProductCard = memo(function ProductCard({
                   hasDiscount ? 'text-[#E53935]' : 'text-[#1A2433]'
                 }`}
               >
-                {formatDram(product.price)}
+                {formatDram(sellable.price)}
               </span>
               {hasDiscount && (
                 <span className="whitespace-nowrap text-xs font-medium text-[#9CA3AF] line-through">
-                  {formatDram(product.oldPrice!)}
+                  {formatDram(sellable.oldPrice!)}
                 </span>
               )}
-              <span className="truncate text-[11px] text-[#6B7280]">/ {product.unit}</span>
+              <span className="truncate text-[11px] text-[#6B7280]">/ {sellable.unit}</span>
             </>
           )}
         </div>

@@ -9,7 +9,7 @@ import { loadProductDetail } from '~/services/productService'
 import { shopStore } from '~/store/shopStore'
 import type { Product, ProductVariant } from '~/types/shop'
 import { buildCanonicalUrl } from '~/utils/canonical'
-import { hasOrderableProductPrice, resolveProductVariant } from '~/utils/cartHelpers'
+import { getVariantProduct, hasOrderableProductPrice, resolveProductVariant } from '~/utils/cartHelpers'
 import { filterCompatiblePackOptions, getDefaultPack } from '~/utils/format'
 import { buildProductStructuredData } from '~/utils/productJsonLd'
 import { stripHtmlTags } from '~/utils/html'
@@ -93,17 +93,21 @@ function ProductDetailPage() {
     () => (product ? resolveProductVariant(product, selectedVariantId) : undefined),
     [product, selectedVariantId],
   )
+  const activeProduct = useMemo(
+    () => (product ? getVariantProduct(product, selectedVariant) : undefined),
+    [product, selectedVariant],
+  )
   const galleryImages = useMemo(() => {
     if (!product) return []
     if (selectedVariant) {
-      if (Array.isArray(selectedVariant.images) && selectedVariant.images.length > 0) {
-        return selectedVariant.images
-      }
-      if (selectedVariant.image) {
-        return [selectedVariant.image]
-      }
+      const varImgs = Array.isArray(selectedVariant.images)
+        ? selectedVariant.images.filter((u) => typeof u === 'string' && u.trim().length > 0)
+        : []
+      if (varImgs.length > 0) return varImgs
+      if (selectedVariant.image?.trim()) return [selectedVariant.image.trim()]
     }
-    return product.gallery.length ? product.gallery : [product.image]
+    const raw = product.gallery.length ? product.gallery : product.image ? [product.image] : []
+    return raw.filter((u) => typeof u === 'string' && u.trim().length > 0)
   }, [product, selectedVariant])
 
   useEffect(() => {
@@ -200,12 +204,12 @@ function ProductDetailPage() {
             key={`gallery-${product.id}-${selectedVariant?.id ?? 'base'}`}
             name={selectedVariant ? `${product.name} — ${selectedVariant.label}` : product.name}
             images={galleryImages}
-            price={product.price}
-            oldPrice={product.oldPrice}
+            price={activeProduct!.price}
+            oldPrice={activeProduct!.oldPrice}
             unavailableLabel={
               (selectedVariant ? selectedVariant.stock : product.stock) <= 0
                 ? 'Քանակն ավարտվել է'
-                : !hasOrderableProductPrice(product)
+                : !hasOrderableProductPrice(activeProduct!, getDefaultPack(activeProduct!))
                   ? 'Անհասանելի է'
                   : undefined
             }
@@ -215,6 +219,7 @@ function ProductDetailPage() {
           <ProductInfoColumn
             key={`info-${product.id}`}
             product={product}
+            selectedVariant={selectedVariant}
             selectedVariantId={selectedVariant?.id}
             onSelectVariant={(v) => {
               setSelectedVariantId(v.id)
@@ -244,28 +249,31 @@ function ProductDetailPage() {
 
 function ProductInfoColumn({
   product,
+  selectedVariant,
   selectedVariantId,
   onSelectVariant,
 }: {
   product: Product
+  selectedVariant?: ProductVariant
   selectedVariantId?: string
   onSelectVariant?: (variant: ProductVariant) => void
 }) {
-  const compatiblePacks = filterCompatiblePackOptions(product.unit, product.packOptions)
-  const [selectedPack, setSelectedPack] = useState(() =>
-    getDefaultPack({ unit: product.unit, packOptions: compatiblePacks }),
-  )
+  const sellable = getVariantProduct(product, selectedVariant)
+  const compatiblePacks = filterCompatiblePackOptions(sellable.unit, sellable.packOptions)
+  const defaultPack = getDefaultPack({ unit: sellable.unit, packOptions: compatiblePacks })
+  const [requestedPack, setRequestedPack] = useState(defaultPack)
+  const selectedPack = compatiblePacks.includes(requestedPack) ? requestedPack : defaultPack
 
   return (
     <>
       <ProductPurchaseBox
         product={product}
         selectedPack={selectedPack}
-        onSelectPack={setSelectedPack}
+        onSelectPack={setRequestedPack}
         selectedVariantId={selectedVariantId}
         onSelectVariant={onSelectVariant}
       />
-      <ProductSpecsTabs product={product} selectedPack={selectedPack} />
+      <ProductSpecsTabs product={sellable} selectedPack={selectedPack} />
     </>
   )
 }

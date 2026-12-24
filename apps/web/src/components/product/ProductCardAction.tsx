@@ -6,7 +6,7 @@ import {
   useShopActions,
 } from '~/hooks/useShopStore'
 import type { Product, ProductVariant } from '~/types/shop'
-import { getDefaultPack, hasOrderableProductPrice } from '~/utils/cartHelpers'
+import { getDefaultPack, getVariantProduct, hasOrderableProductPrice } from '~/utils/cartHelpers'
 
 export function ProductWishlistButton({ product }: { product: Product }) {
   const liked = useIsWishlisted(product.id)
@@ -40,13 +40,14 @@ export function ProductCardAction({
   liveStock: number
   selectedVariant?: ProductVariant
 }) {
-  const defaultPack = getDefaultPack(product)
+  const sellable = getVariantProduct(product, selectedVariant)
+  const defaultPack = getDefaultPack(sellable)
   const variantId = selectedVariant?.id
   const packQuantity = useCartPackQuantity(product.id, defaultPack, variantId)
   const maxAddable = useMaxAddablePackQuantity(product, defaultPack, variantId)
   const { addToCart, updateQuantity } = useShopActions()
   const outOfStock = liveStock <= 0
-  const isUnpriced = !hasOrderableProductPrice(product, defaultPack)
+  const isUnpriced = !hasOrderableProductPrice(sellable, defaultPack)
   const inCart = packQuantity > 0 && !outOfStock && !isUnpriced
   const atStockCap = maxAddable <= 0 && !outOfStock && !isUnpriced
 

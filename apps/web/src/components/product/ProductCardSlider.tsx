@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { Link } from '@tanstack/react-router'
 import { getProductCardSrcSet, IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
+import { ProductImagePlaceholder } from './ProductImagePlaceholder'
 
 interface ProductCardSliderProps {
   productId: string
@@ -32,7 +33,7 @@ export function ProductCardSlider({
   onIndexChange,
   linkSearch,
 }: ProductCardSliderProps) {
-  const slides = images.length > 0 ? images : ['']
+  const slides = images.filter((u) => typeof u === 'string' && u.trim().length > 0)
   const hasMultiple = slides.length > 1
   const [index, setIndex] = useState(
     activeIndex !== undefined && activeIndex >= 0 && activeIndex < slides.length ? activeIndex : 0,
@@ -198,6 +199,16 @@ export function ProductCardSlider({
   }
 
   const renderedSlides = galleryActivated ? slides : slides.slice(0, 1)
+
+  if (slides.length === 0) {
+    return (
+      <div className="relative aspect-[3/4] overflow-hidden rounded-[10px] bg-[#F5F6F8] select-none">
+        <Link to="/product/$productId" params={{ productId }} search={linkSearch} draggable={false} className="block h-full w-full">
+          <ProductImagePlaceholder />
+        </Link>
+      </div>
+    )
+  }
 
   return (
     <div

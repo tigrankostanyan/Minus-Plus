@@ -44,10 +44,20 @@ export function isPublishedPromoBanner(
   if (isPlaceholderLabel(banner.title) && banner.title && REPEATED_CHAR_TEST_RE.test(banner.title.trim())) {
     return false
   }
-  const slug = (banner.category || '').trim()
-  if (!slug) return false
-  if (slug === 'deals') return hasDeals
-  return categories.some((c) => c.slug === slug && c.itemCount > 0)
+  return resolvePromoBannerTarget(banner, categories, hasDeals) !== undefined
+}
+
+/** Same resolution as hero slides: top-level category, "parent/sub" or a bare subcategory slug. */
+export function resolvePromoBannerTarget(
+  banner: PromoBannerItem,
+  categories: Category[],
+  hasDeals = false,
+): HeroSlideSearchTarget | undefined {
+  return resolveHeroSlideTarget(
+    { ...banner, subtitle: '', badge: '' } as unknown as HeroSlide,
+    categories,
+    hasDeals,
+  )
 }
 
 export function resolvePromoAccessibleLabel(

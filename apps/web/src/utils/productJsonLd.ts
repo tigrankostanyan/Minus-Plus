@@ -1,12 +1,14 @@
 import type { Product, ProductVariant } from '~/types/shop'
+import { getVariantProduct } from '~/utils/cart/cartStock'
 import { buildCanonicalUrl } from '~/utils/canonical'
 import { stripHtmlTags } from '~/utils/html'
 import { serializeJsonLd } from '~/utils/safeHtml'
 
 export function buildProductStructuredData(
-  product: Product,
+  baseProduct: Product,
   selectedVariant?: ProductVariant,
 ): { productJsonLd: string; breadcrumbJsonLd: string } {
+  const product = getVariantProduct(baseProduct, selectedVariant)
   const variantImages = selectedVariant?.images?.filter(Boolean)
   const rawImages =
     variantImages && variantImages.length > 0
@@ -25,7 +27,7 @@ export function buildProductStructuredData(
     name: selectedVariant ? `${product.name} — ${selectedVariant.label}` : product.name,
     image: rawImages.filter(Boolean).map((url) => buildCanonicalUrl(url)),
     description: stripHtmlTags(product.description),
-    sku: product.id,
+    sku: selectedVariant?.sku || baseProduct.id,
     brand: {
       '@type': 'Brand',
       name: product.producer,

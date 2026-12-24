@@ -140,6 +140,11 @@ export async function validateAndSubmitProduct(
     slideIndex: number
     slideIndices: number[]
     image?: string
+    sku?: string
+    price?: string
+    oldPrice?: string
+    unit?: string
+    description?: string
   }> = []
   for (const v of values.variants) {
     const label = v.label.trim()
@@ -168,6 +173,12 @@ export async function validateAndSubmitProduct(
       slideIndex: slideIndices[0] ?? 0,
       slideIndices,
       ...(v.image ? { image: v.image } : {}),
+      // Blank = not set. Values are validated by the API, which names the variant and field.
+      ...(v.sku?.trim() ? { sku: v.sku.trim() } : {}),
+      ...(v.price?.trim() ? { price: v.price.trim() } : {}),
+      ...(v.oldPrice?.trim() ? { oldPrice: v.oldPrice.trim() } : {}),
+      ...(v.unit?.trim() ? { unit: v.unit.trim() } : {}),
+      ...(v.description?.trim() ? { description: v.description } : {}),
     })
   }
   const effectiveStock =

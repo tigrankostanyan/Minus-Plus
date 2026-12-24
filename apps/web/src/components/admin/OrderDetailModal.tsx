@@ -181,10 +181,10 @@ export function OrderDetailModal({
       className={`fixed inset-0 z-[100] ${visible ? '' : 'pointer-events-none'}`}
     >
       <div
-        className={`fixed inset-0 transition-all duration-[460ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+        className={`fixed inset-0 transition-[background-color,backdrop-filter,-webkit-backdrop-filter] duration-[460ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
           visible
-            ? 'bg-[#1A2433]/35 opacity-100 backdrop-blur-[2px]'
-            : 'bg-[#1A2433]/0 opacity-0 backdrop-blur-none'
+            ? 'bg-[#1A2433]/35 backdrop-blur-[2px]'
+            : 'bg-[#1A2433]/0 backdrop-blur-[0px]'
         }`}
         onClick={() => {
           if (!saving) onClose()

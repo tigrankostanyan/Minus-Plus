@@ -126,7 +126,7 @@ export const PopularProductsSection = memo(function PopularProductsSection({
           {visibleProducts.map((product) => (
             <div
               key={product.id}
-              className="flex w-[46%] min-w-[162px] max-w-[220px] shrink-0 snap-start sm:w-auto sm:min-w-0 sm:max-w-none"
+              className="flex w-[calc((100%-0.75rem)/2)] min-w-0 shrink-0 snap-start sm:w-auto"
             >
               <ProductCard product={product} />
             </div>

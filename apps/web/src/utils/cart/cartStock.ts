@@ -35,6 +35,63 @@ export function resolveProductVariant(
   return variants.find((v) => v.stock > 0) ?? variants[0]
 }
 
+const variantProductCache = new WeakMap<Product, Map<string, Product>>()
+
+/**
+ * The sellable unit for a chosen variant, shaped as a Product so every price/unit/pack helper
+ * works unchanged. Rule: a variant with its own price is self-describing (own unit, old price,
+ * description, image). A variant without a price inherits the product price only when it does not
+ * change the unit; otherwise it is unpriced (price 0) and cannot be bought at a wrong price.
+ * The product id is never changed, so cart keys and stock keys stay stable.
+ */
+export function getVariantProduct(product: Product, variant?: ProductVariant): Product {
+  if (!variant) return product
+  const hasOwn =
+    isOrderablePrice(variant.price) ||
+    Boolean(variant.unit?.trim()) ||
+    Boolean(variant.description?.trim())
+  if (!hasOwn) return product
+  let perProduct = variantProductCache.get(product)
+  if (!perProduct) {
+    perProduct = new Map()
+    variantProductCache.set(product, perProduct)
+  }
+  const cacheKey = JSON.stringify([variant.id, variant.price, variant.oldPrice, variant.unit, variant.packOptions, variant.description, variant.discountEndsAt])
+  const cached = perProduct.get(cacheKey)
+  if (cached) return cached
+
+  const unit = variant.unit?.trim() || product.unit
+  const unitChanged = unit !== product.unit
+  const ownPrice = isOrderablePrice(variant.price)
+  const price = ownPrice ? (variant.price as number) : unitChanged ? 0 : product.price
+  const oldPrice = ownPrice
+    ? variant.oldPrice && variant.oldPrice > price
+      ? variant.oldPrice
+      : undefined
+    : unitChanged
+      ? undefined
+      : product.oldPrice
+  const packOptions =
+    variant.packOptions && variant.packOptions.length > 0
+      ? variant.packOptions
+      : unitChanged
+        ? [unit]
+        : product.packOptions
+  const next: Product = {
+    ...product,
+    price,
+    oldPrice,
+    discountEndsAt: ownPrice ? (variant.discountEndsAt ?? null) : product.discountEndsAt,
+    unit,
+    packOptions,
+    stock: variant.stock,
+    description: variant.description?.trim() ? variant.description : product.description,
+    ...(variant.image ? { image: variant.image } : {}),
+  }
+  perProduct.set(cacheKey, next)
+  return next
+}
+
 export function getCartLineKey(
   productId: string,
   selectedPack: string,
@@ -104,7 +161,8 @@ export function getStoredCartStockUnits(
       const entryVariant = resolveProductVariant(product, entry.variantId)
       if (entryVariant?.id !== resolvedVariant.id) continue
     }
-    total += getLineStockUnits(product, resolveEntryPack(product, entry.selectedPack), entry.quantity)
+    const sellable = getVariantProduct(product, resolvedVariant)
+    total += getLineStockUnits(sellable, resolveEntryPack(sellable, entry.selectedPack), entry.quantity)
   }
   return total
 }
@@ -137,10 +195,12 @@ export function getMaxAddablePackQuantity(
   variantId?: string,
 ): number {
   if (!Number.isFinite(liveStock) || liveStock <= 0) return 0
+  const resolvedVariant = resolveProductVariant(product, variantId)
+  const rawProduct = product
+  product = getVariantProduct(product, resolvedVariant)
   if (!hasOrderableProductPrice(product, selectedPack)) return 0
   const defaultPack = getDefaultPack(product)
   const pack = resolveEntryPack(product, selectedPack)
-  const resolvedVariant = resolveProductVariant(product, variantId)
   const effVariantId = resolvedVariant?.id
   const idx = entries.findIndex((entry) =>
     matchesCartEntry(entry, product.id, pack, defaultPack, effVariantId),
@@ -148,10 +208,10 @@ export function getMaxAddablePackQuantity(
   const existingQty = idx === -1 ? 0 : entries[idx].quantity
   const otherEntriesUnits =
     idx === -1
-      ? getStoredCartStockUnits(entries, product, effVariantId)
+      ? getStoredCartStockUnits(entries, rawProduct, effVariantId)
       : getStoredCartStockUnits(
           entries.filter((_, i) => i !== idx),
-          product,
+          rawProduct,
           effVariantId,
         )
   const maxTotalForPack = getMaxPackQuantity(

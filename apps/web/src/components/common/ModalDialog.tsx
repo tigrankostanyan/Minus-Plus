@@ -149,14 +149,14 @@ export function ModalDialog({
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
       data-lenis-prevent
-      className={`fixed inset-0 z-[60] transition-opacity duration-200 ease-out ${
-        visible ? 'opacity-100' : 'pointer-events-none opacity-0'
-      }`}
+      className={`fixed inset-0 z-[60] ${visible ? '' : 'pointer-events-none'}`}
     >
       <div
         aria-hidden="true"
         onClick={handleBackdropClick}
-        className={`fixed -inset-y-40 inset-x-0 touch-none ${overlayClassName}`}
+        className={`fixed -inset-y-40 inset-x-0 touch-none transition-[background-color,backdrop-filter,-webkit-backdrop-filter] duration-200 ease-out ${
+          visible ? overlayClassName : 'bg-black/0 backdrop-blur-[0px]'
+        }`}
       />
       <div
         onClick={handleBackdropClick}

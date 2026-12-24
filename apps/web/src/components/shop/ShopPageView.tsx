@@ -158,6 +158,7 @@ export function ShopPageView({
           onRemoveMaxPrice={shopSearch.removeMaxPrice}
           onRemoveTag={shopSearch.removeTag}
           onResetFilters={shopSearch.resetFilters}
+          onShowAll={shopSearch.showAll}
         />
 
         <div

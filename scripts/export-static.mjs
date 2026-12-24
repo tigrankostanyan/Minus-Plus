@@ -28,6 +28,11 @@ const HTACCESS_CONTENT = `Options -Indexes
   RewriteEngine On
   RewriteBase /
 
+  # Canonical host: redirect www (and plain HTTP) to https://plusminus.am
+  RewriteCond %{HTTP_HOST} ^www\\.plusminus\\.am$ [NC,OR]
+  RewriteCond %{HTTPS} !=on
+  RewriteRule ^ https://plusminus.am%{REQUEST_URI} [R=301,L]
+
   # Keep backend API, media, and SEO routes untouched
   RewriteRule ^(api|images|sitemap\\.xml|robots\\.txt)(/|$) - [L]
 
@@ -58,6 +63,18 @@ function collectStats(dir) {
   return { files, bytes };
 }
 
+function normalizePermissions(dir) {
+  fs.chmodSync(dir, 0o755);
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      normalizePermissions(full);
+    } else {
+      fs.chmodSync(full, 0o644);
+    }
+  }
+}
+
 function formatMb(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
@@ -75,6 +92,7 @@ if (!fs.existsSync(indexHtmlPath)) {
 }
 
 fs.writeFileSync(path.join(webClientDir, ".htaccess"), HTACCESS_CONTENT, "utf8");
+normalizePermissions(webClientDir);
 
 if (fs.existsSync(zipPath)) {
   fs.rmSync(zipPath, { force: true });

@@ -12,7 +12,7 @@ import {
   useVariantStock,
 } from '~/hooks/useShopStore'
 import type { Product, ProductVariant } from '~/types/shop'
-import { hasOrderableProductPrice, resolveProductVariant } from '~/utils/cartHelpers'
+import { getVariantProduct, hasOrderableProductPrice, resolveProductVariant } from '~/utils/cartHelpers'
 import {
   calcDiscountPercent,
   filterCompatiblePackOptions,
@@ -33,7 +33,7 @@ interface ProductPurchaseBoxProps {
   onSelectVariant?: (variant: ProductVariant) => void
 }
 
-function InlineWishlistButton({ product, disabled = false }: { product: Product; disabled?: boolean }) {
+function InlineWishlistButton({ product, variantId, disabled = false }: { product: Product; variantId?: string; disabled?: boolean }) {
   const liked = useIsWishlisted(product.id)
   const { toggleWishlist } = useShopActions()
 
@@ -42,7 +42,7 @@ function InlineWishlistButton({ product, disabled = false }: { product: Product;
       type="button"
       disabled={disabled}
       aria-busy={disabled || undefined}
-      onClick={() => toggleWishlist(product)}
+      onClick={() => toggleWishlist(product, variantId)}
       aria-label={liked ? 'Հեռացնել նախընտրածներից' : 'Ավելացնել նախընտրածներում'}
       aria-pressed={liked}
       className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors disabled:cursor-wait disabled:opacity-65 ${
@@ -55,7 +55,7 @@ function InlineWishlistButton({ product, disabled = false }: { product: Product;
   )
 }
 
-function MobileWishlistButton({ product, disabled = false }: { product: Product; disabled?: boolean }) {
+function MobileWishlistButton({ product, variantId, disabled = false }: { product: Product; variantId?: string; disabled?: boolean }) {
   const liked = useIsWishlisted(product.id)
   const { toggleWishlist } = useShopActions()
 
@@ -64,7 +64,7 @@ function MobileWishlistButton({ product, disabled = false }: { product: Product;
       type="button"
       disabled={disabled}
       aria-busy={disabled || undefined}
-      onClick={() => toggleWishlist(product)}
+      onClick={() => toggleWishlist(product, variantId)}
       aria-label={liked ? 'Հեռացնել նախընտրածներից' : 'Ավելացնել նախընտրածներում'}
       aria-pressed={liked}
       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border transition-colors disabled:cursor-wait disabled:opacity-65 md:hidden ${
@@ -79,36 +79,43 @@ function MobileWishlistButton({ product, disabled = false }: { product: Product;
 }
 
 export function ProductPurchaseBox({
-  product,
+  product: rawProduct,
   selectedPack: controlledPack,
   onSelectPack,
   selectedVariantId: controlledVariantId,
   onSelectVariant,
 }: ProductPurchaseBoxProps) {
-  const compatiblePackOptions = filterCompatiblePackOptions(product.unit, product.packOptions)
-  const [internalPack, setInternalPack] = useState(() =>
-    getDefaultPack({ unit: product.unit, packOptions: compatiblePackOptions }),
-  )
-  const selectedPack = controlledPack ?? internalPack
-  const handleSelectPack = onSelectPack ?? setInternalPack
-  const variants = product.variants ?? []
+  const variants = rawProduct.variants ?? []
   const [internalVariantId, setInternalVariantId] = useState<string | undefined>(
-    () => resolveProductVariant(product)?.id,
+    () => resolveProductVariant(rawProduct)?.id,
   )
   const activeVariantId = controlledVariantId ?? internalVariantId
-  const selectedVariant = resolveProductVariant(product, activeVariantId)
+  const selectedVariant = resolveProductVariant(rawProduct, activeVariantId)
+  // Price, unit, packs, stock and description of the chosen variant (sellable unit).
+  const product = getVariantProduct(rawProduct, selectedVariant)
   const handleSelectVariant = (variant: ProductVariant) => {
     setInternalVariantId(variant.id)
     onSelectVariant?.(variant)
   }
+  const compatiblePackOptions = filterCompatiblePackOptions(product.unit, product.packOptions)
+  const defaultPackForVariant = getDefaultPack({
+    unit: product.unit,
+    packOptions: compatiblePackOptions,
+  })
+  const [internalPack, setInternalPack] = useState(defaultPackForVariant)
+  const requestedPack = controlledPack ?? internalPack
+  const selectedPack = compatiblePackOptions.includes(requestedPack)
+    ? requestedPack
+    : defaultPackForVariant
+  const handleSelectPack = onSelectPack ?? setInternalPack
   const [quantity, setQuantity] = useState(1)
 
   const isHydrated = useShopHydrated()
-  const liveStock = useVariantStock(product, selectedVariant?.id)
+  const liveStock = useVariantStock(rawProduct, selectedVariant?.id)
   const inCartTotalQty = useProductCartQuantity(product.id)
   const inCartPackQty = useCartPackQuantity(product.id, selectedPack, selectedVariant?.id)
   const maxAddable = useMaxAddablePackQuantity(
-    { ...product, packOptions: compatiblePackOptions },
+    { ...rawProduct, packOptions: rawProduct.packOptions },
     selectedPack,
     selectedVariant?.id,
   )
@@ -147,10 +154,11 @@ export function ProductPurchaseBox({
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#8A949E]">
           <span>Ապրանքի կոդը՝ {product.slug}</span>
+          {selectedVariant?.sku && <span>SKU՝ {selectedVariant.sku}</span>}
           <span>ID՝ {product.dbId ?? product.id}</span>
         </div>
         <div className="hidden md:block">
-          <InlineWishlistButton product={product} disabled={!isHydrated} />
+          <InlineWishlistButton product={rawProduct} variantId={selectedVariant?.id} disabled={!isHydrated} />
         </div>
       </div>
 
@@ -224,7 +232,7 @@ export function ProductPurchaseBox({
       </div>
 
       <div className="sticky bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 -mx-3 mt-4 flex items-center gap-1.5 border-t border-[#F0F2F1] bg-white/95 px-3 py-3 backdrop-blur-md min-[360px]:gap-2.5 min-[380px]:-mx-4 min-[380px]:px-4 min-[576px]:bottom-0 md:static md:mx-0 md:mt-5 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
-        <MobileWishlistButton product={product} disabled={!isHydrated} />
+        <MobileWishlistButton product={rawProduct} variantId={selectedVariant?.id} disabled={!isHydrated} />
 
         <QuantityStepper
           size="lg"
@@ -242,7 +250,7 @@ export function ProductPurchaseBox({
           disabled={!isHydrated || isUnpriced || liveStock <= 0 || maxAddable <= 0}
           aria-busy={(!isHydrated && !isUnpriced && liveStock > 0) || undefined}
           data-hydrating={!isHydrated && !isUnpriced && liveStock > 0 ? 'true' : undefined}
-          onClick={() => addToCart(product, effectiveQuantity, selectedPack, selectedVariant?.id)}
+          onClick={() => addToCart(rawProduct, effectiveQuantity, selectedPack, selectedVariant?.id)}
           className={`inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-center text-xs font-bold leading-tight min-[360px]:gap-2 min-[360px]:px-5 min-[360px]:text-sm md:h-11 md:flex-none md:px-6 ${
             isUnpriced || liveStock <= 0 || maxAddable <= 0
               ? 'cursor-not-allowed border border-gray-200 bg-gray-100 text-gray-500 opacity-65'

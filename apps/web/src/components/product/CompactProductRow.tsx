@@ -4,6 +4,7 @@ import type { Product } from '~/types/shop'
 import { isOrderablePrice } from '~/utils/cartHelpers'
 import { formatDram } from '~/utils/format'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
+import { ProductImagePlaceholder } from './ProductImagePlaceholder'
 
 interface CompactProductRowProps {
   product: Product
@@ -19,15 +20,19 @@ export const CompactProductRow = memo(function CompactProductRow({
       className="group flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-[#F3FBF7]"
     >
       <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-[#ECECEC] bg-[#F8FAF9]">
-        <img
-          src={optimizeImageUrl(product.image, IMAGE_WIDTHS.thumb)}
-          alt={product.name}
-          width={64}
-          height={64}
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-        />
+        {product.image?.trim() ? (
+          <img
+            src={optimizeImageUrl(product.image, IMAGE_WIDTHS.thumb)}
+            alt={product.name}
+            width={64}
+            height={64}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+          />
+        ) : (
+          <ProductImagePlaceholder compact />
+        )}
       </div>
 
       <div className="min-w-0 flex-1">

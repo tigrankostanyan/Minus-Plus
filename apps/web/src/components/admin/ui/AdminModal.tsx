@@ -64,15 +64,13 @@ export function AdminModal({
   return createPortal(
     <div
       data-lenis-prevent
-      className={`fixed inset-0 z-[100] transition-opacity duration-150 ease-out ${
-        visible ? 'opacity-100' : 'pointer-events-none opacity-0'
-      }`}
+      className={`fixed inset-0 z-[100] ${visible ? '' : 'pointer-events-none'}`}
     >
       <div
         aria-hidden="true"
         onClick={handleClose}
-        className={`fixed -inset-y-40 inset-x-0 touch-none transition-opacity duration-150 ease-out ${
-          visible ? 'bg-[#1A2433]/45 backdrop-blur-[4px]' : 'bg-[#1A2433]/0'
+        className={`fixed -inset-y-40 inset-x-0 touch-none transition-[background-color,backdrop-filter,-webkit-backdrop-filter] duration-150 ease-out ${
+          visible ? 'bg-[#1A2433]/45 backdrop-blur-[4px]' : 'bg-[#1A2433]/0 backdrop-blur-[0px]'
         }`}
       />
       <div

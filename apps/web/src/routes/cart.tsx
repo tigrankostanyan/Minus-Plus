@@ -1,19 +1,13 @@
-import {
-  createContext,
-  lazy,
-  Suspense,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { AlertCircle, ArrowLeft, RefreshCw, ShoppingBag, Trash2 } from 'lucide-react'
 import { CartItemRow } from '~/components/cart/CartItemRow'
+import {
+  CartCheckoutProvider,
+  CartLoadingSkeleton,
+  CheckoutOpenActionContext,
+  CheckoutTriggerRefContext,
+} from '~/components/cart/CartPageHelpers'
 import { CartSummaryCard } from '~/components/cart/CartSummaryCard'
 import {
   useCartCount,
@@ -26,10 +20,6 @@ import {
 } from '~/hooks/useShopStore'
 import { shopStore } from '~/store/shopStore'
 import { buildCanonicalUrl } from '~/utils/canonical'
-
-const CheckoutModal = lazy(() =>
-  import('~/components/cart/CheckoutModal').then((m) => ({ default: m.CheckoutModal })),
-)
 
 export const Route = createFileRoute('/cart')({
   head: () => ({
@@ -46,91 +36,6 @@ export const Route = createFileRoute('/cart')({
   }),
   component: CartPage,
 })
-
-const CheckoutOpenActionContext = createContext<() => void>(() => {})
-const CheckoutTriggerRefContext = createContext<RefObject<HTMLButtonElement | null> | undefined>(
-  undefined,
-)
-const CheckoutStateContext = createContext<{ open: boolean; hasOpened: boolean; close: () => void }>({
-  open: false,
-  hasOpened: false,
-  close: () => {},
-})
-
-function CartCheckoutHost() {
-  const { open, hasOpened, close } = useContext(CheckoutStateContext)
-  const triggerRef = useContext(CheckoutTriggerRefContext)
-  if (!hasOpened) return null
-  return (
-    <Suspense fallback={null}>
-      <CheckoutModal open={open} onClose={close} returnFocusRef={triggerRef} />
-    </Suspense>
-  )
-}
-
-function CartCheckoutProvider({ children }: { children: ReactNode }) {
-  const [checkoutOpen, setCheckoutOpen] = useState(false)
-  const [hasOpenedCheckout, setHasOpenedCheckout] = useState(false)
-  const checkoutTriggerRef = useRef<HTMLButtonElement | null>(null)
-  const openCheckout = useCallback(() => {
-    setHasOpenedCheckout(true)
-    setCheckoutOpen(true)
-  }, [])
-  const closeCheckout = useCallback(() => setCheckoutOpen(false), [])
-  const modalState = useMemo(
-    () => ({ open: checkoutOpen, hasOpened: hasOpenedCheckout, close: closeCheckout }),
-    [checkoutOpen, hasOpenedCheckout, closeCheckout],
-  )
-
-  return (
-    <CheckoutOpenActionContext.Provider value={openCheckout}>
-      <CheckoutTriggerRefContext.Provider value={checkoutTriggerRef}>
-        <CheckoutStateContext.Provider value={modalState}>
-          {children}
-          {/* Keep modal host mounted outside cart emptiness checks so confirmation survives cart clear */}
-          <CartCheckoutHost />
-        </CheckoutStateContext.Provider>
-      </CheckoutTriggerRefContext.Provider>
-    </CheckoutOpenActionContext.Provider>
-  )
-}
-
-function CartLoadingSkeleton() {
-  return (
-    <div role="status" className="grid grid-cols-1 gap-7 lg:grid-cols-12" aria-busy="true" aria-label="Բեռնվում է զամբյուղը">
-      <div className="min-w-0 space-y-3 lg:col-span-8">
-        {[0, 1, 2].map((idx) => (
-          <div
-            key={idx}
-            className="flex animate-pulse items-center justify-between gap-4 rounded-2xl border border-[#ECECEC] bg-white p-4"
-          >
-            <div className="flex flex-1 items-center gap-4">
-              <div className="h-16 w-16 shrink-0 rounded-xl bg-gray-100 sm:h-20 sm:w-24" />
-              <div className="flex-1 space-y-2">
-                <div className="h-4 w-2/3 rounded-md bg-gray-100" />
-                <div className="h-3 w-1/3 rounded-md bg-gray-100" />
-                <div className="h-3.5 w-1/4 rounded-md bg-gray-100" />
-              </div>
-            </div>
-            <div className="hidden h-9 w-28 rounded-xl bg-gray-100 sm:block" />
-          </div>
-        ))}
-      </div>
-      <div className="min-w-0 lg:col-span-4">
-        <div className="animate-pulse space-y-4 rounded-2xl border border-[#ECECEC] bg-white p-6">
-          <div className="h-5 w-1/2 rounded-md bg-gray-100" />
-          <div className="h-14 w-full rounded-xl bg-gray-100" />
-          <div className="space-y-2 pt-2">
-            <div className="h-4 w-full rounded-md bg-gray-100" />
-            <div className="h-4 w-full rounded-md bg-gray-100" />
-            <div className="h-5 w-full rounded-md bg-gray-100" />
-          </div>
-          <div className="h-12 w-full rounded-xl bg-gray-100" />
-        </div>
-      </div>
-    </div>
-  )
-}
 
 function CartPageContent() {
   const hydrated = useShopHydrated()
@@ -151,6 +56,24 @@ function CartPageContent() {
     hasInitialSyncRef.current = true
     void shopStore.syncCartFromServer({ force })
   }, [hydrated, cartIdsKey])
+
+  useEffect(() => {
+    if (!hydrated || typeof window === 'undefined') return
+    let lastSyncAt = Date.now()
+    const syncIfVisible = () => {
+      if (document.visibilityState !== 'visible') return
+      const now = Date.now()
+      if (now - lastSyncAt < 1000) return
+      lastSyncAt = now
+      void shopStore.syncCartFromServer({ force: true })
+    }
+    window.addEventListener('focus', syncIfVisible)
+    document.addEventListener('visibilitychange', syncIfVisible)
+    return () => {
+      window.removeEventListener('focus', syncIfVisible)
+      document.removeEventListener('visibilitychange', syncIfVisible)
+    }
+  }, [hydrated])
 
   const handleSwipeOpenChange = useCallback((rowKey: string, open: boolean) => {
     setOpenSwipeKey(open ? rowKey : null)

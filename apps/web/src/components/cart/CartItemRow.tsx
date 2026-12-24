@@ -18,6 +18,7 @@ import {
 } from '~/utils/cartHelpers'
 import { formatDram, getMaxPackQuantity } from '~/utils/format'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
+import { ProductImagePlaceholder } from '~/components/product/ProductImagePlaceholder'
 
 interface CartItemRowProps {
   item: CartItem
@@ -80,13 +81,17 @@ export const CartItemRow = memo(function CartItemRow({
           search={variantId ? { variant: variantId } : undefined}
           className="h-16 w-16 shrink-0 overflow-hidden rounded-[8px] border border-[#F0F2F1] bg-[#F7F9F8] min-[360px]:h-[72px] min-[360px]:w-[72px] sm:h-20 sm:w-24"
         >
-          <img
-            src={optimizeImageUrl(displayImage, IMAGE_WIDTHS.thumb)}
-            alt={variant ? `${product.name} — ${variant.label}` : product.name}
-            decoding="async"
-            draggable={false}
-            className={`h-full w-full object-cover ${isDeactivated ? 'grayscale' : ''}`}
-          />
+          {displayImage?.trim() ? (
+            <img
+              src={optimizeImageUrl(displayImage, IMAGE_WIDTHS.thumb)}
+              alt={variant ? `${product.name} — ${variant.label}` : product.name}
+              decoding="async"
+              draggable={false}
+              className={`h-full w-full object-cover ${isDeactivated ? 'grayscale' : ''}`}
+            />
+          ) : (
+            <ProductImagePlaceholder compact />
+          )}
         </Link>
 
         <div className="flex min-w-0 flex-1 flex-col justify-between">
@@ -122,7 +127,7 @@ export const CartItemRow = memo(function CartItemRow({
             <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
-                onClick={() => toggleWishlist(product)}
+                onClick={() => toggleWishlist(product, variantId)}
                 aria-label={liked ? 'Հեռացնել նախընտրածներից' : 'Ավելացնել նախընտրածներում'}
                 aria-pressed={liked}
                 title={liked ? 'Հեռացնել նախընտրածներից' : 'Ավելացնել նախընտրածներում'}

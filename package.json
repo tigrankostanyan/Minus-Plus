@@ -19,6 +19,7 @@
     "db:schema:plan": "node scripts/db-sync.mjs --plan",
     "db:sync:prod": "node scripts/db-sync.mjs --apply --confirm",
     "start:server": "node apps/server/app.js",
-    "start:web": "npm --prefix apps/web run start"
+    "start:web": "npm --prefix apps/web run start",
+    "audit:catalog": "node scripts/audit-catalog.mjs"
   }
 }

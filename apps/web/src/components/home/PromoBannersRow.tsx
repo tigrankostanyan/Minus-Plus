@@ -2,7 +2,7 @@ import { memo } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { Category, PromoBannerItem } from '~/types/shop'
 import { getPromoBannerSrcSet, IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
-import { resolvePromoAccessibleLabel } from '~/utils/promoTargets'
+import { resolvePromoAccessibleLabel, resolvePromoBannerTarget } from '~/utils/promoTargets'
 
 interface PromoBannersRowProps {
   banners: PromoBannerItem[]
@@ -21,10 +21,9 @@ export const PromoBannersRow = memo(function PromoBannersRow({
       </div>
       <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-3">
         {banners.map((banner) => {
-          const searchTarget =
-            banner.category === 'deals'
-              ? { tab: 'deals' as const }
-              : { category: banner.category }
+          const searchTarget = resolvePromoBannerTarget(banner, categories, true) ?? {
+            category: banner.category,
+          }
           const label = resolvePromoAccessibleLabel(banner, categories)
 
           return (

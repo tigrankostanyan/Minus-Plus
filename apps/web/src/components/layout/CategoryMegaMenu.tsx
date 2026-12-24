@@ -60,7 +60,7 @@ export function CategoryMegaMenu({
   }
 
   return (
-    <div className="relative shrink-0">
+    <div className="relative flex shrink-0 items-center">
       <button
         type="button"
         aria-expanded={menuOpen}
@@ -68,7 +68,7 @@ export function CategoryMegaMenu({
         onClick={() => setMenuOpen((prev) => !prev)}
         className={
           compact
-            ? 'group inline-flex h-[34px] w-[34px] items-center justify-center rounded-[10px] text-white transition-colors hover:bg-white/15 active:scale-95'
+            ? 'group flex h-[34px] w-[38px] items-center justify-center rounded-[10px] bg-white/14 text-white backdrop-blur-xs transition-colors hover:bg-white/22 active:scale-95'
             : 'group inline-flex h-[42px] items-center justify-center gap-2 rounded-[10px] border border-white/35 bg-white/15 px-3.5 text-xs font-bold text-white backdrop-blur-xs transition-colors hover:border-white/60 hover:bg-white/25'
         }
       >

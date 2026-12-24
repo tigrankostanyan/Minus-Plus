@@ -116,6 +116,11 @@ export function buildProductFormFields(
           slideIndex: slideIndices[0] ?? idx,
           slideIndices,
           image: v.image,
+          sku: v.sku || '',
+          price: v.price ? String(v.price) : '',
+          oldPrice: v.oldPrice ? String(v.oldPrice) : '',
+          unit: v.unit || '',
+          description: v.description || '',
         }
       }),
       specShelfLife: product.specs?.shelfLife || '',

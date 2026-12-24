@@ -52,6 +52,25 @@ function resolveProductGalleryUrls(plain, files) {
   return { mainUrl, mergedGallery };
 }
 
+function serializeVariantSelling(v) {
+  const out = {};
+  if (typeof v.sku === "string" && v.sku.trim()) out.sku = v.sku.trim();
+  if (typeof v.unit === "string" && v.unit.trim()) out.unit = v.unit.trim();
+  if (typeof v.description === "string" && v.description.trim()) out.description = v.description;
+  const price = Number(v.price);
+  if (Number.isFinite(price) && price > 0) {
+    const pricing = resolveEffectivePricing({
+      price,
+      oldPrice: v.oldPrice,
+      discountEndsAt: v.discountEndsAt,
+    });
+    out.price = pricing.price;
+    if (pricing.oldPrice !== null) out.oldPrice = pricing.oldPrice;
+    if (pricing.discountEndsAt) out.discountEndsAt = pricing.discountEndsAt;
+  }
+  return out;
+}
+
 function serializeVariants(rawVariants, mergedGallery, mainUrl) {
   if (!Array.isArray(rawVariants) || rawVariants.length === 0) return [];
   return rawVariants
@@ -84,6 +103,7 @@ function serializeVariants(rawVariants, mergedGallery, mainUrl) {
         label: String(v.label),
         color: String(v.color),
         stock: Math.max(0, Math.trunc(Number(v.stock) || 0)),
+        ...serializeVariantSelling(v),
         ...(slideIdx !== undefined ? { slideIndex: slideIdx } : {}),
         ...(rawIndices.length > 0 ? { slideIndices: rawIndices } : {}),
         image: primaryImage,

@@ -74,7 +74,17 @@ export function useShopSearch() {
           },
         }),
 
-      resetFilters: () => navigate({ search: {} }),
+      // Clearing extra filters keeps the chosen section/subsection.
+      resetFilters: () =>
+        navigate({
+          search: (prev) => ({
+            ...(prev.category ? { category: prev.category } : {}),
+            ...(prev.category && prev.subcategory ? { subcategory: prev.subcategory } : {}),
+          }),
+        }),
+
+      // Explicit, separate way to leave the section ("Ամբողջ տեսականին").
+      showAll: () => navigate({ search: {} }),
     }),
     [navigate],
   )

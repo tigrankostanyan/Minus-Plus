@@ -116,10 +116,10 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           <div
             aria-hidden="true"
             onClick={() => setMobileMenuOpen(false)}
-            className={`fixed -inset-y-40 inset-x-0 touch-none transition-all duration-300 ease-out ${
+            className={`fixed -inset-y-40 inset-x-0 touch-none transition-[background-color,backdrop-filter,-webkit-backdrop-filter] duration-300 ease-out ${
               mobileMenuVisible
-                ? 'bg-[#1A2433]/40 opacity-100 backdrop-blur-[2px]'
-                : 'bg-[#1A2433]/0 opacity-0 backdrop-blur-none'
+                ? 'bg-[#1A2433]/40 backdrop-blur-[2px]'
+                : 'bg-[#1A2433]/0 backdrop-blur-[0px]'
             }`}
           />
           <aside

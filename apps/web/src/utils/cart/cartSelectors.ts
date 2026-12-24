@@ -6,6 +6,7 @@ import {
   getCartLineKey,
   getLineStockUnits,
   getVariantStockKey,
+  getVariantProduct,
   hasOrderableProductPrice,
   resolveEntryPack,
   resolveProductVariant,
@@ -96,14 +97,14 @@ export function resolveCartItems(
   for (const entry of entries) {
     const product = productCache.get(entry.id)
     if (!product) continue
-    const selectedPack = resolveEntryPack(product, entry.selectedPack)
     const variant = resolveProductVariant(product, entry.variantId)
+    const selectedPack = resolveEntryPack(getVariantProduct(product, variant), entry.selectedPack)
     const variantId = variant?.id ?? entry.variantId
     const key = getCartLineKey(product.id, selectedPack, variantId)
     const prev = prevByKey?.get(key)
     if (
       prev &&
-      prev.product === product &&
+      prev.product === getVariantProduct(product, variant) &&
       prev.quantity === entry.quantity &&
       prev.variantId === variantId &&
       prev.variant === variant
@@ -111,7 +112,7 @@ export function resolveCartItems(
       items.push(prev)
     } else {
       items.push({
-        product,
+        product: getVariantProduct(product, variant),
         quantity: entry.quantity,
         selectedPack,
         ...(variantId ? { variantId } : {}),

@@ -7,6 +7,7 @@ export {
   getEffectiveVariantStock,
   getLineStockUnits,
   getMaxAddablePackQuantity,
+  getVariantProduct,
   getStoredCartQuantity,
   getStoredCartStockUnits,
   getVariantStockKey,
