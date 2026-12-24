@@ -4,6 +4,7 @@ import {
   Outlet,
   Scripts,
   createRootRoute,
+  useRouter,
   useRouterState,
 } from '@tanstack/react-router'
 import { Footer } from '~/components/layout/Footer'
@@ -29,7 +30,21 @@ const SITE_DESCRIPTION =
 
 export const Route = createRootRoute({
   staleTime: 5 * 60_000,
-  loader: () => loadRootLayoutData(),
+  shellComponent: RootDocument,
+  loader: async () => {
+    if (typeof window === 'undefined' && process.env.STATIC_SPA === 'true') {
+      return {
+        categories: [],
+        contact: null,
+        logoUrl: DEFAULT_BACKEND_SITE_IMAGES.logo,
+        siteImages: DEFAULT_BACKEND_SITE_IMAGES,
+        turnstileEnabled: null,
+        turnstileSiteKey: null,
+        _spaShell: true as const,
+      }
+    }
+    return loadRootLayoutData()
+  },
   head: ({ loaderData }) => {
     const ogImage = loaderData?.siteImages?.ogDefault ?? DEFAULT_BACKEND_SITE_IMAGES.ogDefault
     const favicon = loaderData?.siteImages?.favicon ?? DEFAULT_BACKEND_SITE_IMAGES.favicon
@@ -71,10 +86,16 @@ export const Route = createRootRoute({
 })
 
 function RootComponent() {
-  const { categories, contact, logoUrl, siteImages, turnstileEnabled, turnstileSiteKey } =
-    Route.useLoaderData()
+  const loaderData = Route.useLoaderData()
+  const { categories, contact, logoUrl, siteImages, turnstileEnabled, turnstileSiteKey } = loaderData
+  const isSpaShell = '_spaShell' in loaderData && Boolean(loaderData._spaShell)
+  const router = useRouter()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const isAdminRoute = pathname.startsWith('/admin')
+
+  useEffect(() => {
+    if (isSpaShell) void router.invalidate({ filter: (m) => m.routeId === '__root__' })
+  }, [isSpaShell, router])
 
   useEffect(() => {
     if (!hasLiveSiteLogoOverride() && logoUrl) {
@@ -134,25 +155,25 @@ function RootComponent() {
     [categories, contact, logoUrl, siteImages, turnstileEnabled, turnstileSiteKey],
   )
 
+  if (isSpaShell) return <div className="min-h-screen bg-white" />
+
   return (
-    <RootDocument>
-      <ToastProvider>
-        {isAdminRoute ? (
-          <>
-            <div className="min-h-screen bg-[#F4F7FA] text-[#1E293B]">
-              <Outlet />
-            </div>
-            <ToastNotification />
-          </>
-        ) : (
-          <ShopProvider>
-            <StoreConfigProvider value={storeConfigValue}>
-              <AppShell />
-            </StoreConfigProvider>
-          </ShopProvider>
-        )}
-      </ToastProvider>
-    </RootDocument>
+    <ToastProvider>
+      {isAdminRoute ? (
+        <>
+          <div className="min-h-screen bg-[#F4F7FA] text-[#1E293B]">
+            <Outlet />
+          </div>
+          <ToastNotification />
+        </>
+      ) : (
+        <ShopProvider>
+          <StoreConfigProvider value={storeConfigValue}>
+            <AppShell />
+          </StoreConfigProvider>
+        </ShopProvider>
+      )}
+    </ToastProvider>
   )
 }
 
@@ -255,11 +276,7 @@ const CRITICAL_OVERFLOW_CSS =
 const EARLY_SEARCH_SCRIPT = `(function(){var h=function(e){var t=e.target;if(!t||t.id!=='header-search-input')return;window.__pmEarlySearch={value:t.value,focused:document.activeElement===t,selectionStart:typeof t.selectionStart==='number'?t.selectionStart:null};};document.addEventListener('input',h,true);window.__pmEarlySearchCleanup=function(){document.removeEventListener('input',h,true);window.__pmEarlySearchCleanup=undefined;};})();`
 
 function GlobalErrorPage({ reset }: { error: unknown; reset: () => void }) {
-  return (
-    <RootDocument>
-      <GlobalErrorContent reset={reset} />
-    </RootDocument>
-  )
+  return <GlobalErrorContent reset={reset} />
 }
 
 function RootDocument({ children }: { children: ReactNode }) {

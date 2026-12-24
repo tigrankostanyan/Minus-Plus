@@ -7,6 +7,7 @@
     "dev:server": "npm --prefix apps/server run dev",
     "dev:web": "npm --prefix apps/web run dev",
     "build": "npm --prefix apps/web run build",
+    "export:static": "node scripts/export-static.mjs",
     "typecheck": "npm --prefix apps/web run typecheck",
     "lint:lines": "node scripts/check-file-limits.mjs",
     "lint": "node scripts/check-file-limits.mjs && npm run typecheck",
