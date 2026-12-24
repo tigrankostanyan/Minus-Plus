@@ -1,36 +1,24 @@
 import type { FormEvent, RefObject } from 'react'
 import { PAYMENT_METHOD_OPTIONS } from '~/constants/orders'
-import type { CheckoutPaymentMethod, OrderLocation } from '~/types/shop'
-import type { DeliveryConfig, DeliveryQuote } from '~/utils/deliveryZones'
+import type { CheckoutPaymentMethod, StoreContact } from '~/types/shop'
 import { isValidArmenianPhone } from '~/utils/phone'
-import { CheckoutDeliverySection } from './CheckoutDeliverySection'
-import { CheckoutLocationField } from './CheckoutLocationField'
+import { DeliveryMapSelector } from '../DeliveryMapSelector'
 import { CheckoutTurnstileBlock } from './CheckoutTurnstileBlock'
 import type { FieldErrors } from './types'
-import type { AddressSuggestion, MapPoint } from './useCheckoutLocation'
 
 interface CheckoutFormStepProps {
   formId: string
+  contact: StoreContact | null
+  subtotal: number
+  hasLocation: boolean
   nameInputRef: RefObject<HTMLInputElement | null>
   phoneInputRef: RefObject<HTMLInputElement | null>
   addressInputRef: RefObject<HTMLInputElement | null>
   website: string
   name: string
   phone: string
-  address: string
   notes: string
   payment: CheckoutPaymentMethod
-  location: OrderLocation | null
-  draftPoint: MapPoint | null
-  suggestion: AddressSuggestion | null
-  suggestedPreview?: string
-  resolvingSuggestion: boolean
-  locating: boolean
-  locationError: string | null
-  deliveryConfig: DeliveryConfig
-  selectedDistrict: string
-  customDistrict: string
-  deliveryQuote: DeliveryQuote
   fieldErrors: FieldErrors
   error: string | null
   turnstileSiteKey: string | null
@@ -39,19 +27,8 @@ interface CheckoutFormStepProps {
   onWebsiteChange: (value: string) => void
   onNameChange: (value: string) => void
   onPhoneChange: (value: string) => void
-  onAddressChange: (value: string) => void
   onNotesChange: (value: string) => void
   onPaymentChange: (value: CheckoutPaymentMethod) => void
-  onSelectDistrict: (value: string) => void
-  onCustomDistrictChange: (value: string) => void
-  onSwitchZone: (zone: string) => void
-  onDetectLocation: () => void
-  onDraftPoint: (lat: number, lng: number) => void
-  onConfirmPoint: (fallbackCenter?: MapPoint) => void
-  onCancelDraft: () => void
-  onClearLocation: () => void
-  onApplySuggestion: () => void
-  onDismissSuggestion: () => void
   onTurnstileToken: (token: string | null) => void
   onTurnstileExpire: () => void
   onTurnstileError: () => void
@@ -60,26 +37,17 @@ interface CheckoutFormStepProps {
 
 export function CheckoutFormStep({
   formId,
+  contact,
+  subtotal,
+  hasLocation,
   nameInputRef,
   phoneInputRef,
   addressInputRef,
   website,
   name,
   phone,
-  address,
   notes,
   payment,
-  location,
-  draftPoint,
-  suggestion,
-  suggestedPreview,
-  resolvingSuggestion,
-  locating,
-  locationError,
-  deliveryConfig,
-  selectedDistrict,
-  customDistrict,
-  deliveryQuote,
   fieldErrors,
   error,
   turnstileSiteKey,
@@ -88,19 +56,8 @@ export function CheckoutFormStep({
   onWebsiteChange,
   onNameChange,
   onPhoneChange,
-  onAddressChange,
   onNotesChange,
   onPaymentChange,
-  onSelectDistrict,
-  onCustomDistrictChange,
-  onSwitchZone,
-  onDetectLocation,
-  onDraftPoint,
-  onConfirmPoint,
-  onCancelDraft,
-  onClearLocation,
-  onApplySuggestion,
-  onDismissSuggestion,
   onTurnstileToken,
   onTurnstileExpire,
   onTurnstileError,
@@ -174,36 +131,12 @@ export function CheckoutFormStep({
         )}
       </div>
 
-      <CheckoutDeliverySection
-        deliveryConfig={deliveryConfig}
-        selectedDistrict={selectedDistrict}
-        customDistrict={customDistrict}
-        deliveryQuote={deliveryQuote}
-        onSelectDistrict={onSelectDistrict}
-        onCustomDistrictChange={onCustomDistrictChange}
-        onSwitchZone={onSwitchZone}
-        onClearLocation={onClearLocation}
-      />
-
-      <CheckoutLocationField
+      <DeliveryMapSelector
+        contact={contact}
+        subtotal={subtotal}
+        defaultMapExpanded={!hasLocation}
         addressInputRef={addressInputRef}
-        address={address}
         addressError={fieldErrors.address}
-        location={location}
-        draftPoint={draftPoint}
-        suggestion={suggestion}
-        suggestedPreview={suggestedPreview}
-        resolvingSuggestion={resolvingSuggestion}
-        locating={locating}
-        locationError={locationError}
-        onAddressChange={onAddressChange}
-        onDetectLocation={onDetectLocation}
-        onDraftPoint={onDraftPoint}
-        onConfirmPoint={onConfirmPoint}
-        onCancelDraft={onCancelDraft}
-        onClearLocation={onClearLocation}
-        onApplySuggestion={onApplySuggestion}
-        onDismissSuggestion={onDismissSuggestion}
       />
 
       <div>

@@ -32,6 +32,7 @@ export type PendingOrderPayload = {
   totalItemsCount: number
   subtotal: number
   deliveryFee: number
+  deliveryDistanceKm?: number
   total: number
 }
 

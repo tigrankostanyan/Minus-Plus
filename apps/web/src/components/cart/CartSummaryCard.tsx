@@ -1,14 +1,15 @@
-import { memo, type RefObject } from 'react'
+import { memo, useEffect, type RefObject } from 'react'
 import { ArrowRight, Truck } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
+import { useCartTotals, useDeliveryRules } from '~/hooks/useShopStore'
 import {
-  useCartTotals,
-  useDeliveryDistrict,
-  useDeliveryRules,
-  useShopActions,
-} from '~/hooks/useShopStore'
-import { matchServedZone, normalizeDeliveryConfig } from '~/utils/deliveryZones'
+  resolveEffectiveDeliveryQuote,
+  syncFromDeviceLocationIfEmpty,
+  useDeliverySelection,
+} from '~/store/deliveryLocationStore'
+import { useDeviceLocation } from '~/store/deviceLocationStore'
 import { formatDram } from '~/utils/format'
+import { DeliveryMapSelector } from './DeliveryMapSelector'
 
 interface CartSummaryCardProps {
   onCheckout: () => void
@@ -20,12 +21,21 @@ export const CartSummaryCard = memo(function CartSummaryCard({
   checkoutButtonRef,
 }: CartSummaryCardProps) {
   const { contact } = useStoreConfig()
-  const { cartSubtotal, deliveryFee, cartTotal } = useCartTotals()
+  const { cartSubtotal } = useCartTotals()
   const deliveryRules = useDeliveryRules()
-  const deliveryDistrict = useDeliveryDistrict()
-  const { setDeliveryDistrict } = useShopActions()
-  const config = normalizeDeliveryConfig(contact)
-  const activeDistrict = matchServedZone(deliveryDistrict, config.zones) ?? config.defaultZone
+  const deviceLoc = useDeviceLocation()
+  const selection = useDeliverySelection()
+
+  useEffect(() => {
+    syncFromDeviceLocationIfEmpty(deviceLoc)
+  }, [deviceLoc.location, deviceLoc.manualAddress])
+
+  const quote = resolveEffectiveDeliveryQuote({
+    location: selection.location,
+    serverQuote: selection.serverQuote,
+    contact,
+    subtotal: cartSubtotal,
+  })
 
   const freeThreshold = contact?.freeDeliveryThreshold ?? deliveryRules.freeDeliveryThreshold
   const remainingForFree = freeThreshold > 0 ? Math.max(0, freeThreshold - cartSubtotal) : 0
@@ -34,12 +44,15 @@ export const CartSummaryCard = memo(function CartSummaryCard({
       ? Math.min(100, Math.round((cartSubtotal / freeThreshold) * 100))
       : 100
 
+  const deliveryFee = quote ? quote.deliveryFee : 0
+  const cartTotal = Math.max(0, cartSubtotal + deliveryFee)
+
   return (
-    <aside className="space-y-5 rounded-[10px] border border-[#ECECEC] bg-white p-4 shadow-xs sm:p-6">
+    <aside className="space-y-4 rounded-[10px] border border-[#ECECEC] bg-white p-4 shadow-xs sm:p-5">
       <h2 className="widget-title">Պատվերի ամփոփում</h2>
 
       {freeThreshold > 0 && (
-        <div className="rounded-xl bg-[#F3FBF7] p-3.5 text-xs">
+        <div className="rounded-xl bg-[#F3FBF7] p-3 text-xs">
           <div className="flex items-center gap-2 font-semibold text-[#253D4E]">
             <Truck className="h-4 w-4 shrink-0 text-[#0E9F5A]" />
             {remainingForFree === 0 ? (
@@ -60,38 +73,41 @@ export const CartSummaryCard = memo(function CartSummaryCard({
         </div>
       )}
 
-      <div className="space-y-2.5 border-t border-[#ECECEC] pt-4 text-sm">
+      <div className="border-t border-[#ECECEC] pt-3.5">
+        <DeliveryMapSelector
+          contact={contact}
+          subtotal={cartSubtotal}
+          compact
+          defaultMapExpanded
+        />
+      </div>
+
+      <div className="space-y-2.5 border-t border-[#ECECEC] pt-3.5 text-sm">
         <div className="flex items-center justify-between gap-3 text-[#47525A]">
           <span>Ապրանքների արժեքը</span>
-          <strong className="shrink-0 whitespace-nowrap text-[#253D4E]">{formatDram(cartSubtotal)}</strong>
+          <strong className="shrink-0 whitespace-nowrap text-[#253D4E]">
+            {formatDram(cartSubtotal)}
+          </strong>
         </div>
         <div className="flex items-center justify-between gap-3 text-[#47525A]">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <span className="shrink-0">Առաքում</span>
-            {config.zones.length > 1 ? (
-              <select
-                aria-label="Առաքման բնակավայր"
-                value={activeDistrict}
-                onChange={(e) => setDeliveryDistrict(e.target.value)}
-                className="max-w-[140px] truncate rounded-[6px] border border-[#DCE6E1] bg-[#F8FAF9] px-1.5 py-0.5 text-xs font-semibold text-[#253D4E] outline-none focus:border-[#10B468]"
-              >
-                {config.zones.map((zone) => (
-                  <option key={zone} value={zone}>
-                    {zone}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <span className="truncate text-xs text-[#6B7280]">({activeDistrict})</span>
-            )}
-          </div>
+          <span className="min-w-0 truncate">
+            {quote ? `Առաքում (${quote.distanceKm} կմ)` : 'Առաքում'}
+          </span>
           <strong className="shrink-0 whitespace-nowrap text-[#253D4E]">
-            {deliveryFee === 0 ? 'Անվճար' : formatDram(deliveryFee)}
+            {!quote ? (
+              <span className="text-xs font-semibold text-[#64748B]">Նշեք քարտեզում</span>
+            ) : quote.isFree ? (
+              <span className="text-[#0E9F5A]">Անվճար</span>
+            ) : (
+              formatDram(deliveryFee)
+            )}
           </strong>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-[#ECECEC] pt-3 text-base font-extrabold text-[#253D4E]">
           <span>Ընդամենը վճարման</span>
-          <span className="shrink-0 whitespace-nowrap text-[#0E9F5A]">{formatDram(cartTotal)}</span>
+          <span className="shrink-0 whitespace-nowrap text-[#0E9F5A]">
+            {formatDram(cartTotal)}
+          </span>
         </div>
       </div>
 

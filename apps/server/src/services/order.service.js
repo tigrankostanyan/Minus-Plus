@@ -5,7 +5,7 @@ const {
   CHECKOUT_PAYMENT_METHODS,
   ALL_PAYMENT_METHODS,
 } = require("./order/constants");
-const { resolveDeliveryDistrict } = require("./order/delivery");
+const { resolveDeliveryDistrict, getDeliveryQuote } = require("./order/delivery");
 const { findByIdempotencyKey } = require("./order/idempotency");
 const { createOrder } = require("./order/checkout");
 const { listOrders, getById } = require("./order/queries");
@@ -23,6 +23,7 @@ module.exports = {
   ALL_PAYMENT_METHODS,
   createOrder,
   resolveDeliveryDistrict,
+  getDeliveryQuote,
   findByIdempotencyKey,
   listOrders,
   getById,

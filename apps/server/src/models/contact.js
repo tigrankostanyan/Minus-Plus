@@ -60,6 +60,21 @@ module.exports = (con, DataTypes) => {
       allowNull: false,
       defaultValue: 800,
     },
+    deliveryFeePerKm: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 100,
+    },
+    storeLat: {
+      type: DataTypes.DECIMAL(10, 7),
+      allowNull: true,
+      defaultValue: 40.6175,
+    },
+    storeLng: {
+      type: DataTypes.DECIMAL(10, 7),
+      allowNull: true,
+      defaultValue: 43.965,
+    },
     defaultDeliveryDistrict: {
       type: DataTypes.STRING,
       allowNull: false,

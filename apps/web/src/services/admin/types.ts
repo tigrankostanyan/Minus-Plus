@@ -147,6 +147,7 @@ export interface AdminOrder {
   subtotal: number
   discountAmount: number
   deliveryFee: number
+  deliveryDistanceKm?: number | null
   total: number
   itemCount: number
   status: OrderStatus

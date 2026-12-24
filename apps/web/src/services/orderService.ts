@@ -100,6 +100,7 @@ export type CreateOrderApiResult =
       deliveryDistrict?: string
       subtotal?: number
       deliveryFee?: number
+      deliveryDistanceKm?: number
       total: number
       status: OrderStatus
       deliveryTimeframe: string | null
@@ -119,6 +120,7 @@ export async function createOrderApi(
       deliveryDistrict?: string
       subtotal?: number
       deliveryFee?: number
+      deliveryDistanceKm?: number
       total?: number
       status?: string
       deliveryTimeframe?: string | null
@@ -138,6 +140,11 @@ export async function createOrderApi(
         : {}),
       ...(typeof data.order.subtotal === 'number' ? { subtotal: data.order.subtotal } : {}),
       ...(typeof data.order.deliveryFee === 'number' ? { deliveryFee: data.order.deliveryFee } : {}),
+      ...(data.order.deliveryDistanceKm !== undefined &&
+      data.order.deliveryDistanceKm !== null &&
+      Number.isFinite(Number(data.order.deliveryDistanceKm))
+        ? { deliveryDistanceKm: Number(data.order.deliveryDistanceKm) }
+        : {}),
       total: Number(data.order.total ?? 0),
       status: normalizeOrderStatus(String(data.order.status ?? 'PENDING_APPROVAL')),
       deliveryTimeframe:

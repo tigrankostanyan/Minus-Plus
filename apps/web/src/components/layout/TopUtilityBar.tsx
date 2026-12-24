@@ -2,37 +2,23 @@ import { useEffect } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { Loader2, MapPin, Phone } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
-import { useDeliveryDistrict, useShopActions } from '~/hooks/useShopStore'
 import {
   detectDeviceLocation,
   initDeviceLocation,
   useDeviceLocation,
 } from '~/store/deviceLocationStore'
 import { freeDeliveryText } from '~/utils/format'
-import { matchServedZone, normalizeDeliveryConfig } from '~/utils/deliveryZones'
 
 export function TopUtilityBar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const isAbout = pathname === '/about'
   const isDelivery = pathname === '/delivery'
   const { contact } = useStoreConfig()
-  const storedDistrict = useDeliveryDistrict()
-  const { setDeliveryDistrict } = useShopActions()
   const deviceLoc = useDeviceLocation()
-
-  const deliveryConfig = normalizeDeliveryConfig(contact)
 
   useEffect(() => {
     initDeviceLocation()
   }, [])
-
-  useEffect(() => {
-    if (!deviceLoc.shortLabel) return
-    const matched = matchServedZone(deviceLoc.shortLabel, deliveryConfig.zones)
-    if (matched && matched !== storedDistrict) {
-      setDeliveryDistrict(matched)
-    }
-  }, [deliveryConfig.zones, deviceLoc.shortLabel, setDeliveryDistrict, storedDistrict])
 
   const displayLabel = deviceLoc.shortLabel
     ? deviceLoc.shortLabel

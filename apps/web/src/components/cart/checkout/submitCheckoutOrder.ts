@@ -2,9 +2,13 @@ import type { useShopActions } from '~/hooks/useShopStore'
 import { createOrderApi } from '~/services/orderService'
 import { invalidateStorefrontCaches } from '~/services/product/cache'
 import { fetchContact } from '~/services/product/siteApi'
+import {
+  makeDeliveryQuoteKey,
+  setDeliveryServerQuote,
+} from '~/store/deliveryLocationStore'
 import { shopStore } from '~/store/shopStore'
 import type { OrderRecord } from '~/types/shop'
-import { evaluateDeliveryQuote } from '~/utils/deliveryZones'
+import { fetchServerDeliveryQuote } from '~/utils/deliveryDistance'
 import {
   generateIdempotencyKey,
   hashIdempotencyPayload,
@@ -107,16 +111,14 @@ export async function submitCheckoutOrder({
           cartEmpty: true,
         }
       }
-      const refreshedQuote = freshContact
-        ? evaluateDeliveryQuote({
-            contact: freshContact,
+      const refreshedQuoteRes = pendingOrder.location
+        ? await fetchServerDeliveryQuote({
+            lat: pendingOrder.location.lat,
+            lng: pendingOrder.location.lng,
             subtotal: latest.totals.cartSubtotal,
-            selectedDistrict: pendingOrder.deliveryDistrict,
-            address: pendingOrder.address,
-            location: pendingOrder.location,
           })
         : null
-      if (refreshedQuote && (refreshedQuote.status !== 'standard' || !refreshedQuote.canCheckout)) {
+      if (refreshedQuoteRes && !refreshedQuoteRes.ok) {
         return {
           status: 'api_error',
           message: apiRes.message,
@@ -125,22 +127,29 @@ export async function submitCheckoutOrder({
           returnToForm: true,
         }
       }
+      if (refreshedQuoteRes?.ok && pendingOrder.location) {
+        setDeliveryServerQuote({
+          key: makeDeliveryQuoteKey(pendingOrder.location.lat, pendingOrder.location.lng),
+          distanceKm: refreshedQuoteRes.quote.distanceKm,
+          feePerKm: refreshedQuoteRes.quote.feePerKm,
+          rawDeliveryFee: refreshedQuoteRes.quote.rawDeliveryFee,
+          source: refreshedQuoteRes.quote.source,
+        })
+      }
+      const nextDeliveryFee = refreshedQuoteRes?.ok
+        ? refreshedQuoteRes.quote.deliveryFee
+        : latest.totals.deliveryFee
+      const nextTotal = Math.max(0, latest.totals.cartSubtotal + nextDeliveryFee)
       return {
         status: 'api_error',
         message: apiRes.message,
         refreshedOrder: {
           ...pendingOrder,
-          ...(refreshedQuote && refreshedQuote.status === 'standard'
-            ? {
-                deliveryDistrict: refreshedQuote.zone,
-                address: refreshedQuote.cleanAddress || pendingOrder.address,
-                deliveryFee: refreshedQuote.deliveryFee,
-                total: refreshedQuote.total,
-              }
-            : {
-                deliveryFee: latest.totals.deliveryFee,
-                total: latest.totals.cartTotal,
-              }),
+          deliveryFee: nextDeliveryFee,
+          ...(refreshedQuoteRes?.ok
+            ? { deliveryDistanceKm: refreshedQuoteRes.quote.distanceKm }
+            : {}),
+          total: nextTotal,
           items: refreshedItems,
           totalItemsCount: refreshedCount,
           subtotal: latest.totals.cartSubtotal,

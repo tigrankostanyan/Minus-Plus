@@ -8,6 +8,7 @@ const { checkoutGuard } = require("../middleware/checkoutGuard");
 const { registerAdminOrderClient } = require("../lib/sse");
 
 router.post("/", security.csrfProtection, orderLimiter, checkoutGuard, ctrls.order.createOrder);
+router.get("/delivery-quote", ctrls.order.getDeliveryQuote);
 
 router.get(
   "/stream",

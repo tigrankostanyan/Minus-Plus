@@ -43,6 +43,24 @@ export async function fetchContact(): Promise<StoreContact | null> {
             : '35-50 րոպե',
         freeDeliveryThreshold: Number(raw.freeDeliveryThreshold ?? 0),
         deliveryFee: Number(raw.deliveryFee ?? 0),
+        deliveryFeePerKm:
+          raw.deliveryFeePerKm !== undefined &&
+          raw.deliveryFeePerKm !== null &&
+          Number.isFinite(Number(raw.deliveryFeePerKm))
+            ? Math.max(0, Math.round(Number(raw.deliveryFeePerKm)))
+            : 100,
+        storeLat:
+          raw.storeLat !== undefined &&
+          raw.storeLat !== null &&
+          Number.isFinite(Number(raw.storeLat))
+            ? Number(raw.storeLat)
+            : 40.6175,
+        storeLng:
+          raw.storeLng !== undefined &&
+          raw.storeLng !== null &&
+          Number.isFinite(Number(raw.storeLng))
+            ? Number(raw.storeLng)
+            : 43.965,
         defaultDeliveryDistrict:
           typeof raw.defaultDeliveryDistrict === 'string' ? raw.defaultDeliveryDistrict : '',
         deliveryDistricts: districts,

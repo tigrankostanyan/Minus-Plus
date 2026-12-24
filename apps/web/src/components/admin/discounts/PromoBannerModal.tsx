@@ -196,13 +196,6 @@ export function PromoBannerModal({
               label: c.name,
             }))}
           />
-          {category &&
-            category !== 'deals' &&
-            (categories.find((c) => c.slug === category)?.itemCount ?? 0) === 0 && (
-              <p className="mt-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-800">
-                Այս բաժնում այս պահին ապրանքներ չկան։ Բանները գլխավոր էջում չի ցուցադրվի, մինչև բաժնում ապրանքներ ավելացվեն։
-              </p>
-            )}
         </div>
 
         <ImageCropEditor

@@ -23,6 +23,9 @@ const ALLOWED_CONTACT_FIELDS = [
   "workingHours",
   "freeDeliveryThreshold",
   "deliveryFee",
+  "deliveryFeePerKm",
+  "storeLat",
+  "storeLng",
   "defaultDeliveryDistrict",
   "deliveryDistricts",
   "instagram",
@@ -112,12 +115,27 @@ function validateContactUpdatePayload(body) {
       continue;
     }
 
-    if (key === "freeDeliveryThreshold" || key === "deliveryFee") {
+    if (key === "freeDeliveryThreshold" || key === "deliveryFee" || key === "deliveryFeePerKm") {
       const n = Number(val);
-      if (!Number.isFinite(n) || n < 0 || n > 10_000_000) {
+      const maxVal = key === "deliveryFeePerKm" ? 1_000_000 : 10_000_000;
+      if (!Number.isFinite(n) || n < 0 || n > maxVal) {
         throw new AppError(`Անվավեր թվային արժեք (${key})`, 400);
       }
       out[key] = Math.round(n);
+      continue;
+    }
+
+    if (key === "storeLat" || key === "storeLng") {
+      if (val === null || val === "") {
+        out[key] = null;
+        continue;
+      }
+      const n = Number(val);
+      const limit = key === "storeLat" ? 90 : 180;
+      if (!Number.isFinite(n) || n < -limit || n > limit) {
+        throw new AppError(`Անվավեր կոորդինատ (${key})`, 400);
+      }
+      out[key] = Number(n.toFixed(7));
       continue;
     }
 

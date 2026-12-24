@@ -16,6 +16,7 @@ import {
   updateSiteImage,
 } from '~/services/adminApi'
 import type { SiteImagesMap } from '~/types/shop'
+import { buildOsmEmbedUrl } from '~/utils/geolocation'
 import { validateImageFile } from '~/utils/imageFile'
 
 function extractUploadedSlots(
@@ -52,6 +53,9 @@ export function useAdminContactPage() {
   const [telegram, setTelegram] = useState('')
   const [freeDeliveryThreshold, setFreeDeliveryThreshold] = useState('10000')
   const [deliveryFee, setDeliveryFee] = useState('800')
+  const [deliveryFeePerKm, setDeliveryFeePerKm] = useState('100')
+  const [storeLat, setStoreLat] = useState(40.6175)
+  const [storeLng, setStoreLng] = useState(43.965)
   const [defaultDistrict, setDefaultDistrict] = useState('Ք․ Արթիկ')
   const [districts, setDistricts] = useState<string[]>([])
   const [newDistrict, setNewDistrict] = useState('')
@@ -82,6 +86,13 @@ export function useAdminContactPage() {
         setTelegram(contact.telegram || '')
         setFreeDeliveryThreshold(String(contact.freeDeliveryThreshold ?? 10000))
         setDeliveryFee(String(contact.deliveryFee ?? 800))
+        setDeliveryFeePerKm(String(contact.deliveryFeePerKm ?? 100))
+        const lat = Number(contact.storeLat)
+        const lng = Number(contact.storeLng)
+        if (Number.isFinite(lat) && Number.isFinite(lng) && contact.storeLat != null && contact.storeLng != null) {
+          setStoreLat(lat)
+          setStoreLng(lng)
+        }
         setDefaultDistrict(contact.defaultDeliveryDistrict || 'Ք․ Արթիկ')
         setDistricts(Array.isArray(contact.deliveryDistricts) ? contact.deliveryDistricts : [])
       }
@@ -107,7 +118,7 @@ export function useAdminContactPage() {
         phone: phone.trim(),
         email: email.trim(),
         address: address.trim(),
-        map_iframe: mapIframe.trim(),
+        map_iframe: mapIframe.trim() || buildOsmEmbedUrl(storeLat, storeLng),
         facebook: facebook.trim() || null,
         instagram: instagram.trim() || null,
         whatsapp: whatsapp.trim() || null,
@@ -118,6 +129,9 @@ export function useAdminContactPage() {
         },
         freeDeliveryThreshold: Math.max(0, Number(freeDeliveryThreshold) || 0),
         deliveryFee: Math.max(0, Number(deliveryFee) || 0),
+        deliveryFeePerKm: Math.max(0, Math.round(Number(deliveryFeePerKm) || 0)),
+        storeLat: Number(storeLat.toFixed(7)),
+        storeLng: Number(storeLng.toFixed(7)),
         defaultDeliveryDistrict: defaultDistrict.trim() || districts[0] || 'Ք․ Արթիկ',
         deliveryDistricts: districts,
       })
@@ -214,6 +228,18 @@ export function useAdminContactPage() {
     setFreeDeliveryThreshold,
     deliveryFee,
     setDeliveryFee,
+    deliveryFeePerKm,
+    setDeliveryFeePerKm,
+    storeLat,
+    storeLng,
+    handleStoreLocationChange: (lat: number, lng: number, resolvedAddress?: string) => {
+      setStoreLat(lat)
+      setStoreLng(lng)
+      setMapIframe(buildOsmEmbedUrl(lat, lng))
+      if (resolvedAddress && resolvedAddress.trim()) {
+        setAddress(resolvedAddress.trim())
+      }
+    },
     defaultDistrict,
     setDefaultDistrict,
     districts,

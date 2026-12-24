@@ -11,11 +11,7 @@ import { loadHomeData } from '~/services/productService'
 import { shopStore } from '~/store/shopStore'
 import { buildCanonicalUrl } from '~/utils/canonical'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
-import {
-  isPublishedHeroSlide,
-  isPublishedPromoBanner,
-  resolvePromoAccessibleLabel,
-} from '~/utils/promoTargets'
+import { resolvePromoAccessibleLabel } from '~/utils/promoTargets'
 import { serializeJsonLd } from '~/utils/safeHtml'
 
 export const Route = createFileRoute('/')({
@@ -97,16 +93,10 @@ function HomePage() {
 
   const hasDeals =
     deals.length > 0 || products.some((p) => Boolean(p.price > 0 && p.oldPrice && p.oldPrice > p.price))
-  const visibleHeroSlides = heroSlides.filter((s) =>
-    isPublishedHeroSlide(s, categories, hasDeals),
-  )
-  const visiblePromos = promoBanners.filter((b) =>
-    isPublishedPromoBanner(b, categories, hasDeals),
-  )
-  const sidePromos = visiblePromos
+  const sidePromos = promoBanners
     .filter((b) => b.placement === 'hero_side' || b.id.startsWith('hero-side-'))
     .slice(0, 2)
-  const rowPromos = visiblePromos.filter(
+  const rowPromos = promoBanners.filter(
     (b) => b.placement !== 'hero_side' && !b.id.startsWith('hero-side-'),
   )
   const hasSidePromos = sidePromos.length > 0
@@ -127,7 +117,7 @@ function HomePage() {
           }`}
         >
           <div className={hasSidePromos ? 'min-w-0 lg:col-span-8' : 'min-w-0'}>
-            <HeroBanner slides={visibleHeroSlides} hasDeals={hasDeals} />
+            <HeroBanner slides={heroSlides} hasDeals={hasDeals} />
           </div>
 
           {hasSidePromos && (

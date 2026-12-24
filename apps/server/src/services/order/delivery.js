@@ -10,6 +10,11 @@ const {
   formatOrderFullAddress,
   calculateStandardDeliveryFee,
 } = require("./deliveryRules");
+const {
+  parseStoreCoords,
+  calculateDeliveryDistanceKm,
+  calculateDistanceDeliveryFee,
+} = require("./deliveryDistance");
 
 function sanitizeMapsUrl(raw) {
   if (typeof raw !== "string") return null;
@@ -33,14 +38,29 @@ async function getDeliveryRules() {
     attributes: [
       "freeDeliveryThreshold",
       "deliveryFee",
+      "deliveryFeePerKm",
+      "storeLat",
+      "storeLng",
       "defaultDeliveryDistrict",
       "deliveryDistricts",
     ],
   });
   const normalized = normalizeDeliveryConfig(contact || {});
+  const coords = parseStoreCoords(contact || {});
+  const rawFeePerKm = contact?.deliveryFeePerKm;
+  const parsedFeePerKm =
+    rawFeePerKm !== undefined && rawFeePerKm !== null && rawFeePerKm !== ""
+      ? Number(rawFeePerKm)
+      : NaN;
   return {
     freeThreshold: normalized.freeThreshold,
     deliveryFee: normalized.deliveryFee,
+    deliveryFeePerKm:
+      Number.isFinite(parsedFeePerKm) && parsedFeePerKm >= 0
+        ? Math.round(parsedFeePerKm)
+        : null,
+    storeLat: coords.lat,
+    storeLng: coords.lng,
     defaultDeliveryDistrict:
       typeof contact?.defaultDeliveryDistrict === "string"
         ? contact.defaultDeliveryDistrict.trim().slice(0, 100)
@@ -56,6 +76,45 @@ async function getDeliveryRules() {
       : [],
     defaultZone: normalized.defaultZone,
     zones: normalized.zones,
+  };
+}
+
+async function getDeliveryQuote({ lat, lng, subtotal = 0 }) {
+  const rules = await getDeliveryRules();
+  const feePerKm = rules.deliveryFeePerKm ?? 100;
+  const { distanceKm, source } = await calculateDeliveryDistanceKm({
+    storeLat: rules.storeLat,
+    storeLng: rules.storeLng,
+    destLat: lat,
+    destLng: lng,
+  });
+  const sub = Number(subtotal) || 0;
+  const rawDeliveryFee = calculateDistanceDeliveryFee({
+    subtotal: 1,
+    distanceKm,
+    feePerKm,
+    freeThreshold: 0,
+  });
+  const deliveryFee =
+    sub > 0
+      ? calculateDistanceDeliveryFee({
+          subtotal: sub,
+          distanceKm,
+          feePerKm,
+          freeThreshold: rules.freeThreshold,
+        })
+      : rawDeliveryFee;
+  const isFree = sub > 0 && rules.freeThreshold > 0 && sub >= rules.freeThreshold;
+  return {
+    distanceKm,
+    source,
+    feePerKm,
+    deliveryFee,
+    rawDeliveryFee,
+    freeDeliveryThreshold: rules.freeThreshold,
+    isFree,
+    storeLat: rules.storeLat,
+    storeLng: rules.storeLng,
   };
 }
 
@@ -124,6 +183,9 @@ module.exports = {
   validateDeliveryAddressArea,
   validateDeliveryLocationArea,
   calculateStandardDeliveryFee,
+  calculateDeliveryDistanceKm,
+  calculateDistanceDeliveryFee,
+  getDeliveryQuote,
   normalizeOrderAddress,
   stripRedundantDistrictPrefix,
   formatOrderFullAddress,

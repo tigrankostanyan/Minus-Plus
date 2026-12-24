@@ -186,6 +186,7 @@ export interface OrderRecord {
   subtotal?: number
   discountAmount?: number
   deliveryFee?: number
+  deliveryDistanceKm?: number | null
   total: number
   itemCount: number
   status: OrderStatus
@@ -221,6 +222,9 @@ export interface StoreContact {
   deliveryDuration?: string
   freeDeliveryThreshold: number
   deliveryFee: number
+  deliveryFeePerKm?: number
+  storeLat?: number
+  storeLng?: number
   defaultDeliveryDistrict: string
   deliveryDistricts: string[]
 }

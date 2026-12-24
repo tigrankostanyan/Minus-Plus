@@ -138,6 +138,10 @@ module.exports = (con, DataTypes) => {
         allowNull: false,
         defaultValue: 0,
       },
+      deliveryDistanceKm: {
+        type: DataTypes.DECIMAL(8, 2),
+        allowNull: true,
+      },
       total: {
         type: DataTypes.INTEGER,
         allowNull: false,

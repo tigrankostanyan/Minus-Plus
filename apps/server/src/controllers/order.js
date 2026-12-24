@@ -58,6 +58,18 @@ exports.createOrder = catchAsync(async (req, res) => {
   });
 });
 
+exports.getDeliveryQuote = catchAsync(async (req, res) => {
+  const lat = req.query?.lat !== undefined && req.query?.lat !== "" ? Number(req.query.lat) : NaN;
+  const lng = req.query?.lng !== undefined && req.query?.lng !== "" ? Number(req.query.lng) : NaN;
+  const rawSub = req.query?.subtotal !== undefined && req.query?.subtotal !== "" ? Number(req.query.subtotal) : 0;
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+    throw new AppError("Անվավեր քարտեզի կոորդինատներ", 400);
+  }
+  const subtotal = Number.isFinite(rawSub) && rawSub > 0 ? Math.round(rawSub) : 0;
+  const quote = await orderService.getDeliveryQuote({ lat, lng, subtotal });
+  res.status(200).json({ status: "success", quote });
+});
+
 exports.getOrders = catchAsync(async (req, res) => {
   const result = await orderService.listOrders(req.query);
   res.status(200).json({

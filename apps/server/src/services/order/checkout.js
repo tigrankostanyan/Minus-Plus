@@ -17,6 +17,8 @@ const {
   validateDeliveryAddressArea,
   validateDeliveryLocationArea,
   calculateStandardDeliveryFee,
+  calculateDeliveryDistanceKm,
+  calculateDistanceDeliveryFee,
   normalizeOrderAddress,
 } = require("./delivery");
 const {
@@ -70,9 +72,36 @@ async function createOrder(body) {
 
   const location = parseOrderLocation(body);
   const deliveryRules = await getDeliveryRules();
-  const deliveryDistrict = resolveDeliveryDistrict(rawDeliveryDistrict, deliveryRules);
-  validateDeliveryAddressArea(address, deliveryRules, deliveryDistrict);
-  validateDeliveryLocationArea(location, deliveryRules, deliveryDistrict);
+  const useDistancePricing =
+    deliveryRules.deliveryFeePerKm !== null &&
+    deliveryRules.deliveryFeePerKm !== undefined;
+
+  let deliveryDistrict;
+  let deliveryDistanceKm = null;
+  if (useDistancePricing) {
+    if (location.locationLat === null || location.locationLng === null) {
+      throw new AppError("Խնդրում ենք նշել առաքման վայրը քարտեզի վրա", 400);
+    }
+    const distanceResult = await calculateDeliveryDistanceKm({
+      storeLat: deliveryRules.storeLat,
+      storeLng: deliveryRules.storeLng,
+      destLat: location.locationLat,
+      destLng: location.locationLng,
+    });
+    deliveryDistanceKm = distanceResult.distanceKm;
+    const resolvedFirstPart = location.locationResolvedAddress
+      ? location.locationResolvedAddress.split(",")[0].trim().slice(0, 100)
+      : "";
+    deliveryDistrict =
+      rawDeliveryDistrict ||
+      resolvedFirstPart ||
+      deliveryRules.defaultDeliveryDistrict ||
+      "Ք․ Արթիկ";
+  } else {
+    deliveryDistrict = resolveDeliveryDistrict(rawDeliveryDistrict, deliveryRules);
+    validateDeliveryAddressArea(address, deliveryRules, deliveryDistrict);
+    validateDeliveryLocationArea(location, deliveryRules, deliveryDistrict);
+  }
   const normalizedAddress = normalizeOrderAddress(address, deliveryDistrict);
 
   let created;
@@ -80,7 +109,14 @@ async function createOrder(body) {
     created = await runInTransaction(async (t) => {
       const { subtotal, itemCount, preparedItems } = await resolveAndLockOrderItems(rawItems, t);
 
-      const deliveryFee = calculateStandardDeliveryFee(subtotal, deliveryRules);
+      const deliveryFee = useDistancePricing
+        ? calculateDistanceDeliveryFee({
+            subtotal,
+            distanceKm: deliveryDistanceKm,
+            feePerKm: deliveryRules.deliveryFeePerKm,
+            freeThreshold: deliveryRules.freeThreshold,
+          })
+        : calculateStandardDeliveryFee(subtotal, deliveryRules);
       if (expectedDeliveryFee !== null && expectedDeliveryFee !== deliveryFee) {
         throw new AppError(
           "Առաքման արժեքը թարմացվել է։ Խնդրում ենք ստուգել պատվերի ամփոփումը և կրկին հաստատել։",
@@ -119,6 +155,7 @@ async function createOrder(body) {
           subtotal,
           discountAmount: 0,
           deliveryFee,
+          deliveryDistanceKm,
           total,
           itemCount,
           status: ORDER_STATUS.PENDING_APPROVAL,

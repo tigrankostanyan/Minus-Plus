@@ -5,6 +5,7 @@ import { InfoPageHeaderBar } from '~/components/info/InfoPageHeaderBar'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import { sendContactMessageApi } from '~/services/orderService'
 import { buildCanonicalUrl } from '~/utils/canonical'
+import { buildOsmEmbedUrl } from '~/utils/geolocation'
 import { getSafeMapEmbedUrl } from '~/utils/safeHtml'
 
 const DEFAULT_MAP_EMBED_URL =
@@ -33,7 +34,12 @@ function ContactPage() {
   const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined
   const email = contact?.email?.trim() || ''
   const hours = contact?.workingHours?.daily?.trim() || 'Ամեն օր՝ 09:00 - 23:00'
-  const mapEmbedUrl = getSafeMapEmbedUrl(contact?.map_iframe) || DEFAULT_MAP_EMBED_URL
+  const storeLat = contact?.storeLat != null ? Number(contact.storeLat) : NaN
+  const storeLng = contact?.storeLng != null ? Number(contact.storeLng) : NaN
+  const mapEmbedUrl =
+    Number.isFinite(storeLat) && Number.isFinite(storeLng)
+      ? buildOsmEmbedUrl(storeLat, storeLng)
+      : getSafeMapEmbedUrl(contact?.map_iframe) || DEFAULT_MAP_EMBED_URL
 
   const [name, setName] = useState('')
   const [senderPhone, setSenderPhone] = useState('')

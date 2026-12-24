@@ -1,0 +1,25 @@
+export const TILE_SIZE = 256
+export const MIN_ZOOM = 10
+export const MAX_ZOOM = 18
+
+export const DEFAULT_MAP_CENTER = { lat: 40.6175, lng: 43.965 }
+
+export function lngToWorldX(lng: number, zoom: number): number {
+  return ((lng + 180) / 360) * TILE_SIZE * Math.pow(2, zoom)
+}
+
+export function latToWorldY(lat: number, zoom: number): number {
+  const clamped = Math.max(-85, Math.min(85, lat))
+  const sin = Math.sin((clamped * Math.PI) / 180)
+  const y = 0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)
+  return y * TILE_SIZE * Math.pow(2, zoom)
+}
+
+export function worldXToLng(x: number, zoom: number): number {
+  return (x / (TILE_SIZE * Math.pow(2, zoom))) * 360 - 180
+}
+
+export function worldYToLat(y: number, zoom: number): number {
+  const n = Math.PI - (2 * Math.PI * y) / (TILE_SIZE * Math.pow(2, zoom))
+  return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)))
+}

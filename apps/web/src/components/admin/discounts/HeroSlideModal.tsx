@@ -190,22 +190,13 @@ export function HeroSlideModal({
             onChange={setCategory}
             ariaLabel="Կատեգորիա"
             options={[
-              { value: '', label: 'Ընտրված չէ (սլայդը թաքնված կմնա)' },
+              { value: '', label: 'Բոլոր ապրանքները (Խանութ)' },
               ...categories.map((c) => ({
                 value: c.slug,
                 label: c.name,
               })),
             ]}
           />
-          {(!category ||
-            (category !== 'deals' &&
-              (categories.find((c) => c.slug === category)?.itemCount ?? 0) === 0)) && (
-            <p className="mt-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-800">
-              {!category
-                ? 'Սլայդը գլխավոր էջում կցուցադրվի միայն այն դեպքում, երբ կապված է հրապարակված ապրանքներ ունեցող բաժնի հետ։'
-                : 'Այս բաժնում այս պահին ապրանքներ չկան։ Սլայդը գլխավոր էջում չի ցուցադրվի, մինչև բաժնում ապրանքներ ավելացվեն։'}
-            </p>
-          )}
         </div>
 
         <ImageCropEditor

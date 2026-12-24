@@ -42,6 +42,9 @@ function formatOrderTelegramText(order, orderUrl) {
     `📞 Հեռ.՝ ${escape(String(order.phone))}`,
     `📍 Հասցե՝ ${escape(String(addressLine))}`,
     order.locationMapsUrl ? `🗺 Քարտեզ՝ ${escape(String(order.locationMapsUrl))}` : "",
+    Number(order.deliveryDistanceKm) > 0
+      ? `📏 Հեռավորություն՝ ${Number(order.deliveryDistanceKm)} կմ (առաքում՝ ${order.deliveryFee} ֏)`
+      : "",
     `💳 Վճարում՝ ${paymentLabel}`,
     `💰 Ընդամենը՝ <b>${order.total} ֏</b>`,
     lines ? `\n${lines}` : "",
@@ -66,6 +69,9 @@ function formatOrderWhatsAppText(order, orderUrl) {
     `📞 Հեռ.՝ ${order.phone}`,
     `📍 Հասցե՝ ${addressLine}`,
     order.locationMapsUrl ? `🗺 Քարտեզ՝ ${order.locationMapsUrl}` : "",
+    Number(order.deliveryDistanceKm) > 0
+      ? `📏 Հեռավորություն՝ ${Number(order.deliveryDistanceKm)} կմ (առաքում՝ ${order.deliveryFee} ֏)`
+      : "",
     `💳 Վճարում՝ ${paymentLabel}`,
     `💰 Ընդամենը՝ *${order.total} ֏*`,
     lines ? `\n${lines}` : "",

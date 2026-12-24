@@ -36,7 +36,8 @@ function CheckoutModalContent({
     onOrderCompleted,
     idempotencyKeyRef,
   })
-  const { locationState } = flow
+  const quote = flow.effectiveQuote
+  const footerTotal = Math.max(0, flow.cartSubtotal + (quote ? quote.deliveryFee : 0))
 
   return (
     <div
@@ -82,26 +83,17 @@ function CheckoutModalContent({
         ) : (
           <CheckoutFormStep
             formId="checkout-order-form"
+            contact={flow.contact}
+            subtotal={flow.cartSubtotal}
+            hasLocation={Boolean(flow.selection.location)}
             nameInputRef={flow.nameInputRef}
             phoneInputRef={flow.phoneInputRef}
             addressInputRef={flow.addressInputRef}
             website={flow.website}
             name={flow.name}
             phone={flow.phone}
-            address={flow.address}
             notes={flow.notes}
             payment={flow.payment}
-            location={locationState.location}
-            draftPoint={locationState.draftPoint}
-            suggestion={locationState.suggestion}
-            suggestedPreview={flow.suggestedPreview}
-            resolvingSuggestion={locationState.resolvingSuggestion}
-            locating={locationState.locating}
-            locationError={locationState.locationError}
-            deliveryConfig={flow.deliveryState.deliveryConfig}
-            selectedDistrict={flow.deliveryState.selectedDistrict}
-            customDistrict={flow.deliveryState.customDistrict}
-            deliveryQuote={flow.deliveryQuote}
             fieldErrors={flow.fieldErrors}
             error={flow.error}
             turnstileSiteKey={flow.turnstileConfig.siteKey}
@@ -110,19 +102,8 @@ function CheckoutModalContent({
             onWebsiteChange={flow.setWebsite}
             onNameChange={flow.handleNameChange}
             onPhoneChange={flow.handlePhoneChange}
-            onAddressChange={flow.handleAddressChange}
             onNotesChange={flow.setNotes}
             onPaymentChange={flow.setPayment}
-            onSelectDistrict={flow.deliveryState.handleSelectDistrict}
-            onCustomDistrictChange={flow.deliveryState.handleCustomDistrictChange}
-            onSwitchZone={flow.deliveryState.handleSwitchToDetectedZone}
-            onDetectLocation={() => void locationState.handleDetectLocation()}
-            onDraftPoint={locationState.handleDraftPoint}
-            onConfirmPoint={locationState.handleConfirmPoint}
-            onCancelDraft={locationState.handleCancelDraft}
-            onClearLocation={locationState.handleClearLocation}
-            onApplySuggestion={flow.handleApplySuggestion}
-            onDismissSuggestion={locationState.handleDismissSuggestion}
             onTurnstileToken={flow.handleTurnstileToken}
             onTurnstileExpire={flow.handleTurnstileExpire}
             onTurnstileError={flow.handleTurnstileError}
@@ -133,37 +114,30 @@ function CheckoutModalContent({
 
       {flow.step === 'form' && (
         <div className="shrink-0 space-y-2.5 border-t border-[#ECECEC] bg-white px-4 py-3 sm:px-6 sm:py-3.5">
-          {flow.deliveryQuote.status === 'standard' ? (
-            <div className="space-y-1">
-              <div className="flex items-center justify-between gap-2 text-xs text-[#47525A]">
-                <span className="truncate">Առաքում ({flow.deliveryQuote.zone})՝</span>
-                <span className="shrink-0 whitespace-nowrap font-semibold text-[#253D4E]">
-                  {flow.deliveryQuote.deliveryFee > 0
-                    ? formatDram(flow.deliveryQuote.deliveryFee)
-                    : 'Անվճար'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2 text-sm font-extrabold">
-                <span>Ընդամենը՝</span>
-                <span className="shrink-0 whitespace-nowrap text-[#0E9F5A]">
-                  {formatDram(flow.deliveryQuote.total)}
-                </span>
-              </div>
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2 text-xs text-[#47525A]">
+              <span className="truncate">
+                {quote
+                  ? `Առաքում (${quote.distanceKm} կմ · ${formatDram(quote.feePerKm)}/կմ)՝`
+                  : 'Առաքում՝'}
+              </span>
+              <span className="shrink-0 whitespace-nowrap font-semibold text-[#253D4E]">
+                {!quote ? (
+                  <span className="text-amber-700">Նշեք քարտեզում</span>
+                ) : quote.isFree ? (
+                  <span className="text-[#0E9F5A]">Անվճար</span>
+                ) : (
+                  formatDram(quote.deliveryFee)
+                )}
+              </span>
             </div>
-          ) : (
-            <div className="space-y-1">
-              <div className="flex items-center justify-between gap-2 text-xs text-[#47525A]">
-                <span>Ապրանքներ՝</span>
-                <span className="shrink-0 whitespace-nowrap font-bold text-[#253D4E]">
-                  {formatDram(flow.cartSubtotal)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2 text-xs font-bold text-amber-800">
-                <span>Առաքում՝</span>
-                <span className="shrink-0">Ճշտվում է անհատապես</span>
-              </div>
+            <div className="flex items-center justify-between gap-2 text-sm font-extrabold">
+              <span>Ընդամենը՝</span>
+              <span className="shrink-0 whitespace-nowrap text-[#0E9F5A]">
+                {formatDram(footerTotal)}
+              </span>
             </div>
-          )}
+          </div>
           <button
             type="submit"
             form="checkout-order-form"

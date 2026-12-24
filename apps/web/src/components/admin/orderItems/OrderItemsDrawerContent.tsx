@@ -107,7 +107,7 @@ export function OrderItemsDrawerContent({
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 rounded-md bg-[#E6FCF1] px-2 py-0.5 text-[11px] font-semibold text-[#0E9F5A] hover:bg-[#D1FAE5]"
           >
-            <span>Google Maps</span>
+            <span>{Number(order.deliveryDistanceKm) > 0 ? `Google Maps · ${Number(order.deliveryDistanceKm)} կմ` : 'Google Maps'}</span>
             <ExternalLink className="h-3 w-3" />
           </a>
         )}

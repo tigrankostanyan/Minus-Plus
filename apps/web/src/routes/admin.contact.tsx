@@ -73,24 +73,21 @@ function AdminContactPage() {
               onWorkingHoursChange={contact.setWorkingHours}
               address={contact.address}
               onAddressChange={contact.setAddress}
-              mapIframe={contact.mapIframe}
-              onMapIframeChange={contact.setMapIframe}
+              storeLat={contact.storeLat}
+              storeLng={contact.storeLng}
+              onStoreLocationChange={contact.handleStoreLocationChange}
             />
 
             <DeliveryAndSocialCard
               freeDeliveryThreshold={contact.freeDeliveryThreshold}
               onFreeDeliveryThresholdChange={contact.setFreeDeliveryThreshold}
-              deliveryFee={contact.deliveryFee}
-              onDeliveryFeeChange={contact.setDeliveryFee}
-              defaultDistrict={contact.defaultDistrict}
-              onDefaultDistrictChange={contact.setDefaultDistrict}
+              deliveryFeePerKm={contact.deliveryFeePerKm}
+              onDeliveryFeePerKmChange={contact.setDeliveryFeePerKm}
               deliveryDuration={contact.deliveryDuration}
               onDeliveryDurationChange={contact.setDeliveryDuration}
-              districts={contact.districts}
-              newDistrict={contact.newDistrict}
-              onNewDistrictChange={contact.setNewDistrict}
-              onAddDistrict={contact.addDistrict}
-              onRemoveDistrict={contact.removeDistrict}
+              address={contact.address}
+              storeLat={contact.storeLat}
+              storeLng={contact.storeLng}
               facebook={contact.facebook}
               onFacebookChange={contact.setFacebook}
               instagram={contact.instagram}
