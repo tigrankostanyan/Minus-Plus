@@ -32,6 +32,11 @@ const {
   restrictTo,
   protectUser,
 } = require("../services/auth/authMiddleware.service");
+const {
+  triggerAfterFailedLogin,
+  padResponseTime,
+  invalidatePendingResetsForUser,
+} = require("../services/auth/passwordReset.service");
 
 const { User } = DB.models;
 
@@ -64,7 +69,7 @@ exports.signIn = catchAsync(async (req, res, next) => {
   );
 
   if (!user || !passwordValid || user.role !== "admin") {
-    req.recordLoginFailure?.();
+    await req.recordLoginFailure?.();
     logSecurityEvent(
       EVENT.LOGIN_FAILURE,
       {
@@ -87,6 +92,26 @@ exports.signIn = catchAsync(async (req, res, next) => {
       },
       "warn",
     );
+    const nextFailCount = (req._loginFailCount || 0) + 1;
+    const maxFails = req._loginMaxFails || 3;
+    if (nextFailCount >= maxFails) {
+      const lockStart = Date.now();
+      if (user && user.role === "admin" && !user.disabledAt) {
+        await triggerAfterFailedLogin(user, req);
+      }
+      await padResponseTime(lockStart);
+      return res.status(429).json({
+        status: "fail",
+        error: "too_many_attempts",
+        code: "LOGIN_LOCKED_RESET_SENT",
+        resetSent: true,
+        expiresInSeconds: 600,
+        cooldownSeconds: 60,
+        retryAfter: 900,
+        message:
+          "3 սխալ փորձ։ Ստուգեք Ձեր էլ․ փոստը՝ գաղտնաբառը վերականգնելու համար (10 րոպե)։",
+      });
+    }
     return next(authErr);
   }
 
@@ -217,6 +242,7 @@ exports.disableUser = catchAsync(async (req, res, next) => {
   user.sessionVersion = (user.sessionVersion || 0) + 1;
   user.login_token = null;
   await user.save({ validateBeforeSave: false });
+  await invalidatePendingResetsForUser(user.id).catch(() => {});
   await revokeAllUserSessions(user.id, "admin_action");
 
   logSecurityEvent(EVENT.USER_DISABLED, {
@@ -249,6 +275,7 @@ exports.updatePassword = catchAsync(async (req, res, next) => {
 
   user.password = req.body.password;
   await user.save();
+  await invalidatePendingResetsForUser(user.id).catch(() => {});
   await revokeAllUserSessions(user.id, "password_changed");
 
   logSecurityEvent(EVENT.PASSWORD_CHANGED, {

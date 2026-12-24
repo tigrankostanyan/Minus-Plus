@@ -84,6 +84,18 @@ export default defineConfig({
             'Cache-Control': 'public, max-age=31536000, immutable',
           },
         },
+        '/admin/reset-password': {
+          headers: {
+            'Referrer-Policy': 'no-referrer',
+            'Cache-Control': 'no-store, no-cache, must-revalidate',
+          },
+        },
+        '/admin/reset-password/**': {
+          headers: {
+            'Referrer-Policy': 'no-referrer',
+            'Cache-Control': 'no-store, no-cache, must-revalidate',
+          },
+        },
         '/**': {
           headers: {
             'Content-Security-Policy':

@@ -58,6 +58,30 @@ export interface EmailChangeVerifyResponse {
   expiresInSeconds: number
 }
 
+export interface PasswordResetRequestResponse {
+  expiresInSeconds: number
+  cooldownSeconds: number
+  message?: string
+}
+
+export interface PasswordResetValidateResponse {
+  maskedEmail: string
+  expiresAt: string
+  remainingSeconds: number
+  verified: boolean
+}
+
+export interface PasswordResetVerifyResponse {
+  verified: boolean
+  expiresAt: string
+  remainingSeconds: number
+  message?: string
+}
+
+export interface PasswordResetConfirmResponse {
+  message?: string
+}
+
 export interface AdminProduct extends Product {
   dbId: number
   isActive: boolean

@@ -9,12 +9,14 @@ import { invalidateStorefrontCaches } from '~/services/productService'
 export class AdminApiError extends Error {
   status: number
   code?: string
+  retryAfter?: number
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(message: string, status: number, code?: string, retryAfter?: number) {
     super(message)
     this.name = 'AdminApiError'
     this.status = status
     this.code = code
+    this.retryAfter = retryAfter
   }
 }
 
@@ -30,6 +32,10 @@ export function setAdminUnauthorizedHandler(handler: (() => void) | null): void 
 let loggedOutLocally = false
 const SESSION_PATHS = new Set([
   '/user/signIn',
+  '/user/password-reset/request',
+  '/user/password-reset/validate',
+  '/user/password-reset/verify',
+  '/user/password-reset/confirm',
   '/auth/mfa/challenge',
   '/user/me',
   '/user/session',
@@ -87,7 +93,13 @@ export async function request<T>(
       })
 
       const data = (await res.json().catch(() => null)) as
-        | (T & { message?: string; code?: string; error?: string; csrfToken?: string })
+        | (T & {
+            message?: string
+            code?: string
+            error?: string
+            csrfToken?: string
+            retryAfter?: number
+          })
         | null
 
       return { res, data }
@@ -127,12 +139,7 @@ export async function request<T>(
     if (
       res.status === 401 &&
       !isPasswordCheckFailure &&
-      path !== '/user/signIn' &&
-      path !== '/auth/mfa/challenge' &&
-      path !== '/user/me' &&
-      path !== '/user/session' &&
-      path !== '/user/logout' &&
-      path !== '/user/logout-all'
+      !SESSION_PATHS.has(path)
     ) {
       unauthorizedHandler?.()
     }
@@ -140,6 +147,7 @@ export async function request<T>(
       data?.message || `Հարցումը ձախողվեց (${res.status})`,
       res.status,
       errorCode,
+      typeof data?.retryAfter === 'number' ? data.retryAfter : undefined,
     )
   }
 

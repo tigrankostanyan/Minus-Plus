@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { LoginCredentialsForm } from '~/components/admin/loginPage/LoginCredentialsForm'
+import { LoginForgotPasswordForm } from '~/components/admin/loginPage/LoginForgotPasswordForm'
 import { LoginMfaForm } from '~/components/admin/loginPage/LoginMfaForm'
 import { useAdminLogin } from '~/components/admin/loginPage/useAdminLogin'
 
@@ -54,8 +55,18 @@ function AdminLoginPage() {
               showPassword={login.showPassword}
               onToggleShowPassword={() => login.setShowPassword((prev) => !prev)}
               phase={login.phase}
-              error={login.error}
+              onOpenForgotPassword={login.openForgotPassword}
               onSubmit={login.handleSubmit}
+            />
+          ) : login.step === 'forgot' ? (
+            <LoginForgotPasswordForm
+              email={login.email}
+              onEmailChange={login.setEmail}
+              onEmailBlur={() => login.setEmail((v) => v.trim())}
+              busy={login.forgot.resetBusy}
+              cooldown={login.forgot.resetCooldown}
+              onSubmit={login.handleForgotSubmit}
+              onBackToCredentials={login.handleBackToCredentials}
             />
           ) : (
             <LoginMfaForm

@@ -9,7 +9,10 @@ const templatesPath = path.join(__dirname, "../../views/email");
 class Email {
   constructor(user, url = "", data = {}) {
     this.user = user;
-    this.to = user.email;
+    this.to = String(user?.email || "").trim();
+    if (!this.to || /[\r\n,;<>]|\s/.test(this.to)) {
+      throw new AppError("Անվավեր ստացողի էլ․ հասցե։", 400, "INVALID_EMAIL");
+    }
     this.url = url;
     this.data = data;
     const fromName = process.env.EMAIL_FROM_NAME || "Plus-Minus";
@@ -58,20 +61,24 @@ class Email {
     );
 
     if (!Email.isConfigured()) {
-      if (process.env.NODE_ENV === "production") {
-        throw new AppError(
-          "Էլ․ փոստի ուղարկման ծառայությունը (SMTP) կարգավորված չէ սերվերում։",
-          503,
-          "EMAIL_NOT_CONFIGURED",
+      if (process.env.NODE_ENV === "development") {
+        console.log(
+          `\n[EMAIL][DEV CONSOLE] To: ${this.to} | Subject: ${subject}` +
+            (this.data?.code ? ` | Code: ${this.data.code}` : "") +
+            (this.url ? ` | URL: ${this.url}` : "") +
+            (this.data?.newEmail ? ` | NewEmail: ${this.data.newEmail}` : "") +
+            "\n",
         );
+        return { deliveredVia: "console" };
       }
-      console.log(
-        `\n[EMAIL][DEV CONSOLE] To: ${this.to} | Subject: ${subject}` +
-          (this.data?.code ? ` | Code: ${this.data.code}` : "") +
-          (this.data?.newEmail ? ` | NewEmail: ${this.data.newEmail}` : "") +
-          "\n",
+      if (process.env.NODE_ENV === "test") {
+        return { deliveredVia: "suppressed" };
+      }
+      throw new AppError(
+        "Էլ․ փոստի ուղարկման ծառայությունը (SMTP) կարգավորված չէ սերվերում։",
+        503,
+        "EMAIL_NOT_CONFIGURED",
       );
-      return { deliveredVia: "console" };
     }
 
     const mailOptions = {
@@ -89,8 +96,24 @@ class Email {
     return this.send("register", "Новая регистрация");
   }
 
-  async sendPasswordReset() {
-    return this.send("resetPassword", "Գաղտնաբառի վերականգնում");
+  async sendPasswordReset(
+    code,
+    expiresMinutes = 10,
+    triggerReason = "failed_login",
+  ) {
+    this.data = { ...this.data, code, expiresMinutes, triggerReason };
+    return this.send(
+      "resetPassword",
+      "Plus-Minus | Գաղտնաբառի վերականգնման կոդ և հղում",
+    );
+  }
+
+  async sendPasswordChangedNotice() {
+    this.data = { ...this.data, changedAt: new Date().toLocaleString("hy-AM") };
+    return this.send(
+      "passwordChangedNotice",
+      "Plus-Minus | Ադմինի գաղտնաբառը փոխվել է",
+    );
   }
 
   async sendCheckout() {

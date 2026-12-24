@@ -9,17 +9,19 @@ import {
   setLiveSiteLogoUrl,
   useLiveSiteLogoUrl,
 } from '~/store/siteLogoStore'
+import { useForgotPassword } from './useForgotPassword'
 
-export type LoginStep = 'credentials' | 'mfa'
+export type LoginStep = 'credentials' | 'mfa' | 'forgot'
 export type LoginPhase = 'idle' | 'submitting' | 'success'
 
 export function useAdminLogin(redirect?: string) {
   const navigate = useNavigate()
   const { user, loading, login, completeMfaLogin } = useAdminAuth()
   const { pushToast } = useToastActions()
+  const forgot = useForgotPassword()
 
   const [step, setStep] = useState<LoginStep>('credentials')
-  const [email, setEmail] = useState('')
+  const [email, setEmailState] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
 
@@ -36,14 +38,16 @@ export function useAdminLogin(redirect?: string) {
   const mountedRef = useRef(true)
   const mfaInputRef = useRef<HTMLInputElement>(null)
 
+  const setEmail = (value: string | ((prev: string) => string)) => {
+    setEmailState(value)
+  }
+
   useEffect(() => {
     if (hasLiveSiteLogoOverride()) return
     let cancelled = false
     void getSiteSettings()
       .then((data) => {
-        if (!cancelled) {
-          setLiveSiteLogoUrl(getSiteLogoUrl(data))
-        }
+        if (!cancelled) setLiveSiteLogoUrl(getSiteLogoUrl(data))
       })
       .catch(() => {})
     return () => {
@@ -76,9 +80,7 @@ export function useAdminLogin(redirect?: string) {
   }, [loading, user, navigate, redirect])
 
   useEffect(() => {
-    if (step === 'mfa') {
-      setTimeout(() => mfaInputRef.current?.focus(), 60)
-    }
+    if (step === 'mfa') setTimeout(() => mfaInputRef.current?.focus(), 60)
   }, [step, useRecoveryMode])
 
   const finishSuccessLogin = async () => {
@@ -98,8 +100,7 @@ export function useAdminLogin(redirect?: string) {
     if (phase !== 'idle') return
 
     const cleanEmail = email.trim().toLowerCase()
-    setEmail(cleanEmail)
-
+    setEmailState(cleanEmail)
     if (!cleanEmail || !password) {
       const msg = 'Մուտքագրեք էլ․ հասցեն և գաղտնաբառը'
       setError(msg)
@@ -115,9 +116,7 @@ export function useAdminLogin(redirect?: string) {
     try {
       const result = await login(cleanEmail, password)
       const elapsed = Date.now() - startedAt
-      if (elapsed < 420) {
-        await new Promise((r) => setTimeout(r, 420 - elapsed))
-      }
+      if (elapsed < 420) await new Promise((r) => setTimeout(r, 420 - elapsed))
       if (!mountedRef.current) return
 
       if (result.status === 'mfa_required') {
@@ -130,22 +129,41 @@ export function useAdminLogin(redirect?: string) {
         setStep('mfa')
         return
       }
-
       await finishSuccessLogin()
     } catch (err) {
       if (!mountedRef.current) return
       suppressRedirectRef.current = false
       setPhase('idle')
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Սխալ էլ․ հասցե կամ գաղտնաբառ'
+      if (
+        err instanceof AdminApiError &&
+        err.status === 429 &&
+        (err.code === 'LOGIN_LOCKED_RESET_SENT' ||
+          err.code === 'LOGIN_LOCKED' ||
+          err.code === 'too_many_attempts')
+      ) {
+        setPassword('')
+        setError(null)
+        setStep('forgot')
+        if (err.code === 'LOGIN_LOCKED_RESET_SENT') {
+          forgot.setResetCooldown(60)
+          pushToast({
+            title: 'Գաղտնաբառի վերականգնում',
+            subtitle: 'Վերականգնման կոդն ու հղումն ուղարկվել են էլ․ փոստին (10 րոպե)',
+            type: 'success',
+          })
+        } else {
+          forgot.setResetCooldown(0)
+          pushToast({
+            title: 'Գաղտնաբառի վերականգնում',
+            subtitle: 'Մուտքը ժամանակավորապես սահմանափակված է։ Սեղմեք «Ուղարկել հղումը»։',
+            type: 'error',
+          })
+        }
+        return
+      }
+      const msg = err instanceof Error ? err.message : 'Սխալ էլ․ հասցե կամ գաղտնաբառ'
       setError(msg)
-      pushToast({
-        title: 'Մուտքի սխալ',
-        subtitle: msg,
-        type: 'error',
-      })
+      pushToast({ title: 'Մուտքի սխալ', subtitle: msg, type: 'error' })
     }
   }
 
@@ -155,7 +173,6 @@ export function useAdminLogin(redirect?: string) {
 
     const cleanCode = mfaCode.replace(/\s+/g, '')
     const cleanRecovery = recoveryCode.trim().toUpperCase()
-
     if (!useRecoveryMode && !/^\d{6}$/.test(cleanCode)) {
       const msg = 'Մուտքագրեք Google Authenticator-ի 6-նիշանոց կոդը'
       setError(msg)
@@ -172,7 +189,6 @@ export function useAdminLogin(redirect?: string) {
     suppressRedirectRef.current = true
     setError(null)
     setPhase('submitting')
-
     try {
       await completeMfaLogin({
         mfaToken,
@@ -185,16 +201,9 @@ export function useAdminLogin(redirect?: string) {
       if (!mountedRef.current) return
       suppressRedirectRef.current = false
       setPhase('idle')
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Երկփուլային հաստատման կոդը սխալ է'
+      const msg = err instanceof Error ? err.message : 'Երկփուլային հաստատման կոդը սխալ է'
       setError(msg)
-      pushToast({
-        title: 'Հաստատման սխալ',
-        subtitle: msg,
-        type: 'error',
-      })
+      pushToast({ title: 'Հաստատման սխալ', subtitle: msg, type: 'error' })
       if (err instanceof AdminApiError && err.code === 'MFA_CHALLENGE_INVALID') {
         setStep('credentials')
         setMfaToken('')
@@ -202,6 +211,13 @@ export function useAdminLogin(redirect?: string) {
         setRecoveryCode('')
       }
     }
+  }
+
+  const handleForgotSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    const cleanEmail = email.trim().toLowerCase()
+    setEmailState(cleanEmail)
+    await forgot.sendResetEmail(cleanEmail)
   }
 
   const handleBackToCredentials = () => {
@@ -214,9 +230,10 @@ export function useAdminLogin(redirect?: string) {
     setPhase('idle')
   }
 
-  const toggleRecoveryMode = () => {
-    setUseRecoveryMode((prev) => !prev)
+  const openForgotPassword = () => {
+    setStep('forgot')
     setError(null)
+    setPhase('idle')
   }
 
   return {
@@ -228,7 +245,10 @@ export function useAdminLogin(redirect?: string) {
     showPassword,
     setShowPassword,
     useRecoveryMode,
-    toggleRecoveryMode,
+    toggleRecoveryMode: () => {
+      setUseRecoveryMode((prev) => !prev)
+      setError(null)
+    },
     mfaCode,
     setMfaCode,
     recoveryCode,
@@ -241,6 +261,9 @@ export function useAdminLogin(redirect?: string) {
       if (resolvedLogoSrc) setFailedLogoSrc(resolvedLogoSrc)
     },
     mfaInputRef,
+    forgot,
+    openForgotPassword,
+    handleForgotSubmit,
     handleSubmit,
     handleMfaSubmit,
     handleBackToCredentials,

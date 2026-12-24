@@ -99,6 +99,10 @@ const EVENT = {
   EMAIL_CHANGE_VERIFIED: "auth.email_change.verified",
   EMAIL_CHANGE_FAILED: "auth.email_change.failed",
   EMAIL_CHANGED: "auth.email.changed",
+  PASSWORD_RESET_REQUESTED: "auth.password_reset.requested",
+  PASSWORD_RESET_VERIFIED: "auth.password_reset.verified",
+  PASSWORD_RESET_FAILED: "auth.password_reset.failed",
+  PASSWORD_RESET_COMPLETED: "auth.password_reset.completed",
 };
 function logSecurityEvent(eventType, context = {}, level = "info") {
   const entry = {

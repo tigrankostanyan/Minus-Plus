@@ -2,6 +2,7 @@ module.exports = controllers = {
   auth: require("./auth"),
   mfa: require("./mfa"),
   emailChange: require("./emailChange"),
+  passwordReset: require("./passwordReset"),
   error: require("./error"),
   category: require("./category"),
   product: require("./product"),

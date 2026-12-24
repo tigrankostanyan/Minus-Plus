@@ -95,9 +95,9 @@ function buildLimiter({
 
 const loginLimiter = buildLimiter({
   windowMs: 60 * 60 * 1000,
-  max: isDev ? 50 : 5,
+  max: isDev ? 50 : 10,
   message:
-    "Too many login attempts from this IP, please try again in an hour",
+    "Այս IP-ից չափազանց շատ մուտքի փորձեր են կատարվել։ Խնդրում ենք փորձել կրկին 1 ժամից։",
 });
 const refreshLimiter = buildLimiter({
   windowMs: 60 * 1000,
@@ -146,6 +146,20 @@ const emailChangeVerifyLimiter = buildLimiter({
   message: "Չափազանց շատ փորձեր։ Խնդրում ենք փորձել 15 րոպեից։",
   details: { type: "email_change_verify" },
 });
+const passwordResetRequestLimiter = buildLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 30 : 5,
+  error: "password_reset_rate_limit",
+  message: "Չափազանց շատ վերականգնման հարցումներ։ Խնդրում ենք փորձել 15 րոպեից։",
+  details: { type: "password_reset_request" },
+});
+const passwordResetVerifyLimiter = buildLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 50 : 15,
+  error: "password_reset_verify_rate_limit",
+  message: "Չափազանց շատ հաստատման փորձեր։ Խնդրում ենք փորձել 15 րոպեից։",
+  details: { type: "password_reset_verify" },
+});
 const apiLimiter = buildLimiter({
   windowMs: 60 * 60 * 1000,
   max: 5000,
@@ -166,5 +180,7 @@ module.exports = {
   csrfTokenLimiter,
   emailChangeRequestLimiter,
   emailChangeVerifyLimiter,
+  passwordResetRequestLimiter,
+  passwordResetVerifyLimiter,
   apiLimiter,
 };

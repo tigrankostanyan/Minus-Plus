@@ -36,7 +36,10 @@ const sanitizeRichTextXss = (value) => {
 };
 const SKIP_XSS_KEYS = new Set([
   "password",
+  "passwordConfirm",
   "passwordCurrent",
+  "token",
+  "code",
   "totpCode",
   "recoveryCode",
   "verificationToken",

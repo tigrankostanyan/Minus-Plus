@@ -28,6 +28,11 @@ async function sweepOnce() {
       where: { createdAt: { [Op.lt]: cutoff(7) } },
     });
   }
+  if (models.PasswordResetRequest) {
+    await models.PasswordResetRequest.destroy({
+      where: { createdAt: { [Op.lt]: cutoff(7) } },
+    });
+  }
   await cleanupSessions();
 }
 

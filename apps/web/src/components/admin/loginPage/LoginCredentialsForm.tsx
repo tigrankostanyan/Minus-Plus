@@ -14,7 +14,7 @@ interface LoginCredentialsFormProps {
   showPassword: boolean
   onToggleShowPassword: () => void
   phase: LoginPhase
-  error: string | null
+  onOpenForgotPassword: () => void
   onSubmit: (e: FormEvent) => Promise<void>
 }
 
@@ -30,7 +30,7 @@ export function LoginCredentialsForm({
   showPassword,
   onToggleShowPassword,
   phase,
-  error,
+  onOpenForgotPassword,
   onSubmit,
 }: LoginCredentialsFormProps) {
   return (
@@ -87,12 +87,22 @@ export function LoginCredentialsForm({
         </div>
 
         <div>
-          <label
-            htmlFor="admin-password"
-            className="mb-1.5 block text-xs font-semibold text-[#374151]"
-          >
-            Գաղտնաբառ
-          </label>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label
+              htmlFor="admin-password"
+              className="block text-xs font-semibold text-[#374151]"
+            >
+              Գաղտնաբառ
+            </label>
+            <button
+              type="button"
+              disabled={phase !== 'idle'}
+              onClick={onOpenForgotPassword}
+              className="text-[11px] font-semibold text-[#0E9F5A] transition-colors hover:underline disabled:opacity-50"
+            >
+              Մոռացե՞լ եք գաղտնաբառը
+            </button>
+          </div>
           <div className="relative">
             <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
             <input
@@ -121,12 +131,6 @@ export function LoginCredentialsForm({
             </button>
           </div>
         </div>
-
-        {error && (
-          <p role="alert" className="rounded-lg bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-600">
-            {error}
-          </p>
-        )}
 
         <button
           type="submit"

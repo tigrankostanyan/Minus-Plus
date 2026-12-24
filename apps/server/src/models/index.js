@@ -27,6 +27,7 @@ DB.models = {
   // Audit trail with no User association: userId is a hash, not a foreign key.
   SecurityEvent: require("./securityEvent")(connect, Sequelize.DataTypes),
   EmailChangeRequest: require("./emailChangeRequest")(connect, Sequelize.DataTypes),
+  PasswordResetRequest: require("./passwordResetRequest")(connect, Sequelize.DataTypes),
 };
 
 // Categories & Subcategories
@@ -249,6 +250,15 @@ DB.models.User.hasMany(DB.models.EmailChangeRequest, {
   onDelete: "CASCADE",
 });
 DB.models.EmailChangeRequest.belongsTo(DB.models.User, {
+  foreignKey: "userId",
+  as: "user",
+});
+DB.models.User.hasMany(DB.models.PasswordResetRequest, {
+  foreignKey: "userId",
+  as: "passwordResetRequests",
+  onDelete: "CASCADE",
+});
+DB.models.PasswordResetRequest.belongsTo(DB.models.User, {
   foreignKey: "userId",
   as: "user",
 });

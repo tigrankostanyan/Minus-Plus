@@ -36,12 +36,18 @@ function AdminGuard() {
   const { user, loading } = useAdminAuth()
 
   const isLoginPage = pathname === '/admin/login' || pathname === '/admin/login/'
+  const isResetPage =
+    pathname === '/admin/reset-password' || pathname === '/admin/reset-password/'
+  const isPublicAdminPage = isLoginPage || isResetPage
 
   useEffect(() => {
-    if (isLoginPage || loading) return
+    if (isPublicAdminPage || loading) return
     if (!user || user.role !== 'admin') {
       const safeRedirect =
-        href.startsWith('/admin') && !href.startsWith('//') && !href.startsWith('/admin/login')
+        href.startsWith('/admin') &&
+        !href.startsWith('//') &&
+        !href.startsWith('/admin/login') &&
+        !href.startsWith('/admin/reset-password')
           ? href
           : undefined
       void navigate({
@@ -50,9 +56,9 @@ function AdminGuard() {
         replace: true,
       })
     }
-  }, [isLoginPage, loading, user, navigate, href])
+  }, [isPublicAdminPage, loading, user, navigate, href])
 
-  if (isLoginPage) {
+  if (isPublicAdminPage) {
     return <Outlet />
   }
 

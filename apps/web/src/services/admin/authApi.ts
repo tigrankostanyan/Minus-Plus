@@ -6,6 +6,10 @@ import type {
   MfaEnrollResponse,
   MfaStatusResponse,
   MfaVerifyResponse,
+  PasswordResetConfirmResponse,
+  PasswordResetRequestResponse,
+  PasswordResetValidateResponse,
+  PasswordResetVerifyResponse,
   SignInResult,
 } from './types'
 
@@ -146,4 +150,43 @@ export async function confirmEmailChange(payload: {
     body: payload,
   })
   return res.user
+}
+
+export async function requestPasswordReset(
+  email: string,
+): Promise<PasswordResetRequestResponse> {
+  return request<PasswordResetRequestResponse>('/user/password-reset/request', {
+    method: 'POST',
+    body: { email },
+  })
+}
+
+export async function validatePasswordResetToken(
+  token: string,
+): Promise<PasswordResetValidateResponse> {
+  return request<PasswordResetValidateResponse>('/user/password-reset/validate', {
+    method: 'POST',
+    body: { token },
+  })
+}
+
+export async function verifyPasswordResetCode(payload: {
+  token: string
+  code: string
+}): Promise<PasswordResetVerifyResponse> {
+  return request<PasswordResetVerifyResponse>('/user/password-reset/verify', {
+    method: 'POST',
+    body: payload,
+  })
+}
+
+export async function confirmPasswordReset(payload: {
+  token: string
+  password: string
+  passwordConfirm: string
+}): Promise<PasswordResetConfirmResponse> {
+  return request<PasswordResetConfirmResponse>('/user/password-reset/confirm', {
+    method: 'POST',
+    body: payload,
+  })
 }

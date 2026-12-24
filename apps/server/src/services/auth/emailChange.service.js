@@ -10,6 +10,7 @@ const {
 const { logSecurityEvent, EVENT } = require("../../utils/securityLogger");
 const DB = require("../../models");
 const { findUserWithFilesById } = require("./authHelpers.service");
+const { invalidatePendingResetsForUser } = require("./passwordReset.service");
 const { verifyAndConsumeTotp } = require("../mfa/mfaVerification.service");
 
 const { EmailChangeRequest } = DB.models;
@@ -240,6 +241,7 @@ async function applyEmailChange(user, record, newEmail, req, res) {
   await record.save({ fields: ["consumedAt", "verifiedTokenHash"] });
 
   await revokeAllUserSessions(user.id, "admin_action");
+  await invalidatePendingResetsForUser(user.id).catch(() => {});
   await createSessionAndSetCookies(user, req, res);
 
   // Best-effort security alert to the old email address.

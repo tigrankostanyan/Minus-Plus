@@ -33,31 +33,55 @@ function loginAttemptGuard(identifierPath) {
     }
 
     const WINDOW_MS         = 15 * 60 * 1000;
-    const MAX_FAILS         = 5;
+    const MAX_FAILS         = 3;
     const GLOBAL_MAX_FAILS  = 20;
+    const KNOWN_IP_TTL_MS   = 30 * 24 * 60 * 60 * 1000;
     const cutoff            = new Date(Date.now() - WINDOW_MS);
 
     const LoginAttempt = getLoginAttempts();
     if (!LoginAttempt) return next();
 
+    const lastSuccess = await LoginAttempt.findOne({
+      where: { identifier, success: true, attemptedAt: { [Op.gte]: cutoff } },
+      order: [['attemptedAt', 'DESC']],
+      attributes: ['attemptedAt'],
+    }).catch(() => null);
+
     const failWhere = {
       identifier,
-      success:     false,
-      attemptedAt: { [Op.gte]: cutoff },
+      success: false,
+      attemptedAt: lastSuccess?.attemptedAt
+        ? { [Op.gt]: new Date(lastSuccess.attemptedAt) }
+        : { [Op.gte]: cutoff },
     };
 
     const failCount = await LoginAttempt.count({
       where: { ...failWhere, ipAddress: req.ip },
     }).catch(() => 0);
 
+    let globalFailCount = 0;
+    let isKnownGoodIp = false;
     if (failCount < MAX_FAILS) {
-      // Cap failures across all IPs so rotating addresses cannot bypass lockout.
-      var globalFailCount = await LoginAttempt.count({
+      // Cap failures across all IPs so rotating addresses cannot bypass lockout,
+      // without letting distributed attacker IPs lock out a known admin IP.
+      globalFailCount = await LoginAttempt.count({
         where: failWhere,
       }).catch(() => 0);
+      if (globalFailCount >= GLOBAL_MAX_FAILS) {
+        const knownLogin = await LoginAttempt.findOne({
+          where: {
+            identifier,
+            ipAddress: req.ip,
+            success: true,
+            attemptedAt: { [Op.gte]: new Date(Date.now() - KNOWN_IP_TTL_MS) },
+          },
+          attributes: ['id'],
+        }).catch(() => null);
+        isKnownGoodIp = Boolean(knownLogin);
+      }
     }
 
-    if (failCount >= MAX_FAILS || globalFailCount >= GLOBAL_MAX_FAILS) {
+    if (failCount >= MAX_FAILS || (globalFailCount >= GLOBAL_MAX_FAILS && !isKnownGoodIp)) {
       logSecurityEvent(EVENT.LOGIN_ATTEMPT_BLOCKED, {
         ip:        req.ip,
         details:   {
@@ -71,12 +95,16 @@ function loginAttemptGuard(identifierPath) {
       return res.status(429).json({
         status:  'fail',
         error:   'too_many_attempts',
-        message: 'Too many failed login attempts. Please try again in 15 minutes.',
+        code:    'LOGIN_LOCKED',
+        resetSent: false,
+        message: 'Չափազանց շատ սխալ փորձեր։ Ստուգեք էլ․ փոստը կամ փորձեք 15 րոպեից։',
         retryAfter: WINDOW_MS / 1000,
       });
     }
 
     req._loginIdentifier = identifier;
+    req._loginFailCount = failCount;
+    req._loginMaxFails = MAX_FAILS;
     req.recordLoginSuccess = () => _recordAttempt(LoginAttempt, identifier, req.ip, true);
     req.recordLoginFailure = () => _recordAttempt(LoginAttempt, identifier, req.ip, false);
 

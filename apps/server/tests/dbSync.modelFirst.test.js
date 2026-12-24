@@ -65,9 +65,9 @@ describe("Sequelize Model-First syncDatabaseOnBoot & schema definitions", () => 
     expect(fakeDb.con.sync).not.toHaveBeenCalled();
   });
 
-  test("all 23 Sequelize models avoid inline unique: true (preventing MySQL alter key duplication)", () => {
+  test("all 24 Sequelize models avoid inline unique: true (preventing MySQL alter key duplication)", () => {
     const modelEntries = Object.entries(DB.models);
-    expect(modelEntries.length).toBe(23);
+    expect(modelEntries.length).toBe(24);
     for (const [name, model] of modelEntries) {
       for (const [attrName, attr] of Object.entries(model.rawAttributes)) {
         expect({ model: name, attr: attrName, unique: Boolean(attr.unique) }).toEqual({

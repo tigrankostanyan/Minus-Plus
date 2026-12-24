@@ -6,6 +6,8 @@ const {
   mfaChallengeLimiter,
   emailChangeRequestLimiter,
   emailChangeVerifyLimiter,
+  passwordResetRequestLimiter,
+  passwordResetVerifyLimiter,
 } = require("../utils/limiter");
 const { loginAttemptGuard } = require("../middleware/rateLimiter");
 const security = require("../security");
@@ -64,6 +66,44 @@ router.post(
   loginLimiter,
   loginAttemptGuard("body.email"),
   ctrls.auth.signIn,
+);
+// Password reset flow (unauthenticated, CSRF-protected, rate-limited, no-referrer).
+function noReferrerHeaders(req, res, next) {
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Cache-Control", "no-store");
+  next();
+}
+router.post(
+  "/password-reset/request",
+  noReferrerHeaders,
+  adminIpAllowlist,
+  security.csrfProtection,
+  passwordResetRequestLimiter,
+  ctrls.passwordReset.request,
+);
+router.post(
+  "/password-reset/validate",
+  noReferrerHeaders,
+  adminIpAllowlist,
+  security.csrfProtection,
+  passwordResetVerifyLimiter,
+  ctrls.passwordReset.validate,
+);
+router.post(
+  "/password-reset/verify",
+  noReferrerHeaders,
+  adminIpAllowlist,
+  security.csrfProtection,
+  passwordResetVerifyLimiter,
+  ctrls.passwordReset.verify,
+);
+router.post(
+  "/password-reset/confirm",
+  noReferrerHeaders,
+  adminIpAllowlist,
+  security.csrfProtection,
+  passwordResetVerifyLimiter,
+  ctrls.passwordReset.confirm,
 );
 // Token refresh: also requires the double-submit CSRF token.
 router.post(

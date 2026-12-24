@@ -5,6 +5,7 @@ const { hash: argon2Hash, verify: argon2Verify } = require("@node-rs/argon2");
 const ARGON2_PARAMS = { memoryCost: 65536, timeCost: 3, parallelism: 1 };
 
 const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 128;
 
 const COMMON_PASSWORDS = new Set([
   "password", "password1", "password123", "123456", "1234567", "12345678",
@@ -75,6 +76,11 @@ function passwordPolicyProblems(plain) {
       `Գաղտնաբառը պետք է պարունակի առնվազն ${MIN_PASSWORD_LENGTH} նիշ`,
     );
   }
+  if (value.length > MAX_PASSWORD_LENGTH) {
+    problems.push(
+      `Գաղտնաբառը չի կարող գերազանցել ${MAX_PASSWORD_LENGTH} նիշը`,
+    );
+  }
   if (COMMON_PASSWORDS.has(value.toLowerCase())) {
     problems.push("Այս գաղտնաբառը չափազանց տարածված է, ընտրեք այլ գաղտնաբառ");
   }
@@ -84,6 +90,7 @@ function passwordPolicyProblems(plain) {
 module.exports = {
   ARGON2_PARAMS,
   MIN_PASSWORD_LENGTH,
+  MAX_PASSWORD_LENGTH,
   COMMON_PASSWORDS,
   hashPassword,
   verifyPassword,
