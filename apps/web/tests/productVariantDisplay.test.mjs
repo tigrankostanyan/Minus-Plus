@@ -77,6 +77,8 @@ const { CompactProductRow } = await import('../src/components/product/CompactPro
 const { CartItemRow } = await import('../src/components/cart/CartItemRow.tsx')
 const { WishlistItemRow } = await import('../src/components/wishlist/WishlistItemRow.tsx')
 const { SearchAutocomplete } = await import('../src/components/layout/SearchAutocomplete.tsx')
+const { ProductPurchaseBox } = await import('../src/components/product/ProductPurchaseBox.tsx')
+const { copyTextToClipboard } = await import('../src/components/product/CopyableArticle.tsx')
 
 // Parent intentionally carries oldPrice: 1500 so we prove it does not leak onto non-discounted v-1kg.
 const MULTI_PRODUCT = {
@@ -197,5 +199,74 @@ test('imageless product renders zero img src="" across card, row, cart, wishlist
     const html = renderToStaticMarkup(el)
     assert.doesNotMatch(html, /src=""/, `${label} rendered empty img src=""`)
     assert.doesNotMatch(html, /<img\b/, `${label} rendered an img tag for an imageless product`)
+  }
+})
+
+test('ProductPurchaseBox renders copyable truncated variant SKU without slug or dbId', () => {
+  const html1 = renderToStaticMarkup(
+    React.createElement(ProductPurchaseBox, { product: { ...MULTI_PRODUCT, dbId: 3 }, selectedVariantId: 'v-h1i9-1' }),
+  )
+  assert.match(html1, /<button[^>]*data-article="QA-LOCAL-1KG-24"/)
+  assert.match(html1, /Արտիկուլ՝/)
+  assert.match(html1, /truncate[^>]*>QA-LOCAL-1KG-24</)
+  assert.match(html1, /<svg\b/)
+  assert.doesNotMatch(html1, /qa-teghayin-stougoum-heghouk-rgwk289/)
+  assert.doesNotMatch(html1, /ID՝/)
+
+  const html3 = renderToStaticMarkup(
+    React.createElement(ProductPurchaseBox, { product: { ...MULTI_PRODUCT, dbId: 3 }, selectedVariantId: 'v-h8z5-2' }),
+  )
+  assert.match(html3, /<button[^>]*data-article="QA-LOCAL-3KG-24"/)
+  assert.match(html3, /truncate[^>]*>QA-LOCAL-3KG-24</)
+})
+
+test('ProductPurchaseBox falls back to short public id for SKU-less product and keeps full long SKU', () => {
+  const soap = {
+    ...MULTI_PRODUCT,
+    id: 'pm-r699b51',
+    dbId: 1,
+    slug: 'pordznakan-ochar-100-g-r699b51',
+    variants: undefined,
+  }
+  const soapHtml = renderToStaticMarkup(React.createElement(ProductPurchaseBox, { product: soap }))
+  assert.match(soapHtml, /data-article="pm-r699b51"/)
+  assert.doesNotMatch(soapHtml, /pordznakan-ochar-100-g-r699b51/)
+  assert.doesNotMatch(soapHtml, /ID՝/)
+
+  const longSku = 'PM-VERY-LONG-SUPPLIER-SKU-2026-AROMATIC-WASHING-GEL-4000G'
+  const longHtml = renderToStaticMarkup(
+    React.createElement(ProductPurchaseBox, {
+      product: { ...MULTI_PRODUCT, variants: [{ ...MULTI_PRODUCT.variants[0], sku: longSku }] },
+      selectedVariantId: 'v-h1i9-1',
+    }),
+  )
+  assert.match(longHtml, new RegExp(`data-article="${longSku}"`))
+  assert.match(longHtml, new RegExp(`title="${longSku}"`))
+  assert.match(longHtml, new RegExp(`truncate[^>]*>${longSku}<`))
+})
+
+test('copyTextToClipboard writes full text and reports failure cleanly', async () => {
+  const origNav = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  const origDoc = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  let copied = ''
+  try {
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { clipboard: { writeText: async (t) => { copied = t } } },
+    })
+    assert.equal(await copyTextToClipboard('PM-FULL-SKU-12345'), true)
+    assert.equal(copied, 'PM-FULL-SKU-12345')
+
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { clipboard: { writeText: async () => { throw new Error('denied') } } },
+    })
+    Object.defineProperty(globalThis, 'document', { configurable: true, value: undefined })
+    assert.equal(await copyTextToClipboard('PM-FULL-SKU-12345'), false)
+  } finally {
+    if (origNav) Object.defineProperty(globalThis, 'navigator', origNav)
+    else delete globalThis.navigator
+    if (origDoc) Object.defineProperty(globalThis, 'document', origDoc)
+    else delete globalThis.document
   }
 })

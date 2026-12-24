@@ -201,6 +201,8 @@ module.exports = {
   },
   findById: async (id) =>
     Product.findByPk(id, { include: productIncludes }),
+  findByIdForUpdate: async (id, t) =>
+    Product.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE }),
   findByIdentifier: async (idOrSlug) => {
     const str = String(idOrSlug || "").trim();
     if (!str) return null;

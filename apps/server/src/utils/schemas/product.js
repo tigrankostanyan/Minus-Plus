@@ -105,8 +105,8 @@ function isBlank(v) {
 // Errors always name the variant and the offending field.
 function validateVariantSellingFields(item, label, seenSkus) {
   const out = {};
-  if (!isBlank(item.sku)) {
-    const sku = String(item.sku).trim().slice(0, 64);
+  const sku = String(item.sku ?? "").trim().slice(0, 64);
+  if (sku) {
     if (!/^[\p{L}\p{N}._\-/]+$/u.test(sku)) {
       throw new AppError(`«${label}» տարբերակի sku դաշտը անվավեր է`, 400);
     }

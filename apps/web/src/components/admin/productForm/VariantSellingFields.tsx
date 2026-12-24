@@ -28,7 +28,7 @@ export function VariantSellingFields({ variant, onChange }: VariantSellingFields
   return (
     <div className="space-y-2 border-t border-[#F1F5F9] pt-2">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {field('sku', 'SKU', { type: 'text', maxLength: 64, placeholder: 'pm-…' })}
+        {field('sku', 'Արտիկուլ (SKU)', { type: 'text', maxLength: 64, placeholder: 'Ավտոմատ՝ պահպանելիս' })}
         {field('price', 'Գին ֏', { type: 'number', min: 1, step: 1, placeholder: 'ժառանգվում է' })}
         {field('oldPrice', 'Հին գին ֏', { type: 'number', min: 1, step: 1 })}
         {field('unit', 'Չափ / միավոր', { type: 'text', maxLength: 100, placeholder: 'օր․՝ 4 կգ' })}

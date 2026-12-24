@@ -22,6 +22,7 @@ import {
   getPackPrice,
 } from '~/utils/format'
 import { sanitizeRichTextHtml } from '~/utils/html'
+import { CopyableArticle } from './CopyableArticle'
 import { PackSelector } from './PackSelector'
 import { VariantSelector } from './VariantSelector'
 
@@ -93,6 +94,7 @@ export function ProductPurchaseBox({
   const selectedVariant = resolveProductVariant(rawProduct, activeVariantId)
   // Price, unit, packs, stock and description of the chosen variant (sellable unit).
   const product = getVariantProduct(rawProduct, selectedVariant)
+  const article = selectedVariant?.sku?.trim() || rawProduct.id
   const handleSelectVariant = (variant: ProductVariant) => {
     setInternalVariantId(variant.id)
     onSelectVariant?.(variant)
@@ -151,13 +153,9 @@ export function ProductPurchaseBox({
         {displayName}
       </h1>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#8A949E]">
-          <span>Ապրանքի կոդը՝ {product.slug}</span>
-          {selectedVariant?.sku && <span>SKU՝ {selectedVariant.sku}</span>}
-          <span>ID՝ {product.dbId ?? product.id}</span>
-        </div>
-        <div className="hidden md:block">
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <CopyableArticle value={article} />
+        <div className="hidden shrink-0 md:block">
           <InlineWishlistButton product={rawProduct} variantId={selectedVariant?.id} disabled={!isHydrated} />
         </div>
       </div>

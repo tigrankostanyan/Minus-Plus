@@ -8,7 +8,6 @@ const {
   validateProductBadge,
   validateProductSpecs,
   validateProductStringArray,
-  validateProductVariants,
 } = require("../../utils/schemas");
 const repo = require("../../repositories/productRepository");
 const DB = require("../../models");
@@ -24,6 +23,7 @@ const {
 const { serializeProduct } = require("./serializers");
 const { resolveCategoryAndSubcategory } = require("./categoryLookup");
 const { attachUploadedProductFiles, syncProductDeal } = require("./attachments");
+const { assignVariantArticles, prepareProductVariants } = require("./variantArticles");
 
 async function create(body, reqFiles = null) {
   const name = typeof body?.name === "string" ? body.name.trim() : "";
@@ -53,11 +53,7 @@ async function create(body, reqFiles = null) {
     maxItems: 30,
     maxItemLen: 60,
   });
-  const variants = validateProductVariants(body.variants).map((v) =>
-    v.description !== undefined
-      ? { ...v, description: sanitizeDescriptionHtml(v.description) }
-      : v,
-  );
+  const variants = prepareProductVariants(body.variants);
   const effectiveStock =
     variants.length > 0
       ? variants.reduce((sum, v) => sum + v.stock, 0)
@@ -98,7 +94,7 @@ async function create(body, reqFiles = null) {
         specs,
         packOptions,
         tags,
-        variants,
+        variants: [],
         isPopular: Boolean(parseBool(body.isPopular)),
         isFeatured: Boolean(parseBool(body.isFeatured)),
         isNew: Boolean(parseBool(body.isNew)),
@@ -115,6 +111,9 @@ async function create(body, reqFiles = null) {
       },
       t,
     );
+    if (variants.length > 0) {
+      await repo.update(product, { variants: assignVariantArticles(product, variants) }, t);
+    }
     await attachUploadedProductFiles(product, reqFiles, t);
     if (body.isDealOfTheDay !== undefined) {
       await syncProductDeal(product, body, t);
@@ -199,11 +198,7 @@ async function update(idOrSlug, body, reqFiles = null) {
     });
   }
   if (body.variants !== undefined) {
-    const validatedVariants = validateProductVariants(body.variants).map((v) =>
-      v.description !== undefined
-        ? { ...v, description: sanitizeDescriptionHtml(v.description) }
-        : v,
-    );
+    const validatedVariants = prepareProductVariants(body.variants);
     payload.variants = validatedVariants;
     if (validatedVariants.length > 0) {
       payload.stock = validatedVariants.reduce((sum, v) => sum + v.stock, 0);
@@ -234,6 +229,11 @@ async function update(idOrSlug, body, reqFiles = null) {
     payload.packOptions !== undefined;
 
   await runInTransaction(async (t) => {
+    if (payload.variants?.length) {
+      const current = await repo.findByIdForUpdate(product.id, t);
+      if (!current) throw new AppError("Ապրանքը չի գտնվել", 404);
+      payload.variants = assignVariantArticles(current, payload.variants);
+    }
     if (packOrUnitChanged) {
       const OrderItemModel = DB.models?.OrderItem;
       if (OrderItemModel && typeof OrderItemModel.findAll === "function") {
