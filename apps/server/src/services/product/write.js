@@ -22,7 +22,11 @@ const {
 } = require("./parsers");
 const { serializeProduct } = require("./serializers");
 const { resolveCategoryAndSubcategory } = require("./categoryLookup");
-const { attachUploadedProductFiles, syncProductDeal } = require("./attachments");
+const {
+  deleteRequestedProductFiles,
+  attachUploadedProductFiles,
+  syncProductDeal,
+} = require("./attachments");
 const { assignVariantArticles, prepareProductVariants } = require("./variantArticles");
 
 async function create(body, reqFiles = null) {
@@ -53,7 +57,7 @@ async function create(body, reqFiles = null) {
     maxItems: 30,
     maxItemLen: 60,
   });
-  const variants = prepareProductVariants(body.variants);
+  const variants = prepareProductVariants(body.variants, unit);
   const effectiveStock =
     variants.length > 0
       ? variants.reduce((sum, v) => sum + v.stock, 0)
@@ -114,7 +118,7 @@ async function create(body, reqFiles = null) {
     if (variants.length > 0) {
       await repo.update(product, { variants: assignVariantArticles(product, variants) }, t);
     }
-    await attachUploadedProductFiles(product, reqFiles, t);
+    await attachUploadedProductFiles(product, reqFiles, t, body);
     if (body.isDealOfTheDay !== undefined) {
       await syncProductDeal(product, body, t);
     }
@@ -198,7 +202,10 @@ async function update(idOrSlug, body, reqFiles = null) {
     });
   }
   if (body.variants !== undefined) {
-    const validatedVariants = prepareProductVariants(body.variants);
+    const validatedVariants = prepareProductVariants(
+      body.variants,
+      payload.unit ?? product.unit,
+    );
     payload.variants = validatedVariants;
     if (validatedVariants.length > 0) {
       payload.stock = validatedVariants.reduce((sum, v) => sum + v.stock, 0);
@@ -271,7 +278,8 @@ async function update(idOrSlug, body, reqFiles = null) {
         transaction: t,
       });
     }
-    await attachUploadedProductFiles(product, reqFiles, t);
+    await deleteRequestedProductFiles(product, body?.deletedFileIds, t);
+    await attachUploadedProductFiles(product, reqFiles, t, body);
     if (body.isDealOfTheDay !== undefined) {
       await syncProductDeal(product, body, t);
     }

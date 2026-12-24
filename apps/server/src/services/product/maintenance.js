@@ -13,6 +13,12 @@ const { buildDbQuery } = require("./queryBuilder");
 async function updateStock(idOrSlug, stock) {
   const product = await repo.findByIdentifier(idOrSlug);
   if (!product) throw new AppError("Ապրանքը չի գտնվել", 404);
+  if (Array.isArray(product.variants) && product.variants.length > 0) {
+    throw new AppError(
+      "Տարբերակներ ունեցող ապրանքի մնացորդը փոխեք ապրանքի խմբագրման պատուհանից",
+      400,
+    );
+  }
   const nextStock = parseStockValue(stock);
   await product.update({ stock: nextStock });
   await invalidateProductCaches();

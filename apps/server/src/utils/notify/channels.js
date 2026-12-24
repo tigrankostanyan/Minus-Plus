@@ -4,23 +4,30 @@ const TELEGRAM_BOT_TOKEN_RE = /^\d{5,20}:[A-Za-z0-9_-]{20,128}$/;
 
 async function sendTelegramMessage(text, options = {}) {
   const token = (options.botToken || process.env.TELEGRAM_BOT_TOKEN || "").trim();
-  const chatId = (options.chatId || process.env.TELEGRAM_CHAT_ID || "").trim();
-  if (!token || !chatId) {
+  const rawChatId = String(options.chatId || process.env.TELEGRAM_CHAT_ID || "").trim();
+  const chatIds = Array.from(
+    new Set(
+      rawChatId
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean),
+    ),
+  ).slice(0, 5);
+  if (!token || chatIds.length === 0) {
     return { skipped: true, reason: "not_configured" };
   }
   if (!TELEGRAM_BOT_TOKEN_RE.test(token)) {
     throw new Error("Invalid Telegram bot token format");
   }
 
-  const body = {
-    chat_id: chatId,
+  const baseBody = {
     text,
     parse_mode: "HTML",
     disable_web_page_preview: true,
   };
 
   if (options.orderUrl && options.orderUrl.startsWith("https://")) {
-    body.reply_markup = {
+    baseBody.reply_markup = {
       inline_keyboard: [
         [
           {
@@ -32,19 +39,30 @@ async function sendTelegramMessage(text, options = {}) {
     };
   }
 
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(8000),
-  });
+  const endpoint = `https://api.telegram.org/bot${token}/sendMessage`;
+  const results = await Promise.allSettled(
+    chatIds.map(async (chatId) => {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...baseBody, chat_id: chatId }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) {
+        const errPayload = await res.json().catch(() => null);
+        const detail = errPayload?.description ? `: ${errPayload.description}` : "";
+        throw new Error(`Telegram API ${res.status}${detail}`);
+      }
+      return chatId;
+    }),
+  );
 
-  if (!res.ok) {
-    const errPayload = await res.json().catch(() => null);
-    const detail = errPayload?.description ? `: ${errPayload.description}` : "";
-    throw new Error(`Telegram API ${res.status}${detail}`);
+  const succeeded = results.filter((r) => r.status === "fulfilled").length;
+  if (succeeded === 0) {
+    const firstErr = results.find((r) => r.status === "rejected");
+    throw firstErr?.reason || new Error("Telegram API delivery failed");
   }
-  return { deliveredVia: "telegram" };
+  return { deliveredVia: "telegram", recipientCount: succeeded };
 }
 
 async function sendWhatsAppMessage(text, waConfig = {}) {

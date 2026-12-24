@@ -56,8 +56,10 @@ export function WhatsAppChannelCard({
             </div>
           </div>
 
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1A2433]">
+          <label htmlFor="wa-enabled" className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1A2433]">
             <input
+              id="wa-enabled"
+              name="whatsappEnabled"
               type="checkbox"
               checked={enabled}
               onChange={(e) => onEnabledChange(e.target.checked)}
@@ -95,10 +97,12 @@ export function WhatsAppChannelCard({
         {provider === 'callmebot' ? (
           <>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#374151]">
+              <label htmlFor="wa-callmebot-phone" className="mb-1 block text-xs font-semibold text-[#374151]">
                 Ձեր WhatsApp համարը (միջազգային ֆորմատով)
               </label>
               <input
+                id="wa-callmebot-phone"
+                name="whatsappCallmebotPhone"
                 type="text"
                 value={callmebotPhone}
                 onChange={(e) => onCallmebotPhoneChange(e.target.value)}
@@ -108,7 +112,7 @@ export function WhatsAppChannelCard({
             </div>
             <div>
               <div className="mb-1 flex items-center justify-between gap-2">
-                <label className="text-xs font-semibold text-[#374151]">CallMeBot API Key</label>
+                <label htmlFor="wa-callmebot-key" className="text-xs font-semibold text-[#374151]">CallMeBot API Key</label>
                 {meta?.callmebotApiKeyConfigured && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0E9F5A]">
                     <CheckCircle2 className="h-3 w-3" />
@@ -117,6 +121,8 @@ export function WhatsAppChannelCard({
                 )}
               </div>
               <input
+                id="wa-callmebot-key"
+                name="whatsappCallmebotApiKey"
                 type="password"
                 autoComplete="new-password"
                 value={callmebotApiKey}
@@ -145,10 +151,12 @@ export function WhatsAppChannelCard({
         ) : (
           <>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#374151]">
+              <label htmlFor="wa-phone-number-id" className="mb-1 block text-xs font-semibold text-[#374151]">
                 Phone Number ID (Meta Business)
               </label>
               <input
+                id="wa-phone-number-id"
+                name="whatsappPhoneNumberId"
                 type="text"
                 value={phoneNumberId}
                 onChange={(e) => onPhoneNumberIdChange(e.target.value)}
@@ -158,7 +166,7 @@ export function WhatsAppChannelCard({
             </div>
             <div>
               <div className="mb-1 flex items-center justify-between gap-2">
-                <label className="text-xs font-semibold text-[#374151]">Access Token</label>
+                <label htmlFor="wa-access-token" className="text-xs font-semibold text-[#374151]">Access Token</label>
                 {meta?.accessTokenConfigured && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0E9F5A]">
                     <CheckCircle2 className="h-3 w-3" />
@@ -167,6 +175,8 @@ export function WhatsAppChannelCard({
                 )}
               </div>
               <input
+                id="wa-access-token"
+                name="whatsappAccessToken"
                 type="password"
                 autoComplete="new-password"
                 value={accessToken}
@@ -180,10 +190,12 @@ export function WhatsAppChannelCard({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#374151]">
+              <label htmlFor="wa-recipient-phone" className="mb-1 block text-xs font-semibold text-[#374151]">
                 Ստացողի WhatsApp համարը
               </label>
               <input
+                id="wa-recipient-phone"
+                name="whatsappRecipientPhone"
                 type="text"
                 value={recipientPhone}
                 onChange={(e) => onRecipientPhoneChange(e.target.value)}

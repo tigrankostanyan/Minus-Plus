@@ -9,7 +9,7 @@ export function resolveOrderItemImageUrl(
   size: 'thumb' | 'large' = 'thumb',
 ): string | null {
   const fromFiles = getProductImageUrl(item.product?.files, 'large')
-  const raw = fromFiles || item.productImage || item.product?.image || ''
+  const raw = item.productImage || fromFiles || item.product?.image || ''
   if (!raw.trim()) return null
   return size === 'large'
     ? optimizeImageUrl(raw, IMAGE_WIDTHS.gallery)

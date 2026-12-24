@@ -104,10 +104,11 @@ export async function submitCheckoutOrder({
         shopStore.configureFromContact(freshContact)
       }
       const latest = shopStore.getSnapshot()
-      const { items: refreshedItems, totalItemsCount: refreshedCount } = buildLiveOrderItems(
-        latest.cart,
-        latest.stockOverrides,
-      )
+      const {
+        items: refreshedItems,
+        displayItems: refreshedDisplayItems,
+        totalItemsCount: refreshedCount,
+      } = buildLiveOrderItems(latest.cart, latest.stockOverrides)
       if (refreshedItems.length === 0) {
         return {
           status: 'api_error',
@@ -176,6 +177,7 @@ export async function submitCheckoutOrder({
           priceChanged: Boolean(priceChanged),
           total: nextTotal,
           items: refreshedItems,
+          displayItems: refreshedDisplayItems,
           totalItemsCount: refreshedCount,
           subtotal: latest.totals.cartSubtotal,
         },
@@ -202,6 +204,15 @@ export async function submitCheckoutOrder({
       status: apiRes.status,
       deliveryTimeframe: apiRes.deliveryTimeframe,
       orderedItems: pendingOrder.items,
+      itemSummaries: pendingOrder.displayItems?.map((it) => ({
+        productName: it.productName,
+        selectedPack: it.selectedPack,
+        variantLabel: it.variantLabel ?? null,
+        variantColor: it.variantColor ?? null,
+        quantity: it.quantity,
+        unitPrice: it.unitPrice,
+        lineTotal: it.lineTotal,
+      })),
     })
     if (!order) return { status: 'noop' }
 

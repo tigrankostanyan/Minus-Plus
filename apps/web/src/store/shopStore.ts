@@ -1,5 +1,5 @@
 import type { Product, StoreContact } from '~/types/shop'
-import { resolveCartItems, toStoredCartEntries } from '~/utils/cartHelpers'
+import { resolveCartItems } from '~/utils/cartHelpers'
 import {
   CART_KEY,
   LOCATION_KEY,
@@ -9,7 +9,7 @@ import {
   writeStorage,
 } from '~/utils/stockStorage'
 import { createShopActions } from './shopActions'
-import { sanitizeStoredCart, sanitizeWishlist } from './shopPersistence'
+import { sanitizeStoredCart, sanitizeWishlist, toPersistedCartEntries } from './shopPersistence'
 import { createShopProductCache } from './shopProductCache'
 import { buildShopSnapshot, type SnapshotOverrides } from './shopSnapshot'
 import { createShopSync } from './shopSync'
@@ -154,7 +154,7 @@ function hydrate() {
     writeStorage(LOCATION_KEY, deliveryDistrict)
   }
   if (cartMigrated) {
-    writeStorage(CART_KEY, toStoredCartEntries(cartEntries))
+    writeStorage(CART_KEY, toPersistedCartEntries(cartEntries, productCache.cache))
   }
   if (wishlistCleaned) {
     writeStorage(WISHLIST_KEY, wishlist)

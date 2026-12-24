@@ -102,7 +102,7 @@ export async function loadProductDetail(
   if (typeof window === 'undefined') {
     return ssrFetchCached(
       `product-detail:${cacheKey}`,
-      15_000,
+      0,
       fetchDetail,
       (val) => Boolean(val.product),
       'dynamic',

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { LogOut, ShieldCheck } from 'lucide-react'
 import { AdminEmailChangeCard } from '~/components/admin/AdminEmailChangeCard'
+import { AdminNotificationsIntegrationCard } from '~/components/admin/AdminNotificationsIntegrationCard'
 import { AdminPageReveal } from '~/components/admin/AdminPageReveal'
 import { AdminTwoFactorCard } from '~/components/admin/AdminTwoFactorCard'
 import { ConfirmDialog } from '~/components/admin/AdminUi'
@@ -114,6 +115,10 @@ function AdminSettingsPage() {
         <SiteLogoCard />
 
         <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] sm:p-6">
+          <AdminNotificationsIntegrationCard mode="telegram" />
+        </div>
+
+        <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] sm:p-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="space-y-6">
               <div className="space-y-4 rounded-xl border border-[#E5E7EB] bg-[#FAFAFB] p-5">
@@ -179,11 +184,14 @@ function AdminSettingsPage() {
               >
                 <h3 className="text-sm font-bold text-[#1A2433]">Փոխել գաղտնաբառը</h3>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#374151]">
+                  <label htmlFor="admin-password-current" className="mb-1 block text-xs font-semibold text-[#374151]">
                     Ընթացիկ գաղտնաբառ
                   </label>
                   <input
+                    id="admin-password-current"
+                    name="passwordCurrent"
                     type="password"
+                    autoComplete="current-password"
                     required
                     value={passwordCurrent}
                     onChange={(e) => setPasswordCurrent(e.target.value)}
@@ -191,11 +199,14 @@ function AdminSettingsPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#374151]">
+                  <label htmlFor="admin-password-new" className="mb-1 block text-xs font-semibold text-[#374151]">
                     Նոր գաղտնաբառ
                   </label>
                   <input
+                    id="admin-password-new"
+                    name="passwordNew"
                     type="password"
+                    autoComplete="new-password"
                     required
                     minLength={8}
                     value={passwordNew}
@@ -204,11 +215,14 @@ function AdminSettingsPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#374151]">
+                  <label htmlFor="admin-password-confirm" className="mb-1 block text-xs font-semibold text-[#374151]">
                     Կրկնել նոր գաղտնաբառը
                   </label>
                   <input
+                    id="admin-password-confirm"
+                    name="passwordConfirm"
                     type="password"
+                    autoComplete="new-password"
                     required
                     minLength={8}
                     value={passwordConfirm}
@@ -218,10 +232,12 @@ function AdminSettingsPage() {
                 </div>
                 {mfaStatus?.enabled && (
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-[#374151]">
+                    <label htmlFor="admin-password-totp" className="mb-1 block text-xs font-semibold text-[#374151]">
                       Google Authenticator-ի 6-նիշանոց կոդը
                     </label>
                     <input
+                      id="admin-password-totp"
+                      name="totpCode"
                       type="text"
                       inputMode="numeric"
                       autoComplete="one-time-code"

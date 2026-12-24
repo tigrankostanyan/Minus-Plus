@@ -8,10 +8,8 @@ import {
 } from '~/hooks/useShopStore'
 import {
   resolveEffectiveDeliveryQuote,
-  syncFromDeviceLocationIfEmpty,
   useDeliverySelection,
 } from '~/store/deliveryLocationStore'
-import { useDeviceLocation } from '~/store/deviceLocationStore'
 import type { CheckoutPaymentMethod, OrderRecord } from '~/types/shop'
 import { composeOrderDeliveryAddress } from '~/utils/deliveryDistance'
 import type { PersistedIdempotencyEntry } from '~/utils/idempotency'
@@ -52,7 +50,6 @@ export function useCheckoutFlow({
   const cart = useCartItems()
   const { cartSubtotal } = useCartTotals()
   const { contact, turnstileEnabled, turnstileSiteKey } = useStoreConfig()
-  const deviceLoc = useDeviceLocation()
   const selection = useDeliverySelection()
   const turnstileConfig = resolveTurnstileCheckoutConfig({
     turnstileEnabled,
@@ -80,10 +77,6 @@ export function useCheckoutFlow({
   const nameInputRef = useRef<HTMLInputElement>(null)
   const phoneInputRef = useRef<HTMLInputElement>(null)
   const submittingRef = useRef(false)
-
-  useEffect(() => {
-    syncFromDeviceLocationIfEmpty(deviceLoc)
-  }, [deviceLoc.location, deviceLoc.manualAddress])
 
   useEffect(() => {
     if (!open) {
@@ -159,7 +152,7 @@ export function useCheckoutFlow({
     }
 
     setFieldErrors({})
-    const { items: activeItems, totalItemsCount } = buildLiveOrderItems(cart, stockOverrides)
+    const { items: activeItems, displayItems, totalItemsCount } = buildLiveOrderItems(cart, stockOverrides)
     if (activeItems.length === 0) {
       setError('Պատվերի համար առկա ապրանքներ չկան')
       return
@@ -176,6 +169,7 @@ export function useCheckoutFlow({
       ...(trimmedNotes ? { notes: trimmedNotes } : {}),
       location: selection.location,
       items: activeItems,
+      displayItems,
       totalItemsCount,
       subtotal: cartSubtotal,
       deliveryFee: effectiveQuote.deliveryFee,

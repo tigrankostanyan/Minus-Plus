@@ -10,6 +10,7 @@ const repo = require("../../repositories/orderRepository");
 const DB = require("../../models");
 const { Order, OrderItem } = DB.models;
 const { PRODUCTS_VERSION_KEY, DEALS_ALL_KEY } = require("../../constants/cache");
+const { getProductCacheVersion } = require("../product/cache");
 const { ORDER_STATUS, ORDER_CACHE_BUMP_THROTTLE_MS } = require("./constants");
 const {
   getDeliveryRules,
@@ -130,9 +131,15 @@ async function createOrder(body) {
   const normalizedAddress = normalizeOrderAddress(address, deliveryDistrict);
 
   let created;
+  let orderedProductIdentifiers = [];
   try {
-    created = await runInTransaction(async (t) => {
-      const { subtotal, itemCount, preparedItems } = await resolveAndLockOrderItems(rawItems, t);
+    const txResult = await runInTransaction(async (t) => {
+      const {
+        subtotal,
+        itemCount,
+        preparedItems,
+        orderedProductIdentifiers: itemIdentifiers = [],
+      } = await resolveAndLockOrderItems(rawItems, t);
 
       const deliveryFee = useDistancePricing
         ? calculateDistanceDeliveryFee({
@@ -206,8 +213,10 @@ async function createOrder(body) {
       );
 
       await t.commit();
-      return order;
+      return { order, orderedProductIdentifiers: itemIdentifiers };
     });
+    created = txResult.order;
+    orderedProductIdentifiers = txResult.orderedProductIdentifiers || [];
   } catch (err) {
     // Replay the existing order if a concurrent submit wins the idempotencyKey unique constraint.
     if (err?.name === "SequelizeUniqueConstraintError" && idempotencyKey) {
@@ -220,13 +229,27 @@ async function createOrder(body) {
     throw err;
   }
 
-  // Throttle catalog version bumps during checkout spikes; cart hydration reads fresh DB.
+  // Always invalidate detail keys for ordered products, and throttle full catalog version bumps.
   const nowMs = Date.now();
   const shouldBumpVersion = nowMs - _lastOrderCacheVersionBumpAt >= ORDER_CACHE_BUMP_THROTTLE_MS;
   const cacheTasks = [cache.del(DEALS_ALL_KEY)];
   if (shouldBumpVersion && typeof cache.set === "function") {
     _lastOrderCacheVersionBumpAt = nowMs;
     cacheTasks.push(cache.set(PRODUCTS_VERSION_KEY, String(nowMs), 86400));
+  } else {
+    const ver = await getProductCacheVersion();
+    const detailKeys = new Set();
+    for (const ident of orderedProductIdentifiers) {
+      const clean = String(ident || "").trim().toLowerCase();
+      if (clean) detailKeys.add(`products:v${ver}:detail:${clean}`);
+    }
+    for (const item of rawItems || []) {
+      const id = String(item?.productId ?? item?.id ?? "").trim().toLowerCase();
+      if (id) detailKeys.add(`products:v${ver}:detail:${id}`);
+    }
+    for (const key of detailKeys) {
+      cacheTasks.push(cache.del(key));
+    }
   }
   await Promise.all(cacheTasks);
 

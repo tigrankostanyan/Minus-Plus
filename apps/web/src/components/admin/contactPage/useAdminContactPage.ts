@@ -8,6 +8,7 @@ import {
 import { useRouter } from '@tanstack/react-router'
 import { useToastActions } from '~/context/ToastContext'
 import { getSiteImages, type SiteImageSlot } from '~/lib/media'
+import { invalidateStorefrontCaches } from '~/services/product/cache'
 import {
   deleteSiteImage,
   getContact,
@@ -150,6 +151,7 @@ export function useAdminContactPage() {
         defaultDeliveryDistrict: defaultDistrict.trim() || districts[0] || 'Ք․ Արթիկ',
         deliveryDistricts: districts,
       })
+      invalidateStorefrontCaches()
       void router.invalidate()
       showToast('Կոնտակտային և առաքման տվյալները պահպանվեցին')
     } catch (err) {

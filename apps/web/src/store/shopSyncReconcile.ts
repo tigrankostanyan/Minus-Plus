@@ -1,10 +1,13 @@
 import type { Product, StoredCartItem } from '~/types/shop'
 import {
   getCartLineKey,
+  getDefaultPack,
+  getLineStockUnits,
   getVariantProduct,
   getVariantStockKey,
   resolveProductVariant,
 } from '~/utils/cartHelpers'
+import { getMaxPackQuantity } from '~/utils/format'
 import { buildProductLookupMap } from './shopProductCache'
 import { EMPTY_CART_ENTRIES, EMPTY_WISHLIST } from './shopTypes'
 
@@ -66,20 +69,28 @@ export function reconcileSyncedCartEntries(
       entriesChanged = true
     }
 
-    // Clamp stored quantity when live stock dropped while keeping 0-stock items visible as deactivated.
+    // Clamp stored quantity using pack multipliers so multi-pack lines never exceed live stock.
     const stockKey = getVariantStockKey(match.id, resolvedVariantId || undefined)
     const liveBaseStock = resolvedVariant ? resolvedVariant.stock : match.stock
+    const effectivePack = resolvedPack || getDefaultPack(sellable)
     let clampedQty = entry.quantity
     if (liveBaseStock > 0) {
       const remaining = remainingStockByKey.has(stockKey)
         ? remainingStockByKey.get(stockKey)!
         : liveBaseStock
-      if (remaining > 0) {
-        clampedQty = Math.min(entry.quantity, remaining)
-        remainingStockByKey.set(stockKey, Math.max(0, remaining - clampedQty))
-        if (clampedQty !== entry.quantity) {
-          entriesChanged = true
-        }
+      const maxPacks =
+        remaining > 0
+          ? getMaxPackQuantity(remaining, sellable.unit, sellable.packOptions, effectivePack)
+          : 0
+      if (maxPacks <= 0) {
+        entriesChanged = true
+        continue
+      }
+      clampedQty = Math.min(entry.quantity, maxPacks)
+      const usedUnits = getLineStockUnits(sellable, effectivePack, clampedQty)
+      remainingStockByKey.set(stockKey, Math.max(0, remaining - usedUnits))
+      if (clampedQty !== entry.quantity) {
+        entriesChanged = true
       }
     }
 

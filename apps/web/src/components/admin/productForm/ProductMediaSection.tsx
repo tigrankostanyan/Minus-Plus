@@ -103,9 +103,12 @@ export function ProductMediaSection({
           })}
 
           <input
+            id="product-gallery-files"
+            name="galleryFiles"
             ref={addSlideInputRef}
             type="file"
             multiple
+            aria-label="Ավելացնել սլայդ նկարներ"
             accept="image/png,image/jpeg,image/webp,image/gif"
             onChange={onAddGallerySlides}
             className="hidden"
@@ -125,8 +128,11 @@ export function ProductMediaSection({
       {activeSlide?.role === 'main' && (
         <div>
           <input
+            id="product-image-url"
+            name="imageUrl"
             type="text"
             inputMode="url"
+            aria-label="Հիմնական նկարի հղում"
             value={imageUrl}
             onChange={(e) => onImageUrlChange(e.target.value)}
             placeholder="Կամ տեղադրեք հիմնական նկարի հղում (https://... կամ /images/...)"

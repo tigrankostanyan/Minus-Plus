@@ -27,6 +27,7 @@ jest.mock("../src/services/product/categoryLookup", () => ({
   resolveCategoryAndSubcategory: jest.fn(async () => ({ categoryId: 1, subcategoryId: null })),
 }));
 jest.mock("../src/services/product/attachments", () => ({
+  deleteRequestedProductFiles: jest.fn(async () => {}),
   attachUploadedProductFiles: jest.fn(async () => {}),
   syncProductDeal: jest.fn(async () => {}),
 }));

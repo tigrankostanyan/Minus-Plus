@@ -24,6 +24,26 @@ function getPaymentLabel(paymentMethod) {
   }
 }
 
+function formatDramAmount(value) {
+  const num = Number(value);
+  const safe = Number.isFinite(num) ? Math.round(num) : 0;
+  return `${safe.toLocaleString("en-US")} ֏`;
+}
+
+function formatOrderItemsCountLine(order) {
+  const items = Array.isArray(order.items) ? order.items : [];
+  const lineCount = items.length;
+  const itemsUnits = items.reduce((sum, i) => sum + (Number(i?.quantity) || 0), 0);
+  const totalUnits = itemsUnits || Number(order.itemCount) || 0;
+  if (lineCount > 0 && totalUnits > 0) {
+    return `📦 Ապրանքներ՝ ${lineCount} տեսակ · ընդ․ ${totalUnits} հատ`;
+  }
+  if (totalUnits > 0) {
+    return `📦 Ապրանքներ՝ ${totalUnits} հատ`;
+  }
+  return "";
+}
+
 function formatOrderDistanceLine(order) {
   const km = Number(order.deliveryDistanceKm);
   if (!Number.isFinite(km) || km <= 0) return "";
@@ -31,34 +51,36 @@ function formatOrderDistanceLine(order) {
   const fee = Number(order.deliveryFee) || 0;
   const estTag = order.deliveryDistanceSource === "estimate" ? " (մոտավոր)" : "";
   if (Number.isFinite(rate) && rate > 0) {
-    return `📏 Հեռավորություն՝ ${km} կմ${estTag} × ${rate} ֏/կմ = ${fee} ֏`;
+    return `📏 Հեռավորություն՝ ${km} կմ${estTag} × ${formatDramAmount(rate)}/կմ = ${formatDramAmount(fee)}`;
   }
-  return `📏 Հեռավորություն՝ ${km} կմ${estTag} (առաքում՝ ${fee} ֏)`;
+  return `📏 Հեռավորություն՝ ${km} կմ${estTag} (առաքում՝ ${formatDramAmount(fee)})`;
 }
 
 function formatOrderTelegramText(order, orderUrl) {
-  const items = Array.isArray(order.items) ? order.items : [];
-  const lines = items
-    .slice(0, 15)
-    .map(
-      (i) =>
-        `• ${escape(String(i.productName))} (${escape(String(i.selectedPack))}) x${i.quantity} = ${i.lineTotal} ֏`,
-    )
-    .join("\n");
   const paymentLabel = getPaymentLabel(order.paymentMethod);
   const addressLine = formatOrderFullAddress(order.deliveryDistrict, order.address);
+  const cleanNotes =
+    typeof order.notes === "string" && order.notes.trim()
+      ? order.notes.trim().slice(0, 200)
+      : "";
+  const isHttpsLink = typeof orderUrl === "string" && orderUrl.startsWith("https://");
 
   return [
-    `🛒 <b>Նոր պատվեր ${escape(String(order.orderNumber))}</b>`,
+    `🛒 <b>Նոր պատվեր #${escape(String(order.orderNumber))}</b>`,
     `👤 Հաճախորդ՝ ${escape(String(order.customerName))}`,
     `📞 Հեռ.՝ ${escape(String(order.phone))}`,
     `📍 Հասցե՝ ${escape(String(addressLine))}`,
-    order.locationMapsUrl ? `🗺 Քարտեզ՝ ${escape(String(order.locationMapsUrl))}` : "",
     formatOrderDistanceLine(order),
+    formatOrderItemsCountLine(order),
     `💳 Վճարում՝ ${paymentLabel}`,
-    `💰 Ընդամենը՝ <b>${order.total} ֏</b>`,
-    lines ? `\n${lines}` : "",
-    orderUrl ? `\n🔗 <a href="${escape(orderUrl)}">Բացել պատվերը ադմինում</a>\n${escape(orderUrl)}` : "",
+    `💰 Ընդամենը՝ <b>${formatDramAmount(order.total)}</b>`,
+    cleanNotes ? `📝 Նշում՝ ${escape(cleanNotes)}` : "",
+    order.locationMapsUrl ? `🗺 Քարտեզ՝ ${escape(String(order.locationMapsUrl))}` : "",
+    orderUrl
+      ? isHttpsLink
+        ? `\n🔗 <a href="${escape(orderUrl)}">Բացել պատվերը ադմինում</a>`
+        : `\n🔗 <a href="${escape(orderUrl)}">Բացել պատվերը ադմինում</a>\n${escape(orderUrl)}`
+      : "",
   ]
     .filter(Boolean)
     .join("\n");

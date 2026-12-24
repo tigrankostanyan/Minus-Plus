@@ -81,11 +81,14 @@ export function TwoFactorActivePanel({
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-[#374151]">
+              <label htmlFor="admin-2fa-password" className="mb-1 block text-[11px] font-semibold text-[#374151]">
                 Ընթացիկ գաղտնաբառ
               </label>
               <input
+                id="admin-2fa-password"
+                name="passwordCurrent"
                 type="password"
+                autoComplete="current-password"
                 required
                 value={actionPassword}
                 onChange={(e) => onPasswordChange(e.target.value)}
@@ -93,12 +96,15 @@ export function TwoFactorActivePanel({
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-[#374151]">
+              <label htmlFor="admin-2fa-code" className="mb-1 block text-[11px] font-semibold text-[#374151]">
                 Google Authenticator-ի 6-նիշանոց կոդ
               </label>
               <input
+                id="admin-2fa-code"
+                name="totpCode"
                 type="text"
                 inputMode="numeric"
+                autoComplete="one-time-code"
                 maxLength={6}
                 required
                 value={actionCode}

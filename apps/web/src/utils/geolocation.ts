@@ -16,7 +16,7 @@ interface NominatimResponse {
 }
 
 export function buildGoogleMapsUrl(lat: number, lng: number): string {
-  return `https://www.google.com/maps?q=${lat},${lng}`
+  return `https://www.google.com/maps?q=${lat},${lng}&t=h&z=18`
 }
 
 export function buildOsmEmbedUrl(lat: number, lng: number): string {

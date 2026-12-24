@@ -172,8 +172,10 @@ export function AdminSelect({
                   <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
                   <input
                     ref={searchRef}
+                    name="selectSearch"
                     type="text"
                     maxLength={SEARCH_MAX_LENGTH}
+                    aria-label={ariaLabel ? `Փնտրել՝ ${ariaLabel}` : 'Փնտրել'}
                     aria-invalid={Boolean(searchError)}
                     value={query}
                     onBlur={() =>

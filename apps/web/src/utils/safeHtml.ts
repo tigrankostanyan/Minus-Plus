@@ -12,11 +12,43 @@ export function serializeJsonLd(data: unknown): string {
     .replace(/\u2029/g, '\\u2029')
 }
 
+const EMBEDDED_COORDS_RE = /^(?:loc:)?(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/i
+const PATH_PLACE_COORDS_RE = /\/place\/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/i
+const PATH_AT_COORDS_RE = /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/
+
+function extractGoogleMapsCoords(parsed: URL): { lat: number; lng: number } | null {
+  const q = parsed.searchParams.get('q') ?? parsed.searchParams.get('query')
+  if (q) {
+    const qMatch = q.trim().match(EMBEDDED_COORDS_RE)
+    if (qMatch) {
+      const lat = Number(qMatch[1])
+      const lng = Number(qMatch[2])
+      if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng }
+    }
+  }
+  const placeMatch = parsed.pathname.match(PATH_PLACE_COORDS_RE)
+  if (placeMatch) {
+    const lat = Number(placeMatch[1])
+    const lng = Number(placeMatch[2])
+    if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng }
+  }
+  const atMatch = parsed.pathname.match(PATH_AT_COORDS_RE)
+  if (atMatch) {
+    const lat = Number(atMatch[1])
+    const lng = Number(atMatch[2])
+    if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng }
+  }
+  return null
+}
+
 export function getSafeMapsUrl(
   rawUrl?: string | null,
   lat?: number | null,
   lng?: number | null,
 ): string | null {
+  const hasCoords =
+    typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng)
+
   if (typeof rawUrl === 'string' && rawUrl.trim().length > 0 && rawUrl.trim().length <= 500) {
     try {
       const parsed = new URL(rawUrl.trim())
@@ -24,13 +56,22 @@ export function getSafeMapsUrl(
         parsed.protocol === 'https:' &&
         (GOOGLE_MAPS_HOST_RE.test(parsed.hostname) || GOOGLE_SHORT_HOST_RE.test(parsed.hostname))
       ) {
+        if (hasCoords) {
+          const embedded = extractGoogleMapsCoords(parsed)
+          if (
+            embedded &&
+            (Math.abs(embedded.lat - lat) > 0.001 || Math.abs(embedded.lng - lng) > 0.001)
+          ) {
+            return `https://www.google.com/maps?q=${lat},${lng}`
+          }
+        }
         return parsed.toString()
       }
     } catch {
       // Fall back to lat/lng coordinates when available.
     }
   }
-  if (typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng)) {
+  if (hasCoords) {
     return `https://www.google.com/maps?q=${lat},${lng}`
   }
   return null

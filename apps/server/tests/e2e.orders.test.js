@@ -72,6 +72,10 @@ describe("e2e: customer checkout -> admin lifecycle", () => {
       .send(body([{ productId: "pm-1", quantity: 2, expectedUnitPrice: 4000 }]));
     expect(created.status).toBe(201);
     expect(created.body.order.total).toBe(8800); // 8000 + 800 delivery
+    expect(created.body.order).not.toHaveProperty("phoneBlindIndex");
+    expect(created.body.order).not.toHaveProperty("searchTokenVersion");
+    expect(created.body.order).not.toHaveProperty("idempotencyKey");
+    expect(created.body.order).not.toHaveProperty("trackingToken");
     expect(state.products.get(1).stock).toBe(3);
 
     const id = created.body.order.id;

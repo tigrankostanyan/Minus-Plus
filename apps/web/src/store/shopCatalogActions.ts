@@ -7,12 +7,15 @@ import {
   computeEffectiveCartLineQuantities,
   deductStockFromCart,
   getCartLineKey,
+  getDefaultPack,
+  getVariantProduct,
   resolveProductVariant,
   toStoredCartEntries,
 } from '~/utils/cartHelpers'
 import { CART_KEY, LOCATION_KEY, WISHLIST_KEY } from '~/utils/stockStorage'
 import { playRemoveSound } from '~/utils/sound'
 import { isDeviceOffline, type ShopActionsDeps } from './shopCartActions'
+import { toPersistedCartEntries } from './shopPersistence'
 import {
   EMPTY_CART,
   EMPTY_CART_ENTRIES,
@@ -122,6 +125,7 @@ export function createCatalogActions({
         itemCount: orderedItemCount,
         status: input.status ?? 'PENDING_APPROVAL',
         deliveryTimeframe: input.deliveryTimeframe ?? null,
+        ...(input.itemSummaries?.length ? { items: input.itemSummaries } : {}),
       }
 
       let nextOverrides: Record<string, number>
@@ -141,8 +145,9 @@ export function createCatalogActions({
           const key = getCartLineKey(ordered.productId, ordered.selectedPack, effVariantId)
           qtyToSubtractByKey.set(key, (qtyToSubtractByKey.get(key) ?? 0) + ordered.quantity)
           if (cachedProd) {
+            const sellable = getVariantProduct(cachedProd, matchedVariant)
             orderedCartForDeduct.push({
-              product: cachedProd,
+              product: sellable,
               quantity: ordered.quantity,
               selectedPack: ordered.selectedPack,
               ...(effVariantId ? { variantId: effVariantId } : {}),
@@ -156,12 +161,12 @@ export function createCatalogActions({
         const kept: StoredCartItem[] = []
         for (const entry of current.cartEntries) {
           const cachedProd = cache.get(entry.id)
-          const resolvedPack =
-            entry.selectedPack?.trim() ||
-            (cachedProd?.packOptions?.[0] ?? cachedProd?.unit ?? '')
           const matchedVariant = cachedProd
             ? resolveProductVariant(cachedProd, entry.variantId)
             : undefined
+          const resolvedPack =
+            entry.selectedPack?.trim() ||
+            (cachedProd ? getDefaultPack(getVariantProduct(cachedProd, matchedVariant)) : '')
           const effVariantId = matchedVariant?.id ?? entry.variantId
           const key = getCartLineKey(entry.id, resolvedPack, effVariantId)
           const subtract = qtyToSubtractByKey.get(key) ?? 0
@@ -220,7 +225,7 @@ export function createCatalogActions({
           totals: computeCartTotals(nextCart, nextOverrides, freeDeliveryThreshold, deliveryFee),
         })
       }
-      persist(CART_KEY, remainingEntries)
+      persist(CART_KEY, toPersistedCartEntries(remainingEntries, getProductCache()))
 
       getToastBridge()?.showToast(`Պատվեր #${order.id}-ը գրանցվեց`)
       return order

@@ -78,6 +78,30 @@ export function buildProductFormFields(
 ): ProductFormFields {
   if (product) {
     const hasDiscount = Boolean(product.oldPrice && product.oldPrice > product.price)
+    const mappedVariants = (product.variants || []).map((v, idx) => {
+      const slideIndices =
+        Array.isArray(v.slideIndices) && v.slideIndices.length > 0
+          ? v.slideIndices
+          : [typeof v.slideIndex === 'number' ? v.slideIndex : idx]
+      return {
+        id: v.id,
+        label: v.label,
+        color: v.color,
+        stock: String(v.stock ?? 0),
+        slideIndex: slideIndices[0] ?? idx,
+        slideIndices,
+        image: v.image,
+        sku: v.sku || '',
+        price: v.price ? String(v.price) : '',
+        oldPrice: v.oldPrice ? String(v.oldPrice) : '',
+        unit: v.unit || '',
+        description: v.description || '',
+      }
+    })
+    const derivedStock =
+      mappedVariants.length > 0
+        ? mappedVariants.reduce((sum, v) => sum + Math.max(0, Math.trunc(Number(v.stock) || 0)), 0)
+        : (product.stock ?? 0)
     return {
       name: product.name,
       sku: product.id,
@@ -95,7 +119,7 @@ export function buildProductFormFields(
       discountEndsAt: hasDiscount ? toDatetimeLocalInput(product.discountEndsAt) : '',
       unit: product.unit || '1 հատ',
       producer: product.producer || 'Plus-Minus',
-      stock: String(product.stock ?? 0),
+      stock: String(derivedStock),
       isActive: Boolean(product.isActive),
       imageUrl: product.image || '',
       badgeType: product.badge?.type || '',
@@ -103,26 +127,7 @@ export function buildProductFormFields(
       description: product.description || '',
       packOptionsText: (product.packOptions || []).join(', '),
       tagsText: (product.tags || []).join(', '),
-      variants: (product.variants || []).map((v, idx) => {
-        const slideIndices =
-          Array.isArray(v.slideIndices) && v.slideIndices.length > 0
-            ? v.slideIndices
-            : [typeof v.slideIndex === 'number' ? v.slideIndex : idx]
-        return {
-          id: v.id,
-          label: v.label,
-          color: v.color,
-          stock: String(v.stock ?? 0),
-          slideIndex: slideIndices[0] ?? idx,
-          slideIndices,
-          image: v.image,
-          sku: v.sku || '',
-          price: v.price ? String(v.price) : '',
-          oldPrice: v.oldPrice ? String(v.oldPrice) : '',
-          unit: v.unit || '',
-          description: v.description || '',
-        }
-      }),
+      variants: mappedVariants,
       specShelfLife: product.specs?.shelfLife || '',
       specStorage: product.specs?.storage || '',
       specCalories: product.specs?.calories || '',

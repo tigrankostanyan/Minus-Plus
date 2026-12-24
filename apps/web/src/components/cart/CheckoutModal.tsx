@@ -87,7 +87,11 @@ function CheckoutModalContent({
         }`}
       >
         {flow.step === 'done' && flow.submittedOrder ? (
-          <CheckoutDoneStep order={flow.submittedOrder} onClose={onClose} />
+          <CheckoutDoneStep
+            order={flow.submittedOrder}
+            contact={flow.contact}
+            onClose={onClose}
+          />
         ) : flow.step === 'confirm' && flow.pendingOrder ? (
           <CheckoutConfirmStep
             pendingOrder={flow.pendingOrder}

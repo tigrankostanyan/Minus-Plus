@@ -6,6 +6,52 @@ const { notifyNewOrder } = require("../utils/notify");
 const UUID_IDEMPOTENCY_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function sanitizePublicOrderItem(item) {
+  if (!item) return null;
+  const plain = typeof item.get === "function" ? item.get({ plain: true }) : item;
+  return {
+    id: plain.id,
+    productId: plain.productId ?? null,
+    productSku: plain.productSku,
+    productName: plain.productName,
+    productImage: plain.productImage ?? null,
+    selectedPack: plain.selectedPack,
+    variantId: plain.variantId ?? null,
+    variantLabel: plain.variantLabel ?? null,
+    variantColor: plain.variantColor ?? null,
+    unitPrice: plain.unitPrice,
+    quantity: plain.quantity,
+    lineTotal: plain.lineTotal,
+  };
+}
+
+function sanitizePublicOrder(order) {
+  if (!order) return null;
+  const plain = typeof order.get === "function" ? order.get({ plain: true }) : order;
+  return {
+    id: plain.id,
+    orderNumber: plain.orderNumber,
+    status: plain.status,
+    paymentMethod: plain.paymentMethod,
+    paymentStatus: plain.paymentStatus,
+    address: plain.address,
+    deliveryDistrict: plain.deliveryDistrict,
+    subtotal: plain.subtotal,
+    discountAmount: plain.discountAmount ?? 0,
+    deliveryFee: plain.deliveryFee,
+    deliveryDistanceKm: plain.deliveryDistanceKm ?? null,
+    deliveryFeePerKm: plain.deliveryFeePerKm ?? null,
+    deliveryDistanceSource: plain.deliveryDistanceSource ?? null,
+    total: plain.total,
+    itemCount: plain.itemCount,
+    deliveryTimeframe: plain.deliveryTimeframe ?? null,
+    createdAt: plain.createdAt,
+    ...(Array.isArray(plain.items)
+      ? { items: plain.items.map(sanitizePublicOrderItem).filter(Boolean) }
+      : {}),
+  };
+}
+
 function sanitizeReplayOrder(order) {
   if (!order) return null;
   return {
@@ -57,7 +103,7 @@ exports.createOrder = catchAsync(async (req, res) => {
 
   res.status(201).json({
     status: "success",
-    order,
+    order: sanitizePublicOrder(order),
   });
 });
 

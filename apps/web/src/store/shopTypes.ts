@@ -1,5 +1,6 @@
 import type {
   CartItem,
+  OrderItemSummary,
   OrderLocation,
   OrderPaymentMethod,
   OrderRecord,
@@ -35,6 +36,7 @@ export interface PlaceOrderInput {
     quantity: number
     variantId?: string
   }>
+  itemSummaries?: OrderItemSummary[]
 }
 
 export interface DeliveryRules {

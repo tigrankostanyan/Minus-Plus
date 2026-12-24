@@ -135,7 +135,7 @@ export function OrdersMobileList({
                     </p>
                   </div>
                 )}
-                {ord.deliveryTimeframe && (
+                {ord.deliveryTimeframe && ord.status !== 'CANCELLED' && (
                   <p className="inline-flex items-center gap-1 rounded-md bg-[#E6FCF1] px-2 py-0.5 text-[11px] font-bold text-[#0E9F5A]">
                     <Clock className="h-3 w-3 shrink-0" />
                     <span>{ord.deliveryTimeframe}</span>

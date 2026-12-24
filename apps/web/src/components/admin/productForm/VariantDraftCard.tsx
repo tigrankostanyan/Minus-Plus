@@ -37,6 +37,8 @@ export function VariantDraftCard({
             style={{ backgroundColor: variant.color }}
           >
             <input
+              id={`variant-${variant.id}-color`}
+              name={`variants[${idx}].color`}
               type="color"
               value={variant.color}
               onChange={(e) => onUpdate(idx, { color: e.target.value.toUpperCase() })}
@@ -55,16 +57,21 @@ export function VariantDraftCard({
         </div>
 
         <input
+          id={`variant-${variant.id}-label`}
+          name={`variants[${idx}].label`}
           type="text"
           value={variant.label}
           onChange={(e) => onUpdate(idx, { label: e.target.value })}
           placeholder="Օր․՝ Լիմոն, Ծովային, Կարմիր մրգեր"
+          aria-label="Տարբերակի անվանում"
           maxLength={80}
           className={`${ADMIN_INPUT_CLASS} h-9 py-1.5 text-xs`}
         />
 
         <div className="relative">
           <input
+            id={`variant-${variant.id}-stock`}
+            name={`variants[${idx}].stock`}
             type="number"
             min={0}
             step={1}

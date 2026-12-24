@@ -95,6 +95,11 @@ export default defineConfig({
                   'Cache-Control': 'public, max-age=31536000, immutable',
                 },
               },
+              '/product/**': {
+                headers: {
+                  'Cache-Control': 'no-cache, no-store, must-revalidate',
+                },
+              },
               '/admin/reset-password': {
                 headers: {
                   'Referrer-Policy': 'no-referrer',

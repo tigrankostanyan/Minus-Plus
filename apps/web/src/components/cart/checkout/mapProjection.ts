@@ -1,8 +1,22 @@
 export const TILE_SIZE = 256
 export const MIN_ZOOM = 10
-export const MAX_ZOOM = 18
+export const MAX_ZOOM = 19
+
+export type MapLayer = 'standard' | 'satellite'
 
 export const DEFAULT_MAP_CENTER = { lat: 40.6175, lng: 43.965 }
+
+export function getMapTileUrl(
+  layer: MapLayer,
+  zoom: number,
+  wrappedX: number,
+  ty: number,
+): string {
+  if (layer === 'satellite') {
+    return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${ty}/${wrappedX}`
+  }
+  return `https://tile.openstreetmap.org/${zoom}/${wrappedX}/${ty}.png`
+}
 
 export function lngToWorldX(lng: number, zoom: number): number {
   return ((lng + 180) / 360) * TILE_SIZE * Math.pow(2, zoom)

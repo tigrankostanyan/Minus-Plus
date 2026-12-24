@@ -1,5 +1,5 @@
 import { fetchProductsByIds } from '~/services/productService'
-import { toStoredCartEntries } from '~/utils/cartHelpers'
+import { toPersistedCartEntries } from './shopPersistence'
 import { CART_KEY, WISHLIST_KEY } from '~/utils/stockStorage'
 import { clearStockOverridesForProducts, type ShopProductCache } from './shopProductCache'
 import type { SnapshotOverrides } from './shopSnapshot'
@@ -117,8 +117,9 @@ export function createShopSync({
           products,
         )
 
-        if (entriesChanged) {
-          persist(CART_KEY, toStoredCartEntries(nextEntries))
+        const needsDbIdUpgrade = requestedIds.some((id) => !/^\d+$/.test(id))
+        if (entriesChanged || needsDbIdUpgrade) {
+          persist(CART_KEY, toPersistedCartEntries(nextEntries, productCache.cache))
         }
 
         updateSnapshot(

@@ -16,6 +16,9 @@ export function OrderItemZoomModal({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={item.productName}
         className="relative max-w-lg overflow-hidden rounded-xl bg-white p-4 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -29,11 +32,24 @@ export function OrderItemZoomModal({
         </button>
         <img
           src={imageUrl}
-          alt={item.productName}
+          alt={item.variantLabel ? `${item.productName} — ${item.variantLabel}` : item.productName}
           className="max-h-[70vh] w-full rounded-lg bg-[#F8FAFC] object-contain"
         />
         <div className="mt-3 flex items-center justify-between gap-3">
-          <p className="text-sm font-bold text-[#1A2433]">{item.productName}</p>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-[#1A2433]">{item.productName}</p>
+            {item.variantLabel && (
+              <p className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-semibold text-[#334155]">
+                {item.variantColor && (
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-[3px] border border-black/15"
+                    style={{ backgroundColor: item.variantColor }}
+                  />
+                )}
+                <span>{item.variantLabel}</span>
+              </p>
+            )}
+          </div>
           <span className="shrink-0 rounded-lg bg-[#E6FCF1] px-2.5 py-1 text-xs font-extrabold text-[#0E9F5A]">
             ×{item.quantity}
           </span>

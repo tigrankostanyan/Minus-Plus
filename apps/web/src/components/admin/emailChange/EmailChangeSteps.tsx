@@ -34,11 +34,14 @@ export function RequestCodeStep({
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-semibold text-[#374151]">
+        <label htmlFor="email-change-password" className="mb-1 block text-xs font-semibold text-[#374151]">
           Ընթացիկ գաղտնաբառ
         </label>
         <input
+          id="email-change-password"
+          name="passwordCurrent"
           type="password"
+          autoComplete="current-password"
           required
           value={passwordCurrent}
           onChange={(e) => onPasswordChange(e.target.value)}
@@ -48,12 +51,15 @@ export function RequestCodeStep({
 
       {mfaEnabled && (
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#374151]">
+          <label htmlFor="email-change-totp" className="mb-1 block text-xs font-semibold text-[#374151]">
             Google Authenticator-ի 6-նիշանոց կոդ
           </label>
           <input
+            id="email-change-totp"
+            name="totpCode"
             type="text"
             inputMode="numeric"
+            autoComplete="one-time-code"
             maxLength={6}
             required
             value={totpCode}
@@ -126,13 +132,10 @@ export function VerifyCodeStep({
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-semibold text-[#374151]">
+        <label htmlFor="email-change-otp" className="mb-1 block text-xs font-semibold text-[#374151]">
           Հաստատման կոդ (6 նիշ)
         </label>
-        <input
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
+        <input id="email-change-otp" name="otpCode" type="text" inputMode="numeric" autoComplete="one-time-code"
           maxLength={6}
           required
           value={otpCode}
@@ -207,12 +210,10 @@ export function ConfirmEmailStep({
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-semibold text-[#374151]">
+        <label htmlFor="email-change-new" className="mb-1 block text-xs font-semibold text-[#374151]">
           Նոր էլ․ հասցե
         </label>
-        <input
-          type="email"
-          required
+        <input id="email-change-new" name="newEmail" type="email" autoComplete="email" required
           value={newEmail}
           onChange={(e) => onNewEmailChange(e.target.value)}
           placeholder="name@example.com"
@@ -221,12 +222,10 @@ export function ConfirmEmailStep({
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-semibold text-[#374151]">
+        <label htmlFor="email-change-confirm" className="mb-1 block text-xs font-semibold text-[#374151]">
           Կրկնել նոր էլ․ հասցեն
         </label>
-        <input
-          type="email"
-          required
+        <input id="email-change-confirm" name="newEmailConfirm" type="email" autoComplete="email" required
           value={newEmailConfirm}
           onChange={(e) => onNewEmailConfirmChange(e.target.value)}
           placeholder="name@example.com"

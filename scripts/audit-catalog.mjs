@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const serverDir = path.resolve(process.cwd(), "apps/server");
 require(path.join(serverDir, "node_modules/dotenv")).config({ path: path.join(serverDir, ".env") });
 const DB = require(path.join(serverDir, "src/models"));
-const { Product, Category, Subcategory } = DB.models;
+const { Product, Category, Subcategory, File } = DB.models;
 
 const findings = [];
 const add = (type, sku, field, detail) => findings.push({ type, sku, field, detail });
@@ -15,6 +15,14 @@ const add = (type, sku, field, detail) => findings.push({ type, sku, field, deta
 const products = await Product.findAll({ raw: true });
 const categories = await Category.findAll({ raw: true });
 const subs = await Subcategory.findAll({ raw: true });
+const productImgRows = File
+  ? await File.findAll({
+      where: { table_name: "products", name_used: "product_img" },
+      attributes: ["row_id"],
+      raw: true,
+    })
+  : [];
+const productImgIds = new Set(productImgRows.map((r) => Number(r.row_id)));
 const catIds = new Set(categories.map((c) => c.id));
 const subById = new Map(subs.map((s) => [s.id, s]));
 
@@ -35,7 +43,7 @@ for (const p of products) {
   }
   if (!(Number(p.price) > 0)) add("unpriced", p.sku, "price", String(p.price));
   if (Number(p.stock) < 0) add("negative-stock", p.sku, "stock", String(p.stock));
-  if (!p.image) add("no-image", p.sku, "image", "safe placeholder will be shown");
+  if (!p.image && !productImgIds.has(Number(p.id))) add("no-image", p.sku, "image", "safe placeholder will be shown");
   const variants = Array.isArray(p.variants) ? p.variants : [];
   const unitsDiffer = new Set(variants.map((v) => (v.unit || p.unit)));
   for (const v of variants) {

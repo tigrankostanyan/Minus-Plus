@@ -13,6 +13,7 @@ import {
 } from '~/utils/cartHelpers'
 import { CART_KEY } from '~/utils/stockStorage'
 import { playRemoveSound } from '~/utils/sound'
+import { toPersistedCartEntries } from './shopPersistence'
 import {
   EMPTY_CART,
   EMPTY_CART_ENTRIES,
@@ -110,7 +111,7 @@ export function createCartActions({
       cartSyncStatus: nextSyncStatus,
       totals: nextTotals,
     })
-    persist(CART_KEY, cleanEntries)
+    persist(CART_KEY, toPersistedCartEntries(cleanEntries, getProductCache()))
   }
 
   const commitStock = (nextOverrides: Record<string, number>) => {

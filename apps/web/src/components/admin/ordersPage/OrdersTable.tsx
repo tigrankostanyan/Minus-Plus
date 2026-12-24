@@ -231,7 +231,7 @@ export function OrdersTable({
                     <StatusPill tone={getOrderStatusTone(ord.status)}>
                       {SHORT_STATUS_LABELS[ord.status] ?? ord.status}
                     </StatusPill>
-                    {ord.deliveryTimeframe && (
+                    {ord.deliveryTimeframe && ord.status !== 'CANCELLED' && (
                       <p className="inline-flex items-center gap-1 rounded-md bg-[#F3FDF8] px-2 py-0.5 text-[10.5px] font-bold text-[#0E9F5A]">
                         <Clock className="h-3 w-3 shrink-0" />
                         <span>{ord.deliveryTimeframe}</span>

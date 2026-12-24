@@ -1,23 +1,58 @@
-import { CheckCircle2, ExternalLink, MapPin } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, CheckCircle2, Download, ExternalLink, Loader2, MapPin } from 'lucide-react'
 import { getPaymentMethodLabel } from '~/constants/orders'
-import type { OrderRecord } from '~/types/shop'
+import type { OrderRecord, StoreContact } from '~/types/shop'
 import { formatOrderFullAddress } from '~/utils/deliveryZones'
 import { formatDram } from '~/utils/format'
+import { buildGoogleMapsUrl } from '~/utils/geolocation'
+import { downloadReceiptPng } from '~/utils/receiptCanvas'
+import { buildReceiptDataFromOrder } from '~/utils/receiptData'
 import { getSafeMapsUrl } from '~/utils/safeHtml'
 
 interface CheckoutDoneStepProps {
   order: OrderRecord
+  contact?: StoreContact | null
   onClose: () => void
 }
 
-export function CheckoutDoneStep({ order, onClose }: CheckoutDoneStepProps) {
+export function CheckoutDoneStep({ order, contact, onClose }: CheckoutDoneStepProps) {
+  const [downloaded, setDownloaded] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+    }
+  }, [])
+
+  const handleDownloadReceipt = async () => {
+    if (downloading) return
+    setDownloading(true)
+    try {
+      await downloadReceiptPng(buildReceiptDataFromOrder(order, contact))
+      setDownloaded(true)
+      if (timerRef.current) clearTimeout(timerRef.current)
+      timerRef.current = setTimeout(() => setDownloaded(false), 2200)
+    } finally {
+      setDownloading(false)
+    }
+  }
+  const hasCoords =
+    Boolean(order.location) &&
+    Number.isFinite(order.location?.lat) &&
+    Number.isFinite(order.location?.lng)
   const safeMapUrl = order.location
-    ? getSafeMapsUrl(order.location.mapsUrl, order.location.lat, order.location.lng)
+    ? getSafeMapsUrl(
+        hasCoords ? buildGoogleMapsUrl(order.location.lat, order.location.lng) : order.location.mapsUrl,
+        order.location.lat,
+        order.location.lng,
+      )
     : null
 
   return (
-    <div className="space-y-4 py-2 text-center">
-      <CheckCircle2 className="mx-auto h-14 w-14 text-[#0E9F5A]" />
+    <div className="space-y-3 py-1 text-center">
+      <CheckCircle2 className="mx-auto h-11 w-11 text-[#0E9F5A]" />
       <div>
         <p className="text-xs font-bold tracking-wide text-[#47525A] uppercase">
           Պատվերի համար
@@ -64,6 +99,11 @@ export function CheckoutDoneStep({ order, onClose }: CheckoutDoneStepProps) {
           <p className="text-xs font-bold text-[#0E9F5A]">
             Ճշգրիտ GPS կոորդինատները կցված են պատվերին
           </p>
+          {hasCoords && (
+            <p className="mt-0.5 text-[11px] font-medium tabular-nums text-[#47525A]">
+              {order.location.lat.toFixed(5)}, {order.location.lng.toFixed(5)}
+            </p>
+          )}
           {safeMapUrl && (
             <a
               href={safeMapUrl}
@@ -79,7 +119,32 @@ export function CheckoutDoneStep({ order, onClose }: CheckoutDoneStepProps) {
         </div>
       )}
 
-      <div className="pt-1">
+      <div className="space-y-2 pt-1">
+        {order.items && order.items.length > 0 && (
+          <button
+            type="button"
+            disabled={downloading}
+            onClick={() => void handleDownloadReceipt()}
+            className="flex w-full items-center justify-center gap-2 rounded-[8px] border border-[#BCE3C9] bg-[#F3FBF7] px-3 py-2.5 text-xs font-bold text-[#0E9F5A] transition-colors hover:bg-[#DEF9EC] disabled:opacity-60"
+          >
+            {downloaded ? (
+              <>
+                <Check className="h-3.5 w-3.5 shrink-0" />
+                <span>Չեկը ներբեռնվեց</span>
+              </>
+            ) : downloading ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                <span>Պատրաստվում է…</span>
+              </>
+            ) : (
+              <>
+                <Download className="h-3.5 w-3.5 shrink-0" />
+                <span>Ներբեռնել չեկը</span>
+              </>
+            )}
+          </button>
+        )}
         <button
           type="button"
           onClick={onClose}

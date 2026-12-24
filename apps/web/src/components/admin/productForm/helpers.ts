@@ -1,6 +1,7 @@
 import { buildMediaUrl, getProductImageUrl } from '~/lib/media'
 import type { AdminProduct } from '~/services/adminApi'
 import type { ProductBadgeType } from '~/types/shop'
+import { parsePackMeasure } from '~/utils/format'
 
 const HY_TO_LAT: Record<string, string> = {
   ա: 'a', բ: 'b', գ: 'g', դ: 'd', ե: 'e', զ: 'z', է: 'e', ը: 'y', թ: 't',
@@ -68,6 +69,59 @@ export function createEmptyMainSlide(): ProductSlideDraft {
     previewUrl: null,
     dirty: false,
   }
+}
+
+export function validateVariantSizePricing(
+  variants: Array<{ label: string; price?: string; unit?: string }>,
+  baseUnit: string,
+): string | null {
+  if (!Array.isArray(variants) || variants.length === 0) return null
+  const cleanBaseUnit = String(baseUnit || '').trim()
+  const baseMeasure = parsePackMeasure(cleanBaseUnit)
+  const sameMeasure = (a: { value: number; unitGroup: string }, b: { value: number; unitGroup: string }) =>
+    a.value > 0 && b.value > 0 && a.unitGroup === b.unitGroup && Math.abs(a.value - b.value) <= 1e-6
+
+  const distinctMeasures = new Set<string>()
+  for (const v of variants) {
+    const m = parsePackMeasure(v.unit?.trim() || v.label || '')
+    if (m.value > 0 && m.unitGroup !== 'other') {
+      distinctMeasures.add(`${m.unitGroup}:${Math.round(m.value * 1000)}`)
+    }
+  }
+  const hasMultipleVariantMeasures = distinctMeasures.size >= 2
+
+  for (const v of variants) {
+    const label = v.label.trim()
+    const rawPrice = v.price?.trim() ?? ''
+    const parsedPrice = rawPrice ? Number(rawPrice) : NaN
+    const hasOwnPrice = Number.isInteger(parsedPrice) && parsedPrice > 0
+    const cleanVarUnit = v.unit?.trim() ?? ''
+
+    if (cleanVarUnit) {
+      const varUnitMeasure = parsePackMeasure(cleanVarUnit)
+      const unitDiffers =
+        cleanBaseUnit &&
+        cleanVarUnit.toLowerCase() !== cleanBaseUnit.toLowerCase() &&
+        !sameMeasure(varUnitMeasure, baseMeasure)
+      if (unitDiffers && !hasOwnPrice) {
+        return `«${label}» տարբերակի միավորը տարբերվում է հիմնականից՝ պարտադիր լրացրեք տարբերակի գինը`
+      }
+    }
+
+    const labelMeasure = parsePackMeasure(label)
+    if (labelMeasure.value > 0 && labelMeasure.unitGroup !== 'other') {
+      const differsFromBase =
+        baseMeasure.value > 0 &&
+        baseMeasure.unitGroup !== 'other' &&
+        !sameMeasure(labelMeasure, baseMeasure)
+      if (differsFromBase || (hasMultipleVariantMeasures && baseMeasure.value === 0)) {
+        if (!hasOwnPrice || !cleanVarUnit) {
+          return `«${label}» տարբերակն ունի այլ չափ/քաշ՝ պարտադիր լրացրեք տարբերակի գինը և միավորը`
+        }
+      }
+    }
+  }
+  return null
 }
 
 export function buildInitialProductSlides(product: AdminProduct): ProductSlideDraft[] {

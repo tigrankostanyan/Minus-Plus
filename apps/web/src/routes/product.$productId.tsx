@@ -5,6 +5,7 @@ import { ProductCard } from '~/components/product/ProductCard'
 import { ProductGallery } from '~/components/product/ProductGallery'
 import { ProductPurchaseBox } from '~/components/product/ProductPurchaseBox'
 import { ProductSpecsTabs } from '~/components/product/ProductSpecsTabs'
+import { useVariantStock } from '~/hooks/useShopStore'
 import { loadProductDetail } from '~/services/productService'
 import { shopStore } from '~/store/shopStore'
 import type { Product, ProductVariant } from '~/types/shop'
@@ -13,13 +14,14 @@ import { getVariantProduct, hasOrderableProductPrice, resolveProductVariant } fr
 import { filterCompatiblePackOptions, getDefaultPack } from '~/utils/format'
 import { buildProductStructuredData } from '~/utils/productJsonLd'
 import { stripHtmlTags } from '~/utils/html'
+import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
 
 export interface ProductDetailSearch {
   variant?: string
 }
 
 export const Route = createFileRoute('/product/$productId')({
-  staleTime: 15_000,
+  staleTime: 0,
   validateSearch: (search: Record<string, unknown>): ProductDetailSearch => ({
     variant:
       typeof search.variant === 'string' && search.variant.trim()
@@ -36,19 +38,20 @@ export const Route = createFileRoute('/product/$productId')({
     }
     return data
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, match }) => {
     const product = loaderData?.product
-    const title = product
-      ? `${product.name} | Plus-Minus`
-      : 'Ապրանքը չի գտնվել | Plus-Minus'
+    const variantParam = (match as { search?: ProductDetailSearch } | undefined)?.search?.variant
+    const headVariant = product ? resolveProductVariant(product, variantParam) : undefined
+    const rawPreload = headVariant?.images?.find((u) => u?.trim())?.trim() || headVariant?.image?.trim() || product?.gallery?.find((u) => u?.trim())?.trim() || product?.image?.trim() || ''
+    const preloadImage = rawPreload ? optimizeImageUrl(rawPreload, IMAGE_WIDTHS.gallery) : undefined
+    const title = product ? `${product.name} | Plus-Minus` : 'Ապրանքը չի գտնվել | Plus-Minus'
     const plainDescription = product ? stripHtmlTags(product.description) : ''
     const description = product
       ? product.price > 0
         ? `${plainDescription} Գինը՝ ${product.price} ֏ (${product.unit}) · Արտադրող՝ ${product.producer}։`.trim()
         : `${plainDescription} Արտադրող՝ ${product.producer}։`.trim()
       : 'Հնարավոր է ապրանքը տեղափոխվել է կամ հեռացվել տեսականուց։'
-    const ogImage = product?.image ? buildCanonicalUrl(product.image) : undefined
-
+    const ogImage = preloadImage ? buildCanonicalUrl(preloadImage) : undefined
     return {
       meta: [
         { title },
@@ -57,18 +60,11 @@ export const Route = createFileRoute('/product/$productId')({
         { property: 'og:description', content: description },
         { name: 'twitter:title', content: title },
         { name: 'twitter:description', content: description },
-        ...(ogImage
-          ? [
-              { property: 'og:image', content: ogImage },
-              { name: 'twitter:image', content: ogImage },
-            ]
-          : []),
+        ...(ogImage ? [{ property: 'og:image', content: ogImage }, { name: 'twitter:image', content: ogImage }] : []),
       ],
       links: [
         ...(product ? [{ rel: 'canonical', href: buildCanonicalUrl(`/product/${product.id}`) }] : []),
-        ...(product?.image
-          ? [{ rel: 'preload', as: 'image', href: product.image, fetchPriority: 'high' as const }]
-          : []),
+        ...(preloadImage ? [{ rel: 'preload', as: 'image', href: preloadImage, fetchPriority: 'high' as const }] : []),
       ],
     }
   },
@@ -200,19 +196,11 @@ function ProductDetailPage() {
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-start md:gap-8 lg:gap-12">
         <div className="min-w-0 md:col-span-5 lg:col-span-5">
-          <ProductGallery
-            key={`gallery-${product.id}-${selectedVariant?.id ?? 'base'}`}
-            name={selectedVariant ? `${product.name} — ${selectedVariant.label}` : product.name}
+          <ProductDetailGallerySlot
+            product={product}
+            selectedVariant={selectedVariant}
+            activeProduct={activeProduct!}
             images={galleryImages}
-            price={activeProduct!.price}
-            oldPrice={activeProduct!.oldPrice}
-            unavailableLabel={
-              (selectedVariant ? selectedVariant.stock : product.stock) <= 0
-                ? 'Քանակն ավարտվել է'
-                : !hasOrderableProductPrice(activeProduct!, getDefaultPack(activeProduct!))
-                  ? 'Անհասանելի է'
-                  : undefined
-            }
           />
         </div>
         <div className="min-w-0 md:col-span-7 lg:col-span-7">
@@ -244,6 +232,36 @@ function ProductDetailPage() {
         </section>
       )}
     </div>
+  )
+}
+
+function ProductDetailGallerySlot({
+  product,
+  selectedVariant,
+  activeProduct,
+  images,
+}: {
+  product: Product
+  selectedVariant?: ProductVariant
+  activeProduct: Product
+  images: string[]
+}) {
+  const liveStock = useVariantStock(product, selectedVariant?.id)
+  return (
+    <ProductGallery
+      key={`gallery-${product.id}-${selectedVariant?.id ?? 'base'}`}
+      name={selectedVariant ? `${product.name} — ${selectedVariant.label}` : product.name}
+      images={images}
+      price={activeProduct.price}
+      oldPrice={activeProduct.oldPrice}
+      unavailableLabel={
+        liveStock <= 0
+          ? 'Քանակն ավարտվել է'
+          : !hasOrderableProductPrice(activeProduct, getDefaultPack(activeProduct))
+            ? 'Անհասանելի է'
+            : undefined
+      }
+    />
   )
 }
 

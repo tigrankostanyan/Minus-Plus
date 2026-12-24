@@ -32,6 +32,7 @@ const {
   getVariantProduct,
 } = await import('../src/utils/cartHelpers.ts')
 const { reconcileSyncedCartEntries } = await import('../src/store/shopSyncReconcile.ts')
+const { sanitizeStoredCart, toPersistedCartEntries } = await import('../src/store/shopPersistence.ts')
 
 function bleach() {
   return {
@@ -129,4 +130,142 @@ test('reconcileSyncedCartEntries preserves size variant selectedPack and drops r
   assert.deepEqual(unchanged.nextEntries, [
     { id: 'pm-c7e082b', quantity: 2, selectedPack: '4 կգ', variantId: 'v-4kg' },
   ])
+})
+
+test('toPersistedCartEntries stores numeric dbId with variantId and selectedPack, keeping variants separate', () => {
+  const productCache = new Map([
+    ['pm-c7e082b', { ...bleach(), dbId: 3 }],
+    ['pm-r699b51', { ...bleach(), id: 'pm-r699b51', dbId: 1 }],
+  ])
+  const persisted = toPersistedCartEntries(
+    [
+      { id: 'pm-c7e082b', quantity: 1, selectedPack: '1 կգ', variantId: 'v-1kg' },
+      { id: 'pm-c7e082b', quantity: 2, selectedPack: '4 կգ', variantId: 'v-4kg' },
+      { id: 'pm-c7e082b', quantity: 1, selectedPack: '4 կգ', variantId: 'v-4kg' },
+      { id: 'pm-r699b51', quantity: 3, selectedPack: '100 գ' },
+    ],
+    productCache,
+  )
+  assert.deepEqual(persisted, [
+    { id: 3, quantity: 1, selectedPack: '1 կգ', variantId: 'v-1kg' },
+    { id: 3, quantity: 3, selectedPack: '4 կգ', variantId: 'v-4kg' },
+    { id: 1, quantity: 3, selectedPack: '100 գ' },
+  ])
+  for (const entry of persisted) {
+    assert.equal(typeof entry.id, 'number')
+  }
+})
+
+test('sanitizeStoredCart preserves numeric dbId, variantId, and selectedPack cleanly and migrates legacy SKUs', () => {
+  const migrated = sanitizeStoredCart([
+    { id: 'pm-c7e082b', quantity: 1, selectedPack: '4 կգ', variantId: 'v-4kg' },
+    { id: 'pm-c7e082b', quantity: 2, variantId: 'v-1kg' },
+    { id: 'pm-r699b51', quantity: 1, selectedPack: '100 գ' },
+  ])
+  assert.equal(migrated.migrated, true)
+  assert.deepEqual(migrated.entries, [
+    { id: 'pm-c7e082b', quantity: 1, selectedPack: '4 կգ', variantId: 'v-4kg' },
+    { id: 'pm-c7e082b', quantity: 2, variantId: 'v-1kg' },
+    { id: 'pm-r699b51', quantity: 1, selectedPack: '100 գ' },
+  ])
+
+  const clean = sanitizeStoredCart([
+    { id: 3, quantity: 2, selectedPack: '4 կգ', variantId: 'v-4kg' },
+    { id: 3, quantity: 1, selectedPack: '1 կգ', variantId: 'v-1kg' },
+  ])
+  assert.equal(clean.migrated, false)
+  assert.deepEqual(clean.entries, [
+    { id: '3', quantity: 2, selectedPack: '4 կգ', variantId: 'v-4kg' },
+    { id: '3', quantity: 1, selectedPack: '1 կգ', variantId: 'v-1kg' },
+  ])
+})
+
+test('reconcileSyncedCartEntries respects pack multipliers and clamps overflow when stock hits zero', () => {
+  const weighProduct = {
+    id: 'pm-sugar',
+    slug: 'sugar',
+    name: 'Շաքար',
+    price: 500,
+    unit: '1 կգ',
+    packOptions: ['0.5 կգ', '1 կգ', '2 կգ'],
+    stock: 2,
+    category: 'x',
+    image: '/sugar.webp',
+    description: 'base',
+  }
+
+  // Fractional packs: stock 2 kg fits 4 × 0.5 kg packs without clamping to 2
+  const fractional = reconcileSyncedCartEntries(
+    [{ id: 'pm-sugar', quantity: 4, selectedPack: '0.5 կգ' }],
+    ['pm-sugar'],
+    [weighProduct],
+  )
+  assert.equal(fractional.entriesChanged, false)
+  assert.deepEqual(fractional.nextEntries, [
+    { id: 'pm-sugar', quantity: 4, selectedPack: '0.5 կգ' },
+  ])
+
+  // Multi-unit pack: stock 2 kg fits only 1 × 2 kg pack (not 2)
+  const multi = reconcileSyncedCartEntries(
+    [
+      { id: 'pm-sugar', quantity: 2, selectedPack: '2 կգ' },
+      { id: 'pm-sugar', quantity: 1, selectedPack: '1 կգ' },
+    ],
+    ['pm-sugar'],
+    [weighProduct],
+  )
+  assert.equal(multi.entriesChanged, true)
+  assert.deepEqual(multi.nextEntries, [
+    { id: 'pm-sugar', quantity: 1, selectedPack: '2 կգ' },
+  ])
+})
+
+test('validateVariantSizePricing blocks unpriced weight variants and allows color/scent variants', async () => {
+  const { validateVariantSizePricing } = await import(
+    '../src/components/admin/productForm/helpers.ts'
+  )
+
+  assert.equal(
+    validateVariantSizePricing(
+      [
+        { label: 'Power (Ծովային)', price: '', unit: '' },
+        { label: 'Lemon (Կիտրոն)', price: '', unit: '' },
+      ],
+      'հատ',
+    ),
+    null,
+  )
+
+  assert.equal(
+    validateVariantSizePricing(
+      [
+        { label: 'Գունավոր (3 լ)', price: '', unit: '' },
+        { label: 'Սև (3 լ)', price: '', unit: '' },
+      ],
+      '3 լ',
+    ),
+    null,
+  )
+
+  assert.match(
+    validateVariantSizePricing(
+      [
+        { label: '1 կգ', price: '', unit: '' },
+        { label: '4 կգ', price: '', unit: '' },
+      ],
+      '1 կգ',
+    ) ?? '',
+    /4 կգ/,
+  )
+
+  assert.equal(
+    validateVariantSizePricing(
+      [
+        { label: '1 կգ', price: '', unit: '' },
+        { label: '4 կգ', price: '2900', unit: '4 կգ' },
+      ],
+      '1 կգ',
+    ),
+    null,
+  )
 })

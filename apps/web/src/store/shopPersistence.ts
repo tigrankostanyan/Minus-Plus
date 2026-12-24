@@ -25,6 +25,67 @@ export function areProductArraysEqual(a: Product[], b: Product[]): boolean {
   return true
 }
 
+export interface PersistedCartItem {
+  id: number | string
+  quantity: number
+  selectedPack?: string
+  variantId?: string
+}
+
+const POSITIVE_INT_STR_RE = /^\d+$/
+
+function resolvePersistedId(
+  rawId: string,
+  productCache?: ReadonlyMap<string, Product>,
+): number | string {
+  const cached = productCache?.get(rawId)
+  if (typeof cached?.dbId === 'number' && Number.isSafeInteger(cached.dbId) && cached.dbId > 0) {
+    return cached.dbId
+  }
+  if (POSITIVE_INT_STR_RE.test(rawId)) {
+    const num = Number(rawId)
+    if (Number.isSafeInteger(num) && num > 0) return num
+  }
+  return rawId
+}
+
+// Persist canonical numeric database product ID, quantity, and variant/pack identity
+// so reloads preserve distinct variants and pack sizes. String SKU fallback is used
+// only when dbId is not yet known before server sync.
+export function toPersistedCartEntries(
+  entries: StoredCartItem[],
+  productCache?: ReadonlyMap<string, Product>,
+): PersistedCartItem[] {
+  const byKey = new Map<string, PersistedCartItem>()
+  for (const entry of entries) {
+    const rawId = typeof entry.id === 'string' ? entry.id.trim() : ''
+    const qty = Math.floor(Number(entry.quantity))
+    if (!rawId || !Number.isFinite(qty) || qty <= 0) continue
+    const selectedPack =
+      typeof entry.selectedPack === 'string' && entry.selectedPack.trim()
+        ? entry.selectedPack.trim()
+        : undefined
+    const variantId =
+      typeof entry.variantId === 'string' && entry.variantId.trim()
+        ? entry.variantId.trim().slice(0, 64)
+        : undefined
+    const persistedId = resolvePersistedId(rawId, productCache)
+    const key = `${persistedId}::${selectedPack ?? ''}::${variantId ?? ''}`
+    const existing = byKey.get(key)
+    if (existing) {
+      existing.quantity += qty
+    } else {
+      byKey.set(key, {
+        id: persistedId,
+        quantity: qty,
+        ...(selectedPack ? { selectedPack } : {}),
+        ...(variantId ? { variantId } : {}),
+      })
+    }
+  }
+  return Array.from(byKey.values())
+}
+
 export function sanitizeStoredCart(raw: unknown): { entries: StoredCartItem[]; migrated: boolean } {
   if (!Array.isArray(raw)) {
     return { entries: EMPTY_CART_ENTRIES, migrated: raw !== null && raw !== undefined }
@@ -41,11 +102,12 @@ export function sanitizeStoredCart(raw: unknown): { entries: StoredCartItem[]; m
 
     const record = rawItem as Record<string, unknown>
     let id = ''
-    if (typeof record.id === 'string') {
-      id = record.id.trim()
-      if (id !== record.id) migrated = true
-    } else if (typeof record.id === 'number' && Number.isSafeInteger(record.id) && record.id > 0) {
+    if (typeof record.id === 'number' && Number.isSafeInteger(record.id) && record.id > 0) {
+      // Numeric DB primary key is the canonical persisted format.
       id = String(record.id)
+    } else if (typeof record.id === 'string') {
+      id = record.id.trim()
+      // Legacy string SKU / numeric string should be rewritten to numeric DB ID once synced.
       migrated = true
     } else if (
       record.product &&

@@ -20,7 +20,7 @@ const {
 
 function sanitizeMapsUrl(raw) {
   if (typeof raw !== "string") return null;
-  const trimmed = raw.trim();
+  const trimmed = raw.trim().replace(/&amp;/gi, "&");
   if (!trimmed || trimmed.length > 500) return null;
   try {
     const parsed = new URL(trimmed);

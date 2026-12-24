@@ -215,6 +215,9 @@ export function useDeliveryMapSelector(params: {
     }
     setMapExpanded(true)
     setDeliveryPoint(res.location, res.location.resolvedAddress ?? selection.address)
+    if (typeof res.location.accuracy === 'number' && res.location.accuracy > 1500) {
+      setGpsError('Սարքը որոշեց մոտավոր տեղադրություն — խնդրում ենք ստուգել և ճշգրտել կետը քարտեզի վրա։')
+    }
   }
 
   const handleClearAddress = () => {

@@ -46,7 +46,9 @@ export function ImageCropEditor({
       {label && <span className={ADMIN_LABEL_CLASS}>{label}</span>}
       <input
         ref={crop.fileInputRef}
+        name="cropImageFile"
         type="file"
+        aria-label="Ընտրել նկար"
         accept="image/png,image/jpeg,image/webp,image/gif"
         onChange={crop.handleFileChange}
         className="hidden"
@@ -152,6 +154,7 @@ export function ImageCropEditor({
                 style={{ left: `${((crop.zoom - 0.4) / (3 - 0.4)) * 100}%` }}
               />
               <input
+                name="cropZoom"
                 type="range"
                 min={0.4}
                 max={3}

@@ -108,6 +108,7 @@ export function ProductFormModal({
           stock={fields.stock}
           onStockChange={(v) => setField('stock', v)}
           stockError={form.stockError}
+          hasVariants={fields.variants.length > 0}
           isActive={fields.isActive}
           onIsActiveChange={(v) => setField('isActive', v)}
         />

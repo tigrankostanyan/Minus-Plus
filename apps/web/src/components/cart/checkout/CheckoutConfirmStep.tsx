@@ -107,7 +107,7 @@ export function CheckoutConfirmStep({
         )}
       </div>
 
-      <div className="space-y-1.5 rounded-[10px] border border-[#ECECEC] bg-white p-3.5 text-xs">
+      <div className="space-y-2 rounded-[10px] border border-[#ECECEC] bg-white p-3.5 text-xs">
         <div className="flex justify-between text-[#47525A]">
           <span>Ապրանքներ ({pendingOrder.totalItemsCount} հատ)՝</span>
           <span className="font-semibold text-[#253D4E]">

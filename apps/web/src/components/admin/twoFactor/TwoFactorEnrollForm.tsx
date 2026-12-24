@@ -82,10 +82,12 @@ export function TwoFactorEnrollForm({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-[#1A2433]">
+            <label htmlFor="admin-2fa-enroll-code" className="mb-1 block text-xs font-bold text-[#1A2433]">
               Քայլ 2. Մուտքագրեք 6-նիշանոց կոդը
             </label>
             <input
+              id="admin-2fa-enroll-code"
+              name="verifyCode"
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"

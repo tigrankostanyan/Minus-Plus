@@ -104,10 +104,8 @@ export function ProductMetaAndFlagsSection({
         </div>
 
         <div>
-          <label className={ADMIN_LABEL_CLASS}>Պիտակի տեքստ</label>
-          <input
-            type="text"
-            disabled={!badgeType}
+          <label htmlFor="product-badge-label" className={ADMIN_LABEL_CLASS}>Պիտակի տեքստ</label>
+          <input id="product-badge-label" name="badgeLabel" type="text" disabled={!badgeType}
             value={badgeLabel}
             onChange={(e) => onBadgeLabelChange(e.target.value)}
             placeholder="Օր․ -15% կամ Թեժ"
@@ -116,10 +114,8 @@ export function ProductMetaAndFlagsSection({
         </div>
 
         <div>
-          <label className={ADMIN_LABEL_CLASS}>Փաթեթավորում</label>
-          <input
-            type="text"
-            value={packOptionsText}
+          <label htmlFor="product-pack-options" className={ADMIN_LABEL_CLASS}>Փաթեթավորում</label>
+          <input id="product-pack-options" name="packOptions" type="text" value={packOptionsText}
             onChange={(e) => onPackOptionsTextChange(e.target.value)}
             placeholder="Օր․ 1,5 լ կամ 500 գ"
             className={ADMIN_INPUT_CLASS}
@@ -127,10 +123,8 @@ export function ProductMetaAndFlagsSection({
         </div>
 
         <div>
-          <label className={ADMIN_LABEL_CLASS}>Թեգեր (ստորակետով)</label>
-          <input
-            type="text"
-            value={tagsText}
+          <label htmlFor="product-tags" className={ADMIN_LABEL_CLASS}>Թեգեր (ստորակետով)</label>
+          <input id="product-tags" name="tags" type="text" value={tagsText}
             onChange={(e) => onTagsTextChange(e.target.value)}
             placeholder="հայկական, օրգանական, առանց-շաքարի"
             className={ADMIN_INPUT_CLASS}
@@ -139,7 +133,7 @@ export function ProductMetaAndFlagsSection({
       </div>
 
       <div>
-        <label className={ADMIN_LABEL_CLASS}>Նկարագրություն</label>
+        <span className={ADMIN_LABEL_CLASS}>Նկարագրություն</span>
         <AdminRichTextEditor
           value={description}
           onChange={onDescriptionChange}
@@ -234,13 +228,10 @@ export function ProductMetaAndFlagsSection({
             </div>
             {isDealOfTheDay && (
               <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-[#A8EDCC] bg-white px-3.5 py-2.5">
-                <label className="text-xs font-semibold text-[#334155]">
+                <label htmlFor="product-deal-hours" className="text-xs font-bold text-[#334155]">
                   Օրվա առաջարկի տևողությունը (ժամ)՝
                 </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={720}
+                <input id="product-deal-hours" name="dealEndsAtHours" type="number" min={1} max={720}
                   value={dealEndsAtHours}
                   onChange={(e) => onDealEndsAtHoursChange(e.target.value)}
                   className="w-24 rounded-lg border border-[#E2E8F0] px-2.5 py-1 text-xs font-semibold text-[#1A2433] outline-none focus:border-[#10B468]"
@@ -256,24 +247,20 @@ export function ProductMetaAndFlagsSection({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1.5 block text-[11px] font-semibold text-[#64748B]">
+          <label htmlFor="product-spec-shelf-life" className="mb-1.5 block text-[11px] font-semibold text-[#64748B]">
             Պիտանելիություն
           </label>
-          <input
-            type="text"
-            value={specShelfLife}
+          <input id="product-spec-shelf-life" name="specShelfLife" type="text" value={specShelfLife}
             onChange={(e) => onSpecShelfLifeChange(e.target.value)}
             placeholder="10 օր"
             className={ADMIN_INPUT_CLASS}
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-[11px] font-semibold text-[#64748B]">
+          <label htmlFor="product-spec-storage" className="mb-1.5 block text-[11px] font-semibold text-[#64748B]">
             Պահպանում
           </label>
-          <input
-            type="text"
-            value={specStorage}
+          <input id="product-spec-storage" name="specStorage" type="text" value={specStorage}
             onChange={(e) => onSpecStorageChange(e.target.value)}
             placeholder="+2°C..+6°C"
             className={ADMIN_INPUT_CLASS}

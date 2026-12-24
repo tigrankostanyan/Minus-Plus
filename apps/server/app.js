@@ -123,8 +123,12 @@ function isPublicCacheableCatalogRequest(req) {
   if (req.method !== "GET" && req.method !== "HEAD") return false;
   if (req.cookies?.session_token) return false;
   if (req.query?.includeInactive === "true") return false;
-  // Cart/wishlist stock & price hydration must always be fresh.
+  // Cart/wishlist stock & price hydration and single-product details must always be fresh.
   if (req.path === "/api/v1/products/by-ids") return false;
+  if (req.path.startsWith("/api/v1/products/")) {
+    const subPath = req.path.slice("/api/v1/products/".length);
+    if (subPath !== "home" && subPath !== "sitemap") return false;
+  }
   return PUBLIC_CACHEABLE_API_PREFIXES.some(
     (prefix) => req.path === prefix || req.path.startsWith(`${prefix}/`),
   );

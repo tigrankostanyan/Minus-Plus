@@ -14,6 +14,17 @@ export type CheckoutStep = 'form' | 'confirm' | 'done'
 export type CheckoutField = 'name' | 'phone' | 'address'
 export type FieldErrors = Partial<Record<CheckoutField, string>>
 
+export interface PendingDisplayItem {
+  key: string
+  productName: string
+  variantLabel?: string
+  variantColor?: string
+  selectedPack: string
+  quantity: number
+  unitPrice: number
+  lineTotal: number
+}
+
 export type PendingOrderPayload = {
   customerName: string
   phone: string
@@ -29,6 +40,7 @@ export type PendingOrderPayload = {
     variantId?: string
     expectedUnitPrice?: number
   }>
+  displayItems?: PendingDisplayItem[]
   totalItemsCount: number
   subtotal: number
   deliveryFee: number
@@ -49,16 +61,19 @@ export const TURNSTILE_MISCONFIGURED_ERROR =
 export function buildLiveOrderItems(
   cartItems: ReturnType<typeof useCartItems>,
   overrides: Record<string, number>,
-): { items: PendingOrderPayload['items']; totalItemsCount: number } {
+): {
+  items: PendingOrderPayload['items']
+  displayItems: PendingDisplayItem[]
+  totalItemsCount: number
+} {
   const activeItems: PendingOrderPayload['items'] = []
+  const displayItems: PendingDisplayItem[] = []
   let totalItemsCount = 0
   const remainingStockByKey = new Map<string, number>()
 
   for (const item of cartItems) {
-    if (
-      !hasOrderableProductPrice(item.product, item.selectedPack) ||
-      getCartItemUnitPrice(item) <= 0
-    ) {
+    const unitPrice = getCartItemUnitPrice(item)
+    if (!hasOrderableProductPrice(item.product, item.selectedPack) || unitPrice <= 0) {
       continue
     }
     const pid = item.product.id
@@ -81,13 +96,23 @@ export function buildLiveOrderItems(
       productId: pid,
       selectedPack: item.selectedPack,
       quantity: effectiveQty,
-      expectedUnitPrice: getCartItemUnitPrice(item),
+      expectedUnitPrice: unitPrice,
       ...(item.variantId ? { variantId: item.variantId } : {}),
+    })
+    displayItems.push({
+      key: `${pid}::${item.selectedPack}::${item.variantId ?? ''}`,
+      productName: item.product.name,
+      ...(item.variant?.label ? { variantLabel: item.variant.label } : {}),
+      ...(item.variant?.color ? { variantColor: item.variant.color } : {}),
+      selectedPack: item.selectedPack,
+      quantity: effectiveQty,
+      unitPrice,
+      lineTotal: unitPrice * effectiveQty,
     })
     totalItemsCount += effectiveQty
   }
 
-  return { items: activeItems, totalItemsCount }
+  return { items: activeItems, displayItems, totalItemsCount }
 }
 
 export function validateCheckoutFields(input: {

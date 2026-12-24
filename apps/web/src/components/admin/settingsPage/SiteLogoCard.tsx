@@ -144,8 +144,11 @@ export function SiteLogoCard() {
 
         <div className="flex flex-wrap items-center gap-2">
           <input
+            id="admin-site-logo-file"
+            name="logoFile"
             ref={logoInputRef}
             type="file"
+            aria-label="Կայքի լոգոյի ֆայլ"
             accept="image/png,image/jpeg,image/webp,image/gif"
             onChange={(e) => void handleLogoFileChange(e)}
             className="hidden"

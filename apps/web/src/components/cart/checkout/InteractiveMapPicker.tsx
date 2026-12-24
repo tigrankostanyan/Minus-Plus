@@ -1,15 +1,26 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { Loader2, LocateFixed, MapPin, Minus, Plus, Store } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  Layers,
+  Loader2,
+  LocateFixed,
+  MapPin,
+  Maximize2,
+  Minimize2,
+  Minus,
+  Plus,
+  Store,
+} from 'lucide-react'
 import {
   DEFAULT_MAP_CENTER,
   MAX_ZOOM,
   MIN_ZOOM,
   TILE_SIZE,
+  getMapTileUrl,
   latToWorldY,
   lngToWorldX,
-  worldXToLng,
-  worldYToLat,
+  type MapLayer,
 } from './mapProjection'
+import { useMapGestures } from './useMapGestures'
 
 export { DEFAULT_MAP_CENTER }
 
@@ -39,17 +50,9 @@ export function InteractiveMapPicker({
   const containerRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 380, height: 190 })
   const [zoom, setZoom] = useState(15)
+  const [layer, setLayer] = useState<MapLayer>('standard')
+  const [expanded, setExpanded] = useState(false)
   const [viewCenter, setViewCenter] = useState({ lat, lng })
-  const [dragging, setDragging] = useState(false)
-
-  const dragRef = useRef<{
-    pointerId: number
-    startClientX: number
-    startClientY: number
-    startWorldX: number
-    startWorldY: number
-    moved: boolean
-  } | null>(null)
 
   useEffect(() => {
     setViewCenter((prev) =>
@@ -73,7 +76,17 @@ export function InteractiveMapPicker({
     const observer = new ResizeObserver(update)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [expanded])
+
+  const gestures = useMapGestures({
+    containerRef,
+    zoom,
+    setZoom,
+    viewCenter,
+    setViewCenter,
+    size,
+    onPick,
+  })
 
   const centerWorldX = lngToWorldX(viewCenter.lng, zoom)
   const centerWorldY = latToWorldY(viewCenter.lat, zoom)
@@ -91,8 +104,8 @@ export function InteractiveMapPicker({
     for (let tx = minTileX; tx <= maxTileX; tx++) {
       const wrappedX = ((tx % maxTile) + maxTile) % maxTile
       tiles.push({
-        key: `${zoom}-${tx}-${ty}`,
-        url: `https://tile.openstreetmap.org/${zoom}/${wrappedX}/${ty}.png`,
+        key: `${layer}-${zoom}-${tx}-${ty}`,
+        url: getMapTileUrl(layer, zoom, wrappedX, ty),
         left: Math.round(tx * TILE_SIZE - topLeftX),
         top: Math.round(ty * TILE_SIZE - topLeftY),
       })
@@ -108,71 +121,20 @@ export function InteractiveMapPicker({
     }
   }
 
-  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button')) return
-    e.currentTarget.setPointerCapture(e.pointerId)
-    dragRef.current = {
-      pointerId: e.pointerId,
-      startClientX: e.clientX,
-      startClientY: e.clientY,
-      startWorldX: centerWorldX,
-      startWorldY: centerWorldY,
-      moved: false,
-    }
-    setDragging(true)
-  }
-
-  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== e.pointerId) return
-    const dx = e.clientX - drag.startClientX
-    const dy = e.clientY - drag.startClientY
-    if (Math.hypot(dx, dy) > 4) drag.moved = true
-    if (!drag.moved) return
-    const nextLat = Number(worldYToLat(drag.startWorldY - dy, zoom).toFixed(6))
-    const nextLng = Number(worldXToLng(drag.startWorldX - dx, zoom).toFixed(6))
-    setViewCenter({ lat: nextLat, lng: nextLng })
-  }
-
-  const finishPointer = (e: PointerEvent<HTMLDivElement>, cancelled = false) => {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== e.pointerId) return
-    dragRef.current = null
-    setDragging(false)
-    if (cancelled) return
-
-    if (!drag.moved) {
-      const rect = containerRef.current?.getBoundingClientRect()
-      if (!rect) return
-      const localX = e.clientX - rect.left
-      const localY = e.clientY - rect.top
-      const nextLat = Number(worldYToLat(topLeftY + localY, zoom).toFixed(6))
-      const nextLng = Number(worldXToLng(topLeftX + localX, zoom).toFixed(6))
-      setViewCenter({ lat: nextLat, lng: nextLng })
-      onPick(nextLat, nextLng)
-      return
-    }
-
-    const dx = e.clientX - drag.startClientX
-    const dy = e.clientY - drag.startClientY
-    const nextLat = Number(worldYToLat(drag.startWorldY - dy, zoom).toFixed(6))
-    const nextLng = Number(worldXToLng(drag.startWorldX - dx, zoom).toFixed(6))
-    setViewCenter({ lat: nextLat, lng: nextLng })
-    onPick(nextLat, nextLng)
-  }
-
   return (
     <div
       ref={containerRef}
+      data-lenis-prevent
       data-modal-allow-touch="true"
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={(e) => finishPointer(e, false)}
-      onPointerCancel={(e) => finishPointer(e, true)}
+      onPointerDown={gestures.handlePointerDown}
+      onPointerMove={gestures.handlePointerMove}
+      onPointerUp={gestures.handlePointerUp}
+      onPointerCancel={gestures.handlePointerCancel}
+      onDoubleClick={gestures.handleDoubleClick}
       style={{ overflow: 'hidden' }}
-      className={`relative w-full select-none overflow-hidden rounded-[8px] border border-[#BCE3C9] bg-[#E8EFEA] touch-none ${heightClassName} ${
-        dragging ? 'cursor-grabbing' : 'cursor-grab'
-      }`}
+      className={`relative w-full select-none overflow-hidden rounded-[8px] border border-[#BCE3C9] bg-[#E8EFEA] touch-none transition-[height] duration-200 ${
+        expanded ? 'h-[340px] sm:h-[400px]' : heightClassName
+      } ${gestures.dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
       role="application"
       aria-label="Առաքման կետի ընտրություն քարտեզի վրա"
     >
@@ -208,14 +170,19 @@ export function InteractiveMapPicker({
         </div>
       )}
 
-      <div className="pointer-events-none absolute left-2 top-2 z-10 max-w-[calc(100%-4rem)] rounded-[6px] bg-white/92 px-2 py-1 text-[10px] font-semibold text-[#334155] shadow-xs backdrop-blur-xs">
-        {pinLabel || 'Տեղաշարժեք կամ սեղմեք քարտեզին'}
+      <div className="pointer-events-none absolute left-2 top-2 z-10 max-w-[calc(100%-3.5rem)] rounded-[6px] bg-white/92 px-2 py-1 text-[10px] font-semibold text-[#334155] shadow-xs backdrop-blur-xs">
+        {pinLabel || 'Տեղաշարժեք, սեղմեք կամ մոտեցրեք անիվով'}
       </div>
 
+      <div
+        className={`pointer-events-none absolute left-1/2 top-1/2 z-[9] -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/25 blur-[1px] transition-all duration-150 ${
+          gestures.dragging ? 'h-2 w-4 opacity-50' : 'h-1.5 w-2.5 opacity-80'
+        }`}
+      />
       <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-full">
         <div
           className={`flex flex-col items-center transition-transform duration-150 ${
-            dragging ? '-translate-y-1.5 scale-105' : ''
+            gestures.dragging ? '-translate-y-1.5 scale-105' : ''
           }`}
         >
           <div
@@ -227,11 +194,6 @@ export function InteractiveMapPicker({
           </div>
           <div className={`h-2 w-0.5 ${isDraft ? 'bg-amber-600' : 'bg-[#0E9F5A]'}`} />
         </div>
-        <div
-          className={`mx-auto h-1.5 rounded-full bg-black/25 blur-[1px] transition-all duration-150 ${
-            dragging ? 'w-4 opacity-50' : 'w-2.5 opacity-80'
-          }`}
-        />
       </div>
 
       <div className="absolute right-1.5 top-1.5 z-10 flex flex-col gap-1">
@@ -240,7 +202,7 @@ export function InteractiveMapPicker({
           onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z + 1))}
           disabled={zoom >= MAX_ZOOM}
           aria-label="Մոտեցնել քարտեզը"
-          className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-white/95 text-[#1A2433] shadow-xs transition-colors hover:bg-[#F3FDF8] hover:text-[#0E9F5A] disabled:opacity-40"
+          className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-white/95 text-[#1A2433] shadow-xs transition-colors hover:bg-[#F3FDF8] hover:text-[#0E9F5A] disabled:opacity-40"
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -249,7 +211,7 @@ export function InteractiveMapPicker({
           onClick={() => setZoom((z) => Math.max(MIN_ZOOM, z - 1))}
           disabled={zoom <= MIN_ZOOM}
           aria-label="Հեռացնել քարտեզը"
-          className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-white/95 text-[#1A2433] shadow-xs transition-colors hover:bg-[#F3FDF8] hover:text-[#0E9F5A] disabled:opacity-40"
+          className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-white/95 text-[#1A2433] shadow-xs transition-colors hover:bg-[#F3FDF8] hover:text-[#0E9F5A] disabled:opacity-40"
         >
           <Minus className="h-4 w-4" />
         </button>
@@ -260,7 +222,7 @@ export function InteractiveMapPicker({
             disabled={locating}
             aria-label="Իմ գտնվելու վայրը"
             title="Իմ գտնվելու վայրը"
-            className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-white/95 text-[#0E9F5A] shadow-xs transition-colors hover:bg-[#DEF9EC] disabled:opacity-50"
+            className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-white/95 text-[#0E9F5A] shadow-xs transition-colors hover:bg-[#DEF9EC] disabled:opacity-50"
           >
             {locating ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -271,8 +233,30 @@ export function InteractiveMapPicker({
         )}
       </div>
 
+      <div className="absolute bottom-1.5 left-1.5 z-10 flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => setLayer((prev) => (prev === 'standard' ? 'satellite' : 'standard'))}
+          aria-label={layer === 'standard' ? 'Արբանյակային տեսք' : 'Սովորական քարտեզ'}
+          title={layer === 'standard' ? 'Արբանյակային տեսք' : 'Սովորական քարտեզ'}
+          className="inline-flex h-7 items-center gap-1 rounded-[6px] border border-[#E2E8F0] bg-white/95 px-2 text-[10px] font-bold text-[#1A2433] shadow-xs transition-colors hover:bg-[#F3FDF8] hover:text-[#0E9F5A]"
+        >
+          <Layers className="h-3 w-3 shrink-0" />
+          <span>{layer === 'standard' ? 'Արբանյակ' : 'Քարտեզ'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          aria-label={expanded ? 'Փոքրացնել քարտեզը' : 'Մեծացնել քարտեզը'}
+          title={expanded ? 'Փոքրացնել քարտեզը' : 'Մեծացնել քարտեզը'}
+          className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-white/95 text-[#1A2433] shadow-xs transition-colors hover:bg-[#F3FDF8] hover:text-[#0E9F5A]"
+        >
+          {expanded ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
+        </button>
+      </div>
+
       <span className="pointer-events-none absolute bottom-1 right-1.5 z-10 rounded bg-white/75 px-1.5 py-0.5 text-[9px] font-medium text-[#64748B]">
-        © OpenStreetMap
+        {layer === 'satellite' ? '© Esri' : '© OpenStreetMap'}
       </span>
     </div>
   )

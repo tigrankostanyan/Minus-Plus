@@ -1,13 +1,11 @@
-import { memo, useEffect, type RefObject } from 'react'
+import { memo, type RefObject } from 'react'
 import { ArrowRight, Loader2, Truck } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import { useCartTotals } from '~/hooks/useShopStore'
 import {
   resolveEffectiveDeliveryQuote,
-  syncFromDeviceLocationIfEmpty,
   useDeliverySelection,
 } from '~/store/deliveryLocationStore'
-import { useDeviceLocation } from '~/store/deviceLocationStore'
 import { getFreeDeliveryMaxKm } from '~/utils/deliveryDistance'
 import { formatDram } from '~/utils/format'
 import { DeliveryMapSelector } from './DeliveryMapSelector'
@@ -23,12 +21,7 @@ export const CartSummaryCard = memo(function CartSummaryCard({
 }: CartSummaryCardProps) {
   const { contact } = useStoreConfig()
   const { cartSubtotal } = useCartTotals()
-  const deviceLoc = useDeviceLocation()
   const selection = useDeliverySelection()
-
-  useEffect(() => {
-    syncFromDeviceLocationIfEmpty(deviceLoc)
-  }, [deviceLoc.location, deviceLoc.manualAddress])
 
   const quote = resolveEffectiveDeliveryQuote({
     location: selection.location,

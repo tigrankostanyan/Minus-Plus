@@ -16,6 +16,8 @@ export function VariantSellingFields({ variant, onChange }: VariantSellingFields
     <label className="flex flex-col gap-1 text-[10.5px] font-semibold text-[#64748B]">
       {label}
       <input
+        id={`variant-${variant.id}-${key}`}
+        name={`variant-${variant.id}-${key}`}
         value={variant[key] ?? ''}
         onChange={(e) => onChange({ [key]: e.target.value })}
         aria-label={`Տարբերակ «${variant.label || '…'}»՝ ${label}`}
@@ -36,6 +38,8 @@ export function VariantSellingFields({ variant, onChange }: VariantSellingFields
       <label className="flex flex-col gap-1 text-[10.5px] font-semibold text-[#64748B]">
         Տարբերակի նկարագրություն
         <textarea
+          id={`variant-${variant.id}-description`}
+          name={`variant-${variant.id}-description`}
           value={variant.description ?? ''}
           onChange={(e) => onChange({ description: e.target.value })}
           rows={2}

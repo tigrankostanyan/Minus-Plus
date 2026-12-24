@@ -3,6 +3,7 @@ import { getOrderStatusLabel, getPaymentMethodLabel } from '~/constants/orders'
 import type { AdminOrder, AdminOrderItem, OrderStatus, PaymentStatus } from '~/services/adminApi'
 import { formatOrderFullAddress } from '~/utils/deliveryZones'
 import { formatDram } from '~/utils/format'
+import { buildGoogleMapsUrl } from '~/utils/geolocation'
 import { getSafeMapsUrl } from '~/utils/safeHtml'
 import { ADMIN_LABEL_CLASS, ADMIN_TEXTAREA_CLASS } from '../AdminFormControls'
 import { StatusPill, formatAdminDate } from '../AdminUi'
@@ -53,7 +54,15 @@ export function OrderItemsDrawerContent({
   onClose: () => void
   onZoomItem: (item: AdminOrderItem) => void
 }) {
-  const mapsUrl = getSafeMapsUrl(order.locationMapsUrl, order.locationLat, order.locationLng)
+  const hasCoords = order.locationLat != null && order.locationLng != null
+  const latNum = hasCoords ? Number(order.locationLat) : null
+  const lngNum = hasCoords ? Number(order.locationLng) : null
+  const hasValidCoords = latNum != null && lngNum != null && Number.isFinite(latNum) && Number.isFinite(lngNum)
+  const mapsUrl = getSafeMapsUrl(
+    hasValidCoords ? buildGoogleMapsUrl(latNum, lngNum) : order.locationMapsUrl,
+    latNum,
+    lngNum,
+  )
   const hasDist = order.deliveryDistanceKm !== undefined && order.deliveryDistanceKm !== null
   const estSuffix = order.deliveryDistanceSource === 'estimate' ? ' (մոտավոր)' : ''
   const distLabel = hasDist ? `${Number(order.deliveryDistanceKm)} կմ${estSuffix}` : ''
@@ -234,9 +243,8 @@ export function OrderItemsDrawerContent({
         </div>
 
         <div>
-          <label className={ADMIN_LABEL_CLASS}>Նշում պատվերի վերաբերյալ</label>
-          <textarea
-            rows={2}
+          <label htmlFor="order-admin-notes" className={ADMIN_LABEL_CLASS}>Նշում պատվերի վերաբերյալ</label>
+          <textarea id="order-admin-notes" name="orderNotes" rows={2}
             value={notes}
             onChange={(e) => onNotesChange(e.target.value)}
             placeholder="Առաքչի կամ ադմինի նշում…"

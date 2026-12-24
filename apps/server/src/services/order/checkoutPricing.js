@@ -221,6 +221,7 @@ async function resolveAndLockOrderItems(rawItems, t) {
   let subtotal = 0;
   let itemCount = 0;
   const preparedItems = [];
+  const orderedProductIdentifierSet = new Set();
 
   for (const {
     reqItem,
@@ -240,6 +241,10 @@ async function resolveAndLockOrderItems(rawItems, t) {
     }
     subtotal += lineTotal;
     itemCount += reqItem.qty;
+    for (const ident of [product.id, product.sku, product.slug]) {
+      const clean = ident !== null && ident !== undefined ? String(ident).trim() : "";
+      if (clean) orderedProductIdentifierSet.add(clean);
+    }
 
     preparedItems.push({
       productId: product.id,
@@ -261,7 +266,12 @@ async function resolveAndLockOrderItems(rawItems, t) {
     throw new AppError("Պատվերի ընդհանուր արժեքը պետք է լինի 0-ից մեծ", 400);
   }
 
-  return { subtotal, itemCount, preparedItems };
+  return {
+    subtotal,
+    itemCount,
+    preparedItems,
+    orderedProductIdentifiers: Array.from(orderedProductIdentifierSet),
+  };
 }
 
 module.exports = {

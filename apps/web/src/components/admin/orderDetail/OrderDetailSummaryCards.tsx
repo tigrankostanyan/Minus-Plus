@@ -76,7 +76,7 @@ export function OrderDetailSummaryCards({
 
       {showTimeframeEditor && (
         <div className="space-y-2.5 rounded-xl border border-[#A8EDCC] bg-[#F3FDF8] p-3.5 text-xs">
-          <label className={ADMIN_LABEL_CLASS}>
+          <label htmlFor="order-delivery-timeframe" className={ADMIN_LABEL_CLASS}>
             <span className="inline-flex items-center gap-1.5 text-[#0E9F5A]">
               <Clock className="h-3.5 w-3.5" />
               <span>Առաքման ժամկետ {needsTimeframe ? '*' : ''}</span>
@@ -102,6 +102,8 @@ export function OrderDetailSummaryCards({
             })}
           </div>
           <input
+            id="order-delivery-timeframe"
+            name="deliveryTimeframe"
             type="text"
             maxLength={120}
             value={deliveryTimeframe}

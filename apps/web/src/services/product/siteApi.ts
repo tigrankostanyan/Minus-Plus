@@ -1,6 +1,6 @@
 import { getSiteImages, getSiteLogoUrl } from '~/lib/media'
 import type { AboutInfo, FaqItem, SiteSettingsData, StoreContact } from '~/types/shop'
-import { clientFetchCached, SSR_CACHE_TTL_MS, ssrFetchCached } from './cache'
+import { clientFetchCached, ssrFetchCached } from './cache'
 import { fetchCategories } from './homeApi'
 import { apiGetResult } from './http'
 
@@ -85,14 +85,14 @@ export async function fetchContact(): Promise<StoreContact | null> {
   if (typeof window === 'undefined') {
     const result = await ssrFetchCached(
       'contact',
-      SSR_CACHE_TTL_MS,
+      0,
       load,
       (r) => r.ok && r.value !== null,
       'global',
     )
     return result.value
   }
-  return clientFetchCached('contact', 5 * 60_000, load, { fallbackToLastGood: true })
+  return clientFetchCached('contact', 30_000, load, { fallbackToLastGood: true })
 }
 
 export async function fetchAboutSettings(): Promise<AboutInfo | null> {
@@ -105,7 +105,7 @@ export async function fetchAboutSettings(): Promise<AboutInfo | null> {
   if (typeof window === 'undefined') {
     const result = await ssrFetchCached(
       'about-settings',
-      SSR_CACHE_TTL_MS,
+      30_000,
       load,
       (r) => r.ok,
       'global',
@@ -125,7 +125,7 @@ export async function fetchSiteSettings(): Promise<SiteSettingsData | null> {
   if (typeof window === 'undefined') {
     const result = await ssrFetchCached(
       'site-settings',
-      SSR_CACHE_TTL_MS,
+      30_000,
       load,
       (r) => r.ok && r.value !== null,
       'global',
@@ -155,7 +155,7 @@ export async function fetchFaqs(): Promise<FaqItem[]> {
   }
 
   if (typeof window === 'undefined') {
-    const result = await ssrFetchCached('faqs', SSR_CACHE_TTL_MS, load, (r) => r.ok, 'global')
+    const result = await ssrFetchCached('faqs', 30_000, load, (r) => r.ok, 'global')
     return result.value
   }
   return clientFetchCached('faqs', 5 * 60_000, load, { fallbackToLastGood: true })

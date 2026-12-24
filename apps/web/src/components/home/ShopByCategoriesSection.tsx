@@ -121,10 +121,10 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
                 key={sub.slug}
                 to="/shop"
                 search={{ category: activeCategory.slug, subcategory: sub.slug }}
-                className="group flex h-[84px] items-center justify-between gap-1.5 overflow-hidden rounded-[10px] bg-white px-2.5 py-2 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(26,36,51,0.08)] min-[360px]:h-[88px] min-[360px]:gap-2 min-[360px]:px-3 sm:h-[98px] sm:px-4 sm:py-2.5"
+                className="group flex h-[84px] items-center justify-between gap-2 overflow-hidden rounded-[10px] bg-white px-2.5 py-2 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(26,36,51,0.08)] min-[360px]:h-[88px] min-[420px]:px-3 sm:h-[98px] sm:px-4 sm:py-2.5"
               >
                 <div className="flex h-full min-w-0 flex-1 flex-col justify-between py-0.5 sm:py-1">
-                  <h3 className="line-clamp-2 text-[12px] font-bold leading-snug text-[#1A2433] transition-colors group-hover:text-[#0E9F5A] min-[360px]:text-[13px] sm:text-[14px]">
+                  <h3 className="line-clamp-2 break-words text-[11.5px] font-bold leading-snug text-[#1A2433] transition-colors group-hover:text-[#0E9F5A] min-[420px]:text-[13px] sm:text-[14px]">
                     {sub.name}
                   </h3>
                   <span className="text-[10px] font-medium text-[#5E6670] sm:text-[11px]">
@@ -134,7 +134,7 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
 
                 {subPhoto ? (
                   <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden min-[360px]:h-14 min-[360px]:w-14 sm:h-[74px] sm:w-[74px] ${
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden min-[420px]:h-12 min-[420px]:w-12 sm:h-[74px] sm:w-[74px] ${
                       isCutout ? '' : 'rounded-lg sm:rounded-xl'
                     }`}
                   >
@@ -192,10 +192,10 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
                 key={cat.slug}
                 to="/shop"
                 search={{ category: cat.slug }}
-                className="group flex h-[84px] items-center justify-between gap-1.5 overflow-hidden rounded-[10px] bg-white px-2.5 py-2 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(26,36,51,0.08)] min-[360px]:h-[88px] min-[360px]:gap-2 min-[360px]:px-3 sm:h-[98px] sm:px-4 sm:py-2.5"
+                className="group flex h-[84px] items-center justify-between gap-2 overflow-hidden rounded-[10px] bg-white px-2.5 py-2 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(26,36,51,0.08)] min-[360px]:h-[88px] min-[420px]:px-3 sm:h-[98px] sm:px-4 sm:py-2.5"
               >
                 <div className="flex h-full min-w-0 flex-1 flex-col justify-between py-0.5 sm:py-1">
-                  <h3 className="line-clamp-2 text-[12px] font-bold leading-snug text-[#1A2433] transition-colors group-hover:text-[#0E9F5A] min-[360px]:text-[13px] sm:text-[14px]">
+                  <h3 className="line-clamp-2 break-words text-[11.5px] font-bold leading-snug text-[#1A2433] transition-colors group-hover:text-[#0E9F5A] min-[420px]:text-[13px] sm:text-[14px]">
                     {cat.name}
                   </h3>
                   <span className="text-[10px] font-medium text-[#5E6670] sm:text-[11px]">{cat.itemCount} ապրանք</span>
@@ -203,7 +203,7 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
 
                 {photo ? (
                   <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden min-[360px]:h-14 min-[360px]:w-14 sm:h-[76px] sm:w-[76px] ${
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden min-[420px]:h-12 min-[420px]:w-12 sm:h-[76px] sm:w-[76px] ${
                       isCutout ? '' : 'rounded-lg sm:rounded-xl'
                     }`}
                   >

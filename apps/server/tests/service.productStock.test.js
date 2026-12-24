@@ -113,4 +113,24 @@ describe("BUG-08: strict integer validation for product stock", () => {
     await productService.updateStock(1, 0);
     expect(product.update).toHaveBeenCalledWith({ stock: 0 });
   });
+
+  test("updateStock() rejects products that have variants with HTTP 400", async () => {
+    const product = {
+      id: 2,
+      sku: "pm-2",
+      name: "Տարբերակներով",
+      unit: "հատ",
+      packOptions: [],
+      price: 950,
+      stock: 10,
+      variants: [{ id: "v-1", label: "Lemon", color: "#B29916", stock: 10 }],
+      update: jest.fn(),
+    };
+    mockRepo.findByIdentifier.mockResolvedValue(product);
+
+    await expect(productService.updateStock(2, 20)).rejects.toMatchObject({
+      statusCode: 400,
+    });
+    expect(product.update).not.toHaveBeenCalled();
+  });
 });

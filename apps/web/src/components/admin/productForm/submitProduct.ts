@@ -1,12 +1,15 @@
 import {
   createProduct,
-  deleteAdminImage,
   updateProduct,
   type AdminProduct,
 } from '~/services/adminApi'
 import type { ProductBadgeType } from '~/types/shop'
 import { stockFieldError, STOCK_INTEGER_MESSAGE } from '~/utils/numberField'
-import { slugifyArmenian, type ProductSlideDraft } from './helpers'
+import {
+  slugifyArmenian,
+  validateVariantSizePricing,
+  type ProductSlideDraft,
+} from './helpers'
 import type { ProductVariantDraft } from './ProductVariantsSection'
 
 export interface ProductSubmitValues {
@@ -188,24 +191,31 @@ export async function validateAndSubmitProduct(
   const normalizedDealHours = Math.max(1, parseInt(values.dealEndsAtHours, 10) || 24)
   const subcategory = values.hasSubcategories ? values.subcategorySlug : ''
 
+  const variantPricingError = validateVariantSizePricing(
+    values.variants,
+    values.unit.trim() || '1 հատ',
+  )
+  if (variantPricingError) {
+    return { status: 'validation_error', message: variantPricingError }
+  }
+
   const finalSlides = await values.bakeCurrentSlideCrop()
   const mainSlide = finalSlides.find((s) => s.role === 'main')
   const gallerySlides = finalSlides.filter((s) => s.role === 'gallery')
-
-  const toDelete = [...values.deletedFileIds]
-  for (const gs of gallerySlides) {
-    if (gs.fileId && gs.newFile && !toDelete.includes(gs.fileId)) {
-      toDelete.push(gs.fileId)
-    }
-  }
-  if (toDelete.length > 0) {
-    await Promise.all(toDelete.map((id) => deleteAdminImage(id)))
-  }
+  const replacedSlideIndices = new Set<number>()
+  finalSlides.forEach((s, idx) => {
+    if (s.newFile) replacedSlideIndices.add(idx)
+  })
+  const sanitizedVariants = serializedVariants.map((v) =>
+    v.slideIndices.some((idx) => replacedSlideIndices.has(idx))
+      ? { ...v, image: undefined }
+      : v,
+  )
 
   const mainUpload = mainSlide?.newFile ?? null
-  const galleryUploads = gallerySlides
-    .map((s) => s.newFile)
-    .filter((f): f is File => Boolean(f))
+  const galleryReplacedSlides = gallerySlides.filter((s) => Boolean(s.newFile))
+  const galleryUploads = galleryReplacedSlides.map((s) => s.newFile as File)
+  const galleryReplaceIds = galleryReplacedSlides.map((s) => s.fileId ?? null)
 
   if (mainUpload || galleryUploads.length > 0) {
     const fd = new FormData()
@@ -227,7 +237,7 @@ export async function validateAndSubmitProduct(
     fd.append('specs', JSON.stringify(specs))
     fd.append('packOptions', JSON.stringify(packOptions))
     fd.append('tags', JSON.stringify(tags))
-    fd.append('variants', JSON.stringify(serializedVariants))
+    fd.append('variants', JSON.stringify(sanitizedVariants))
     fd.append('isPopular', String(values.isPopular))
     fd.append('isFeatured', String(values.isFeatured))
     fd.append('isNew', String(values.isNew))
@@ -235,18 +245,17 @@ export async function validateAndSubmitProduct(
     fd.append('isTrending', String(values.isTrending))
     fd.append('isDealOfTheDay', String(values.isDealOfTheDay))
     fd.append('dealEndsAtHours', String(normalizedDealHours))
-    if (mainUpload) {
-      fd.append('product_img', mainUpload)
+    if (values.deletedFileIds.length > 0) {
+      fd.append('deletedFileIds', JSON.stringify(values.deletedFileIds))
     }
-    for (const gFile of galleryUploads) {
-      fd.append('product_gallery', gFile)
+    if (galleryUploads.length > 0) {
+      fd.append('galleryReplaceIds', JSON.stringify(galleryReplaceIds))
     }
+    if (mainUpload) fd.append('product_img', mainUpload)
+    for (const gFile of galleryUploads) fd.append('product_gallery', gFile)
 
-    if (values.product) {
-      await updateProduct(values.product.dbId, fd)
-    } else {
-      await createProduct(fd)
-    }
+    if (values.product) await updateProduct(values.product.dbId, fd)
+    else await createProduct(fd)
   } else {
     const payload = {
       sku: trimmedSku,
@@ -267,7 +276,8 @@ export async function validateAndSubmitProduct(
       specs,
       packOptions,
       tags,
-      variants: serializedVariants,
+      variants: sanitizedVariants,
+      ...(values.deletedFileIds.length > 0 ? { deletedFileIds: values.deletedFileIds } : {}),
       isPopular: values.isPopular,
       isFeatured: values.isFeatured,
       isNew: values.isNew,
@@ -277,11 +287,8 @@ export async function validateAndSubmitProduct(
       dealEndsAtHours: normalizedDealHours,
     }
 
-    if (values.product) {
-      await updateProduct(values.product.dbId, payload)
-    } else {
-      await createProduct(payload)
-    }
+    if (values.product) await updateProduct(values.product.dbId, payload)
+    else await createProduct(payload)
   }
 
   return { status: 'ok' }

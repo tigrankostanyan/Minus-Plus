@@ -24,6 +24,21 @@ export function ProductStockCell({
   onSave,
   onCancel,
 }: ProductStockCellProps) {
+  const variantCount = Array.isArray(product.variants) ? product.variants.length : 0
+  if (variantCount > 0) {
+    return (
+      <span
+        title="Մնացորդը հաշվարկվում է տարբերակների գումարից — խմբագրեք ապրանքի պատուհանից"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 font-semibold text-[#1A2433]"
+      >
+        <span>{product.stock}</span>
+        <span className="rounded bg-[#F1F5F9] px-1.5 py-0.5 text-[10px] font-medium text-[#64748B]">
+          {variantCount} տարբ.
+        </span>
+      </span>
+    )
+  }
+
   if (!isEditing) {
     return (
       <button
@@ -40,11 +55,14 @@ export function ProductStockCell({
   return (
     <div className="flex items-center gap-1">
       <input
+        id={`product-stock-inline-${product.dbId}`}
+        name="inlineStock"
         type="number"
         min={0}
         step={1}
         autoFocus
         value={editingValue}
+        aria-label={`Մնացորդ՝ ${product.name}`}
         aria-invalid={Boolean(editError)}
         onChange={(e) => onChangeValue(e.target.value)}
         onKeyDown={(e) => {

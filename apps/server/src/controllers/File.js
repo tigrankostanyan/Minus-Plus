@@ -69,14 +69,20 @@ module.exports = class File {
     return this._result();
   }
 
-  async replace(name_used) {
+  async replace(name_used, { targetFileId = null } = {}) {
     if (!this.data?.model?.files) {
       this.message.files = `In "${this.table.table_name}" model "files" are not included.`;
       return this._result();
     }
     const modelFiles = this.data.model.files;
     const tx = this.data.options?.transaction;
-    const oldFile = modelFiles.find((f) => f.name_used == name_used);
+    const oldFile =
+      targetFileId !== null && targetFileId !== undefined
+        ? modelFiles.find(
+            (f) => f.name_used == name_used && Number(f.id) === Number(targetFileId),
+          )
+        : modelFiles.find((f) => f.name_used == name_used);
+    const replacedSort = oldFile && Number.isInteger(Number(oldFile.sort)) ? Number(oldFile.sort) : null;
     // Validate and save the new file before destroying the existing asset.
     const added = await this.add(name_used, {
       excludeFileId: oldFile?.id ?? null,
@@ -89,6 +95,7 @@ module.exports = class File {
       const index = modelFiles.indexOf(oldFile);
       if (index !== -1) modelFiles.splice(index, 1);
     }
+    added.replacedSort = replacedSort;
     return added;
   }
 

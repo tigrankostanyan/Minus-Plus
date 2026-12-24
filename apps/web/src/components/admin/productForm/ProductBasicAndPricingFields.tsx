@@ -37,6 +37,7 @@ interface ProductBasicAndPricingFieldsProps {
   stock: string
   onStockChange: (value: string) => void
   stockError: string | null
+  hasVariants?: boolean
   isActive: boolean
   onIsActiveChange: (value: boolean) => void
 }
@@ -67,14 +68,17 @@ export function ProductBasicAndPricingFields({
   stock,
   onStockChange,
   stockError,
+  hasVariants = false,
   isActive,
   onIsActiveChange,
 }: ProductBasicAndPricingFieldsProps) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="sm:col-span-2">
-        <label className={ADMIN_LABEL_CLASS}>Ապրանքի անվանում *</label>
+        <label htmlFor="product-name" className={ADMIN_LABEL_CLASS}>Ապրանքի անվանում *</label>
         <input
+          id="product-name"
+          name="name"
           type="text"
           required
           value={name}
@@ -122,8 +126,10 @@ export function ProductBasicAndPricingFields({
       </div>
 
       <div>
-        <label className={ADMIN_LABEL_CLASS}>Գին (֏) *</label>
+        <label htmlFor="product-price" className={ADMIN_LABEL_CLASS}>Գին (֏) *</label>
         <input
+          id="product-price"
+          name="price"
           type="number"
           min={0}
           required
@@ -141,8 +147,10 @@ export function ProductBasicAndPricingFields({
       </div>
 
       <div>
-        <label className={ADMIN_LABEL_CLASS}>Զեղչ (%)</label>
+        <label htmlFor="product-discount" className={ADMIN_LABEL_CLASS}>Զեղչ (%)</label>
         <input
+          id="product-discount"
+          name="discountPercent"
           type="number"
           min={0}
           max={99}
@@ -176,7 +184,7 @@ export function ProductBasicAndPricingFields({
 
           <div className="sm:col-span-2 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-bold text-[#374151]">
+              <label htmlFor="product-discount-ends" className="text-xs font-bold text-[#374151]">
                 Զեղչի գործողության ժամկետ (մինչև)
               </label>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -210,6 +218,8 @@ export function ProductBasicAndPricingFields({
               </div>
             </div>
             <input
+              id="product-discount-ends"
+              name="discountEndsAt"
               type="datetime-local"
               value={discountEndsAt}
               onChange={(e) => onDiscountEndsAtChange(e.target.value)}
@@ -225,8 +235,10 @@ export function ProductBasicAndPricingFields({
       )}
 
       <div>
-        <label className={ADMIN_LABEL_CLASS}>Միավոր / Քաշ</label>
+        <label htmlFor="product-unit" className={ADMIN_LABEL_CLASS}>Միավոր / Քաշ</label>
         <input
+          id="product-unit"
+          name="unit"
           type="text"
           value={unit}
           onChange={(e) => onUnitChange(e.target.value)}
@@ -236,24 +248,38 @@ export function ProductBasicAndPricingFields({
       </div>
 
       <div>
-        <label className={ADMIN_LABEL_CLASS}>Պահեստի մնացորդ (հատ)</label>
+        <label htmlFor="product-stock" className={ADMIN_LABEL_CLASS}>Պահեստի մնացորդ (հատ)</label>
         <input
+          id="product-stock"
+          name="stock"
           type="number"
           min={0}
           step={1}
           value={stock}
+          disabled={hasVariants}
+          readOnly={hasVariants}
           onChange={(e) => {
             e.currentTarget.setCustomValidity('')
             onStockChange(e.target.value)
           }}
           onInvalid={(e) => e.currentTarget.setCustomValidity(STOCK_INTEGER_MESSAGE)}
           aria-invalid={Boolean(stockError)}
-          className={ADMIN_INPUT_CLASS}
+          className={
+            hasVariants
+              ? `${ADMIN_INPUT_CLASS} cursor-not-allowed bg-[#F3F4F6] text-[#6B7280]`
+              : ADMIN_INPUT_CLASS
+          }
         />
-        {stockError && (
-          <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">
-            {stockError}
+        {hasVariants ? (
+          <p className="mt-1 text-[11px] font-medium text-[#6B7280]">
+            Հաշվարկվում է ավտոմատ՝ տարբերակների մնացորդների գումարից
           </p>
+        ) : (
+          stockError && (
+            <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">
+              {stockError}
+            </p>
+          )
         )}
       </div>
 
