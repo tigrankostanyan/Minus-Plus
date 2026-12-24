@@ -14,10 +14,29 @@ export function CategoryMegaMenu({
   compact?: boolean
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  const [visible, setVisible] = useState(false)
   const [hoveredSlug, setHoveredSlug] = useState<string | undefined>(undefined)
   const [expandedMobileSlug, setExpandedMobileSlug] = useState<string | undefined>(undefined)
 
-  useBodyScrollLock(menuOpen)
+  useBodyScrollLock(menuOpen || mounted)
+
+  useEffect(() => {
+    if (menuOpen) {
+      setMounted(true)
+      let raf2 = 0
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => setVisible(true))
+      })
+      return () => {
+        cancelAnimationFrame(raf1)
+        if (raf2) cancelAnimationFrame(raf2)
+      }
+    }
+    setVisible(false)
+    const timer = window.setTimeout(() => setMounted(false), 420)
+    return () => window.clearTimeout(timer)
+  }, [menuOpen])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -79,36 +98,37 @@ export function CategoryMegaMenu({
         )}
       </button>
 
+      {mounted && (
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Մենյու"
-        aria-hidden={!menuOpen}
-        inert={!menuOpen || undefined}
-        className={`fixed inset-0 z-[100] flex transition-[visibility] duration-[420ms] ${
-          menuOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
+        aria-hidden={!visible}
+        inert={!visible || undefined}
+        className={`fixed inset-0 z-[100] flex overflow-hidden transition-[visibility] duration-[420ms] ${
+          visible ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
         }`}
       >
         <div
           onClick={closeMenu}
           className={`absolute inset-0 bg-black/35 transition-opacity duration-[420ms] ease-out ${
-            menuOpen ? 'opacity-100' : 'opacity-0'
+            visible ? 'opacity-100' : 'opacity-0'
           }`}
         />
 
         <div
           data-lenis-prevent
           className={`pm-thin-scroll relative z-[101] flex h-full w-[300px] max-w-[88vw] flex-col overflow-y-auto bg-white shadow-2xl transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
-            menuOpen ? 'translate-x-0' : '-translate-x-full'
+            visible ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
-          <div className="flex items-center justify-between border-b border-[#EBEBEB] px-5 py-4 sm:hidden">
+          <div className="flex items-center justify-between border-b border-[#EBEBEB] px-4 py-2.5 sm:hidden">
             <span className="text-base font-semibold text-[#1A2433]">Բաժիններ</span>
             <button
               type="button"
               aria-label="Փակել մենյուն"
               onClick={closeMenu}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[#45505E] hover:bg-[#F3F3F3]"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-[#45505E] hover:bg-[#F3F3F3]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -190,13 +210,14 @@ export function CategoryMegaMenu({
           type="button"
           aria-label="Փակել մենյուն"
           onClick={closeMenu}
-          className={`relative z-[102] ml-4 mt-4 hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-white transition-[opacity,transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-110 hover:bg-white/15 sm:flex ${
-            menuOpen ? 'translate-x-0 scale-100 opacity-100' : '-translate-x-3 scale-90 opacity-0'
+          className={`relative z-[102] ml-4 mt-4 hidden h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-[opacity,transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-110 hover:bg-white/15 sm:flex ${
+            visible ? 'translate-x-0 scale-100 opacity-100' : '-translate-x-3 scale-90 opacity-0'
           }`}
         >
           <X className="h-6 w-6 stroke-[1.8]" />
         </button>
       </div>
+      )}
     </div>
   )
 }

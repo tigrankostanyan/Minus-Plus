@@ -1,7 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, BadgePercent, CheckCircle2, Store, Truck } from 'lucide-react'
 import { RevealOnScroll } from '~/components/common/RevealOnScroll'
 import { DEAL_CARD_IMAGE, type AboutPrinciple } from './aboutContent'
+
+const PRINCIPLE_ICONS = [BadgePercent, Truck, Store]
 
 interface AboutPhilosophyAndCtaProps {
   philosophyEyebrow: string
@@ -36,6 +38,10 @@ export function AboutPhilosophyAndCta({
         <RevealOnScroll as="section" aria-labelledby="about-philosophy-heading">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
             <div className="lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
+              <span
+                aria-hidden="true"
+                className="mb-3 block h-[2.5px] w-8 rounded-[6px] bg-[#10B468]"
+              />
               <p className="text-[11px] font-bold tracking-[0.14em] text-[#0E9F5A] uppercase">
                 {philosophyEyebrow}
               </p>
@@ -45,9 +51,11 @@ export function AboutPhilosophyAndCta({
               >
                 {philosophyTitle}
               </h2>
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-[#53626B] sm:text-[15px]">
-                {philosophyDescription}
-              </p>
+              {philosophyDescription && (
+                <p className="mt-4 max-w-md text-sm leading-relaxed text-[#53626B] sm:text-[15px]">
+                  {philosophyDescription}
+                </p>
+              )}
 
               {dealCardTitle && (
                 <Link
@@ -76,25 +84,35 @@ export function AboutPhilosophyAndCta({
               )}
             </div>
 
-            <div className="divide-y divide-[#E9EEEC] lg:col-span-7">
-              {principles.map((item) => (
-                <div
-                  key={item.number}
-                  className="flex items-start gap-5 py-7 first:pt-0 last:pb-0 sm:gap-7 sm:py-9"
-                >
-                  <span className="mt-1 shrink-0 font-mono text-sm font-extrabold tracking-wider text-[#1FD37F] sm:text-base">
-                    {item.number}
-                  </span>
-                  <div className="space-y-2.5">
-                    <h3 className="text-lg font-extrabold tracking-[-0.015em] text-[#17252D] sm:text-[22px]">
-                      {item.title}
-                    </h3>
-                    <p className="text-sm leading-[1.75] text-[#53626B] sm:text-[15px]">
-                      {item.description}
-                    </p>
+            <div className="space-y-4 lg:col-span-7">
+              {principles.map((item, idx) => {
+                const Icon = PRINCIPLE_ICONS[idx] ?? CheckCircle2
+                return (
+                  <div
+                    key={item.number}
+                    className="group rounded-[12px] border border-[#E5ECE8] bg-[#FAFDFB] p-5 transition-all duration-200 hover:border-[#BCE3C9] hover:bg-[#F3FAF6]/80 hover:shadow-[0_14px_30px_-18px_rgba(16,120,72,0.18)] sm:p-6"
+                  >
+                    <div className="flex items-start gap-4 sm:gap-5">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-[#DEF7E9] text-[#0E9F5A] transition-colors group-hover:bg-[#10B468] group-hover:text-white">
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="rounded-[6px] bg-[#E7FCF2] px-2 py-0.5 font-mono text-[11px] font-extrabold tracking-wider text-[#0E9F5A]">
+                            {item.number}
+                          </span>
+                          <h3 className="text-[17px] font-extrabold leading-snug tracking-[-0.015em] text-[#17252D] sm:text-[19px]">
+                            {item.title}
+                          </h3>
+                        </div>
+                        <p className="text-sm leading-[1.75] text-[#53626B] sm:text-[14.5px]">
+                          {item.description}
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         </RevealOnScroll>
@@ -123,29 +141,35 @@ export function AboutPhilosophyAndCta({
               {ctaTitle}
             </h2>
 
-            <p className="text-sm leading-relaxed text-[#4F5D57] sm:text-[15px]">
-              {ctaDescription ? (
-                ctaDescription
-              ) : (
-                <>
-                  Հարցերի դեպքում մեր օպերատորները սիրով կօգնեն ձեզ
-                  {phone ? (
-                    <>
-                      {' '}
-                      <a
-                        href={telHref}
-                        className="font-extrabold text-[#17252D] underline decoration-[#1FD37F] decoration-2 underline-offset-4 transition-colors hover:text-[#0E9F5A]"
-                      >
-                        {phone}
-                      </a>{' '}
-                      հեռախոսահամարով։
-                    </>
-                  ) : (
-                    '։'
-                  )}
-                </>
-              )}
-            </p>
+            {ctaDescription ? (
+              <div className="space-y-2 text-sm leading-relaxed text-[#4F5D57] sm:text-[15px]">
+                {ctaDescription
+                  .split(/\n+/)
+                  .map((p) => p.trim())
+                  .filter(Boolean)
+                  .map((paragraph, idx) => (
+                    <p key={idx}>{paragraph}</p>
+                  ))}
+              </div>
+            ) : (
+              <p className="text-sm leading-relaxed text-[#4F5D57] sm:text-[15px]">
+                Հարցերի դեպքում մեր օպերատորները սիրով կօգնեն ձեզ
+                {phone ? (
+                  <>
+                    {' '}
+                    <a
+                      href={telHref}
+                      className="font-extrabold text-[#17252D] underline decoration-[#1FD37F] decoration-2 underline-offset-4 transition-colors hover:text-[#0E9F5A]"
+                    >
+                      {phone}
+                    </a>{' '}
+                    հեռախոսահամարով։
+                  </>
+                ) : (
+                  '։'
+                )}
+              </p>
+            )}
           </div>
 
           <div className="shrink-0">

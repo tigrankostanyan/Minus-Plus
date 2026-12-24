@@ -3,6 +3,7 @@ import { createOrderApi } from '~/services/orderService'
 import { invalidateStorefrontCaches } from '~/services/product/cache'
 import { fetchContact } from '~/services/product/siteApi'
 import {
+  getDeliverySelectionSeq,
   makeDeliveryQuoteKey,
   setDeliveryServerQuote,
 } from '~/store/deliveryLocationStore'
@@ -54,6 +55,7 @@ export async function submitCheckoutOrder({
       deliveryDistrict: pendingOrder.deliveryDistrict,
       payment: pendingOrder.payment,
       notes: pendingOrder.notes ?? '',
+      deliveryFee: pendingOrder.deliveryFee,
       location: pendingOrder.location
         ? { lat: pendingOrder.location.lat, lng: pendingOrder.location.lng }
         : null,
@@ -74,6 +76,9 @@ export async function submitCheckoutOrder({
       address: pendingOrder.address,
       deliveryDistrict: pendingOrder.deliveryDistrict,
       expectedDeliveryFee: pendingOrder.deliveryFee,
+      ...(pendingOrder.deliveryDistanceKm !== undefined
+        ? { expectedDeliveryDistanceKm: pendingOrder.deliveryDistanceKm }
+        : {}),
       payment: pendingOrder.payment,
       ...(pendingOrder.notes ? { notes: pendingOrder.notes } : {}),
       ...(pendingOrder.location ? { location: pendingOrder.location } : {}),
@@ -128,11 +133,20 @@ export async function submitCheckoutOrder({
         }
       }
       if (refreshedQuoteRes?.ok && pendingOrder.location) {
-        setDeliveryServerQuote({
+        setDeliveryServerQuote(getDeliverySelectionSeq(), {
           key: makeDeliveryQuoteKey(pendingOrder.location.lat, pendingOrder.location.lng),
+          storeKey: makeDeliveryQuoteKey(
+            refreshedQuoteRes.quote.storeLat,
+            refreshedQuoteRes.quote.storeLng,
+          ),
           distanceKm: refreshedQuoteRes.quote.distanceKm,
           feePerKm: refreshedQuoteRes.quote.feePerKm,
           rawDeliveryFee: refreshedQuoteRes.quote.rawDeliveryFee,
+          deliveryFee: refreshedQuoteRes.quote.deliveryFee,
+          isFree: refreshedQuoteRes.quote.isFree,
+          freeDeliveryThreshold: refreshedQuoteRes.quote.freeDeliveryThreshold,
+          freeDeliveryMaxKm: refreshedQuoteRes.quote.freeDeliveryMaxKm,
+          maxDeliveryDistanceKm: refreshedQuoteRes.quote.maxDeliveryDistanceKm,
           source: refreshedQuoteRes.quote.source,
         })
       }
@@ -140,6 +154,11 @@ export async function submitCheckoutOrder({
         ? refreshedQuoteRes.quote.deliveryFee
         : latest.totals.deliveryFee
       const nextTotal = Math.max(0, latest.totals.cartSubtotal + nextDeliveryFee)
+      const priceChanged =
+        nextDeliveryFee !== pendingOrder.deliveryFee ||
+        nextTotal !== pendingOrder.total ||
+        (refreshedQuoteRes?.ok &&
+          refreshedQuoteRes.quote.distanceKm !== pendingOrder.deliveryDistanceKm)
       return {
         status: 'api_error',
         message: apiRes.message,
@@ -147,8 +166,14 @@ export async function submitCheckoutOrder({
           ...pendingOrder,
           deliveryFee: nextDeliveryFee,
           ...(refreshedQuoteRes?.ok
-            ? { deliveryDistanceKm: refreshedQuoteRes.quote.distanceKm }
+            ? {
+                deliveryDistanceKm: refreshedQuoteRes.quote.distanceKm,
+                deliveryFeePerKm: refreshedQuoteRes.quote.feePerKm,
+                deliveryDistanceSource: refreshedQuoteRes.quote.source,
+                isFreeDelivery: refreshedQuoteRes.quote.isFree,
+              }
             : {}),
+          priceChanged: Boolean(priceChanged),
           total: nextTotal,
           items: refreshedItems,
           totalItemsCount: refreshedCount,
@@ -169,6 +194,10 @@ export async function submitCheckoutOrder({
       notes: pendingOrder.notes ?? null,
       subtotal: apiRes.subtotal ?? pendingOrder.subtotal,
       deliveryFee: apiRes.deliveryFee ?? pendingOrder.deliveryFee,
+      deliveryDistanceKm: apiRes.deliveryDistanceKm ?? pendingOrder.deliveryDistanceKm,
+      deliveryFeePerKm: apiRes.deliveryFeePerKm ?? pendingOrder.deliveryFeePerKm,
+      deliveryDistanceSource:
+        apiRes.deliveryDistanceSource ?? pendingOrder.deliveryDistanceSource,
       total: apiRes.total,
       status: apiRes.status,
       deliveryTimeframe: apiRes.deliveryTimeframe,

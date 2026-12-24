@@ -43,8 +43,8 @@ export function DeliveryZonesSection({
         </div>
 
         <p className="mt-2.5 text-xs leading-relaxed text-[#5B6470] sm:text-sm">
-          Միասնական առաքման սակագինը գործում է {defaultDistrict}-ում և ցանկում նշված բոլոր
-          հարակից համայնքներում։
+          Առաքման արժեքը հաշվարկվում է ըստ քարտեզի ճանապարհային հեռավորության՝ {defaultDistrict}-ից։
+          Նշված բնակավայրերը հիմնական սպասարկման ուղղություններից են։
         </p>
 
         <ul className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">

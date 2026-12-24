@@ -24,6 +24,18 @@ function getPaymentLabel(paymentMethod) {
   }
 }
 
+function formatOrderDistanceLine(order) {
+  const km = Number(order.deliveryDistanceKm);
+  if (!Number.isFinite(km) || km <= 0) return "";
+  const rate = Number(order.deliveryFeePerKm);
+  const fee = Number(order.deliveryFee) || 0;
+  const estTag = order.deliveryDistanceSource === "estimate" ? " (մոտավոր)" : "";
+  if (Number.isFinite(rate) && rate > 0) {
+    return `📏 Հեռավորություն՝ ${km} կմ${estTag} × ${rate} ֏/կմ = ${fee} ֏`;
+  }
+  return `📏 Հեռավորություն՝ ${km} կմ${estTag} (առաքում՝ ${fee} ֏)`;
+}
+
 function formatOrderTelegramText(order, orderUrl) {
   const items = Array.isArray(order.items) ? order.items : [];
   const lines = items
@@ -42,9 +54,7 @@ function formatOrderTelegramText(order, orderUrl) {
     `📞 Հեռ.՝ ${escape(String(order.phone))}`,
     `📍 Հասցե՝ ${escape(String(addressLine))}`,
     order.locationMapsUrl ? `🗺 Քարտեզ՝ ${escape(String(order.locationMapsUrl))}` : "",
-    Number(order.deliveryDistanceKm) > 0
-      ? `📏 Հեռավորություն՝ ${Number(order.deliveryDistanceKm)} կմ (առաքում՝ ${order.deliveryFee} ֏)`
-      : "",
+    formatOrderDistanceLine(order),
     `💳 Վճարում՝ ${paymentLabel}`,
     `💰 Ընդամենը՝ <b>${order.total} ֏</b>`,
     lines ? `\n${lines}` : "",
@@ -69,9 +79,7 @@ function formatOrderWhatsAppText(order, orderUrl) {
     `📞 Հեռ.՝ ${order.phone}`,
     `📍 Հասցե՝ ${addressLine}`,
     order.locationMapsUrl ? `🗺 Քարտեզ՝ ${order.locationMapsUrl}` : "",
-    Number(order.deliveryDistanceKm) > 0
-      ? `📏 Հեռավորություն՝ ${Number(order.deliveryDistanceKm)} կմ (առաքում՝ ${order.deliveryFee} ֏)`
-      : "",
+    formatOrderDistanceLine(order),
     `💳 Վճարում՝ ${paymentLabel}`,
     `💰 Ընդամենը՝ *${order.total} ֏*`,
     lines ? `\n${lines}` : "",

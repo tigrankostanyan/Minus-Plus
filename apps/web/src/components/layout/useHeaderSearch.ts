@@ -11,6 +11,7 @@ import { useClickOutside } from '~/hooks/useClickOutside'
 import { useSearchValidation } from '~/hooks/useSearchValidation'
 import { filterProductsPage } from '~/services/productService'
 import type { Category, CategorySlug, Product, SortOption } from '~/types/shop'
+import { consumeEarlySearch, hasSearchRouteChanged } from '~/utils/earlySearch'
 import { normalizeSearchQuery, sanitizeSearchInput } from '~/utils/searchValidation'
 
 export function useHeaderSearch(categories: Category[]) {
@@ -63,6 +64,7 @@ export function useHeaderSearch(categories: Category[]) {
   const [shaking, setShaking] = useState(false)
   const searchContainerRef = useRef<HTMLFormElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const prevLocationRef = useRef({ pathname, urlCategory, urlQuery })
   const {
     error,
     shakeKey,
@@ -129,6 +131,35 @@ export function useHeaderSearch(categories: Category[]) {
   }, [query, category, dropdownOpen])
 
   useEffect(() => {
+    const inputEl = inputRef.current
+    const domFocused =
+      typeof document !== 'undefined' && Boolean(inputEl) && document.activeElement === inputEl
+    const early = consumeEarlySearch(
+      typeof window !== 'undefined' ? window : undefined,
+      inputEl ? { value: inputEl.value, focused: domFocused } : null,
+    )
+    if (!early || (pathname === '/shop' && urlQuery.trim().length > 0)) return
+    const { value: clean } = sanitizeSearchInput(early.value)
+    if (!clean) return
+    setQuery(clean)
+    if (early.focused) {
+      setDropdownOpen(true)
+      if (inputEl && document.activeElement === inputEl) {
+        const pos = early.selectionStart !== null ? Math.min(early.selectionStart, clean.length) : clean.length
+        try {
+          inputEl.setSelectionRange(pos, pos)
+        } catch { /* ignore non-text selection errors */ }
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    const prev = prevLocationRef.current
+    const next = { pathname, urlCategory, urlQuery }
+    if (!hasSearchRouteChanged(prev, next)) return
+    prevLocationRef.current = next
+
     if (pathname === '/shop') {
       setQuery(normalizeSearchQuery(urlQuery))
       setCategory(urlCategory)

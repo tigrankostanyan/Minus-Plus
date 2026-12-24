@@ -1,42 +1,29 @@
 import { useSyncExternalStore } from 'react'
-import type { OrderLocation, StoreContact } from '~/types/shop'
+import type { OrderLocation } from '~/types/shop'
 import {
-  estimateLocalDeliveryQuote,
-  getDeliveryFeePerKm,
-} from '~/utils/deliveryDistance'
+  createEmptyDeliverySelection,
+  makeDeliveryQuoteKey,
+  resolveEffectiveDeliveryQuote,
+  type CachedServerQuote,
+  type DeliverySelectionState,
+  type EffectiveDeliveryQuote,
+} from './deliveryLocationQuote'
 
-const STORAGE_KEY = 'pm_delivery_selection_v1'
-
-export interface CachedServerQuote {
-  key: string
-  distanceKm: number
-  feePerKm: number
-  rawDeliveryFee: number
-  source: 'road' | 'estimate' | 'direct'
+export {
+  makeDeliveryQuoteKey,
+  resolveEffectiveDeliveryQuote,
+  type CachedServerQuote,
+  type DeliverySelectionState,
+  type EffectiveDeliveryQuote,
 }
 
-export interface DeliverySelectionState {
-  location: OrderLocation | null
-  address: string
-  serverQuote: CachedServerQuote | null
-  quoting: boolean
-  quoteError: string | null
-}
+const STORAGE_KEY = 'pm_delivery_selection_v2'
+const LEGACY_STORAGE_KEY = 'pm_delivery_selection_v1'
+const SSR_SNAPSHOT: DeliverySelectionState = createEmptyDeliverySelection()
 
-let state: DeliverySelectionState = {
-  location: null,
-  address: '',
-  serverQuote: null,
-  quoting: false,
-  quoteError: null,
-}
-
+let state: DeliverySelectionState = createEmptyDeliverySelection()
 let hydrated = false
 const listeners = new Set<() => void>()
-
-export function makeDeliveryQuoteKey(lat: number, lng: number): string {
-  return `${lat.toFixed(5)},${lng.toFixed(5)}`
-}
 
 function emit() {
   for (const listener of listeners) listener()
@@ -45,7 +32,8 @@ function emit() {
 function persist() {
   if (typeof window === 'undefined') return
   try {
-    if (!state.location && !state.address.trim()) {
+    window.sessionStorage.removeItem(LEGACY_STORAGE_KEY)
+    if (!state.location && !state.address.trim() && !state.addressDetails.trim()) {
       window.sessionStorage.removeItem(STORAGE_KEY)
       return
     }
@@ -54,7 +42,7 @@ function persist() {
       JSON.stringify({
         location: state.location,
         address: state.address,
-        serverQuote: state.serverQuote,
+        addressDetails: state.addressDetails,
       }),
     )
   } catch {
@@ -66,6 +54,7 @@ function hydrateOnce() {
   if (hydrated || typeof window === 'undefined') return
   hydrated = true
   try {
+    window.sessionStorage.removeItem(LEGACY_STORAGE_KEY)
     const raw = window.sessionStorage.getItem(STORAGE_KEY)
     if (!raw) return
     const parsed = JSON.parse(raw) as Partial<DeliverySelectionState>
@@ -82,15 +71,17 @@ function hydrateOnce() {
             mapsUrl: typeof loc.mapsUrl === 'string' ? loc.mapsUrl : '',
           }
         : null
+    const address = typeof parsed.address === 'string' ? parsed.address : ''
     state = {
       location: validLoc,
-      address: typeof parsed.address === 'string' ? parsed.address : '',
-      serverQuote:
-        parsed.serverQuote && typeof parsed.serverQuote.key === 'string'
-          ? parsed.serverQuote
-          : null,
-      quoting: false,
+      address,
+      addressDetails: typeof parsed.addressDetails === 'string' ? parsed.addressDetails : '',
+      // Never trust a persisted serverQuote across reloads — re-fetch fresh server rules.
+      serverQuote: null,
+      quoting: Boolean(validLoc),
       quoteError: null,
+      selectionSeq: 0,
+      userInteracted: Boolean(validLoc || address.trim()),
     }
   } catch {
     // ignore corrupt session cache
@@ -103,112 +94,131 @@ function updateState(patch: Partial<DeliverySelectionState>, save = true) {
   emit()
 }
 
-export function setDeliveryPoint(location: OrderLocation, addressOverride?: string) {
+export function getDeliverySelectionSeq(): number {
   hydrateOnce()
-  const key = makeDeliveryQuoteKey(location.lat, location.lng)
-  const keepQuote = state.serverQuote?.key === key ? state.serverQuote : null
+  return state.selectionSeq
+}
+
+export function advanceDeliverySelectionSeq(): number {
+  hydrateOnce()
+  const nextSeq = state.selectionSeq + 1
+  updateState({ selectionSeq: nextSeq }, false)
+  return nextSeq
+}
+
+export function setDeliveryPoint(location: OrderLocation, addressOverride?: string): number {
+  hydrateOnce()
+  const nextSeq = state.selectionSeq + 1
   updateState({
     location,
     ...(addressOverride !== undefined ? { address: addressOverride } : {}),
-    serverQuote: keepQuote,
+    serverQuote: null,
+    quoting: true,
     quoteError: null,
+    selectionSeq: nextSeq,
+    userInteracted: true,
   })
+  return nextSeq
 }
 
-export function setDeliveryAddress(address: string) {
+export function updateDeliveryPointAddress(
+  seq: number,
+  location: { lat: number; lng: number },
+  resolvedAddress: string,
+): void {
   hydrateOnce()
-  updateState({ address })
+  if (seq !== state.selectionSeq || !state.location) return
+  if (
+    makeDeliveryQuoteKey(state.location.lat, state.location.lng) !==
+    makeDeliveryQuoteKey(location.lat, location.lng)
+  ) {
+    return
+  }
+  updateState({ location: { ...state.location, resolvedAddress }, address: resolvedAddress })
 }
 
-export function setDeliveryServerQuote(quote: CachedServerQuote | null) {
+export function editDeliveryAddressSearch(address: string): number {
   hydrateOnce()
-  updateState({ serverQuote: quote, quoting: false, quoteError: null })
-}
-
-export function setDeliveryQuoteStatus(quoting: boolean, quoteError: string | null = null) {
-  hydrateOnce()
-  updateState({ quoting, quoteError }, false)
-}
-
-export function clearDeliverySelection() {
-  hydrateOnce()
+  const nextSeq = state.selectionSeq + 1
   updateState({
+    address,
     location: null,
-    address: '',
     serverQuote: null,
     quoting: false,
     quoteError: null,
+    selectionSeq: nextSeq,
+    userInteracted: true,
+  })
+  return nextSeq
+}
+
+export function clearDeliveryAddress(): number {
+  hydrateOnce()
+  const nextSeq = state.selectionSeq + 1
+  updateState({
+    address: '',
+    location: null,
+    serverQuote: null,
+    quoting: false,
+    quoteError: null,
+    selectionSeq: nextSeq,
+    userInteracted: true,
+  })
+  return nextSeq
+}
+
+export function setDeliveryAddressDetails(addressDetails: string): void {
+  hydrateOnce()
+  updateState({ addressDetails })
+}
+
+export function setDeliveryServerQuote(seq: number, quote: CachedServerQuote | null): boolean {
+  hydrateOnce()
+  if (seq !== state.selectionSeq) return false
+  if (
+    quote &&
+    state.location &&
+    makeDeliveryQuoteKey(state.location.lat, state.location.lng) !== quote.key
+  ) {
+    return false
+  }
+  updateState({ serverQuote: quote, quoting: false, quoteError: null }, false)
+  return true
+}
+
+export function setDeliveryQuoteStatus(
+  seq: number,
+  quoting: boolean,
+  quoteError: string | null = null,
+): boolean {
+  hydrateOnce()
+  if (seq !== state.selectionSeq) return false
+  updateState({ quoting, quoteError }, false)
+  return true
+}
+
+export function clearDeliverySelection(): void {
+  hydrateOnce()
+  updateState({
+    ...createEmptyDeliverySelection(),
+    selectionSeq: state.selectionSeq + 1,
   })
 }
 
 export function syncFromDeviceLocationIfEmpty(
   deviceLoc: { location: OrderLocation | null; manualAddress: string | null } | null,
-) {
+): void {
   hydrateOnce()
-  if (state.location || !deviceLoc?.location) return
+  if (state.userInteracted || state.location || state.address.trim() || !deviceLoc?.location) return
   const nextAddress =
-    state.address.trim() ||
-    deviceLoc.manualAddress?.trim() ||
-    deviceLoc.location.resolvedAddress?.trim() ||
-    ''
+    deviceLoc.manualAddress?.trim() || deviceLoc.location.resolvedAddress?.trim() || ''
   setDeliveryPoint(deviceLoc.location, nextAddress)
 }
 
-export interface EffectiveDeliveryQuote {
-  hasLocation: boolean
-  distanceKm: number
-  feePerKm: number
-  deliveryFee: number
-  rawDeliveryFee: number
-  isFree: boolean
-  source: 'road' | 'estimate' | 'direct' | 'local'
-}
-
-export function resolveEffectiveDeliveryQuote(params: {
-  location: OrderLocation | null
-  serverQuote: CachedServerQuote | null
-  contact: StoreContact | null
-  subtotal: number
-}): EffectiveDeliveryQuote | null {
-  const { location, serverQuote, contact, subtotal } = params
-  if (!location) return null
-  const key = makeDeliveryQuoteKey(location.lat, location.lng)
-  const freeThreshold = Math.max(0, Number(contact?.freeDeliveryThreshold ?? 0))
-  const sub = Number(subtotal) || 0
-  const isFree = sub > 0 && freeThreshold > 0 && sub >= freeThreshold
-
-  if (serverQuote && serverQuote.key === key) {
-    const feePerKm =
-      Number.isFinite(Number(contact?.deliveryFeePerKm))
-        ? getDeliveryFeePerKm(contact)
-        : serverQuote.feePerKm
-    const rawDeliveryFee = Math.round(serverQuote.distanceKm * feePerKm)
-    return {
-      hasLocation: true,
-      distanceKm: serverQuote.distanceKm,
-      feePerKm,
-      rawDeliveryFee,
-      deliveryFee: sub <= 0 || isFree ? 0 : rawDeliveryFee,
-      isFree,
-      source: serverQuote.source,
-    }
-  }
-
-  const local = estimateLocalDeliveryQuote({
-    contact,
-    subtotal,
-    lat: location.lat,
-    lng: location.lng,
-  })
-  return {
-    hasLocation: true,
-    distanceKm: local.distanceKm,
-    feePerKm: local.feePerKm,
-    deliveryFee: local.deliveryFee,
-    rawDeliveryFee: local.rawDeliveryFee,
-    isFree: local.isFree,
-    source: 'local',
-  }
+export function __resetDeliverySelectionForTests(): void {
+  hydrated = true
+  state = createEmptyDeliverySelection()
+  emit()
 }
 
 function subscribe(listener: () => void) {
@@ -222,14 +232,6 @@ function subscribe(listener: () => void) {
 function getSnapshot(): DeliverySelectionState {
   hydrateOnce()
   return state
-}
-
-const SSR_SNAPSHOT: DeliverySelectionState = {
-  location: null,
-  address: '',
-  serverQuote: null,
-  quoting: false,
-  quoteError: null,
 }
 
 export function useDeliverySelection(): DeliverySelectionState {

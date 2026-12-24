@@ -11,7 +11,9 @@ const {
   calculateStandardDeliveryFee,
 } = require("./deliveryRules");
 const {
+  MAX_DELIVERY_DISTANCE_KM,
   parseStoreCoords,
+  isFreeDeliveryEligible,
   calculateDeliveryDistanceKm,
   calculateDistanceDeliveryFee,
 } = require("./deliveryDistance");
@@ -36,7 +38,10 @@ function sanitizeMapsUrl(raw) {
 async function getDeliveryRules() {
   const contact = await Contact.findOne({
     attributes: [
+      "phone",
       "freeDeliveryThreshold",
+      "freeDeliveryMaxKm",
+      "maxDeliveryDistanceKm",
       "deliveryFee",
       "deliveryFeePerKm",
       "storeLat",
@@ -52,13 +57,46 @@ async function getDeliveryRules() {
     rawFeePerKm !== undefined && rawFeePerKm !== null && rawFeePerKm !== ""
       ? Number(rawFeePerKm)
       : NaN;
+  const useDistanceMode = Number.isFinite(parsedFeePerKm) && parsedFeePerKm >= 0;
+
+  const rawFreeThreshold = contact?.freeDeliveryThreshold;
+  const parsedFreeThreshold =
+    rawFreeThreshold !== undefined && rawFreeThreshold !== null && rawFreeThreshold !== ""
+      ? Number(rawFreeThreshold)
+      : NaN;
+  const freeThreshold = Number.isFinite(parsedFreeThreshold)
+    ? Math.max(0, Math.round(parsedFreeThreshold))
+    : useDistanceMode
+      ? 0
+      : normalized.freeThreshold;
+
+  const rawFreeMaxKm = contact?.freeDeliveryMaxKm;
+  const parsedFreeMaxKm =
+    rawFreeMaxKm !== undefined && rawFreeMaxKm !== null && rawFreeMaxKm !== ""
+      ? Number(rawFreeMaxKm)
+      : NaN;
+  const freeDeliveryMaxKm =
+    Number.isFinite(parsedFreeMaxKm) && parsedFreeMaxKm > 0
+      ? Math.round(parsedFreeMaxKm * 10) / 10
+      : null;
+
+  const rawMaxDist = contact?.maxDeliveryDistanceKm;
+  const parsedMaxDist =
+    rawMaxDist !== undefined && rawMaxDist !== null && rawMaxDist !== ""
+      ? Number(rawMaxDist)
+      : NaN;
+  const maxDeliveryDistanceKm =
+    Number.isFinite(parsedMaxDist) && parsedMaxDist > 0
+      ? Math.round(parsedMaxDist)
+      : MAX_DELIVERY_DISTANCE_KM;
+
   return {
-    freeThreshold: normalized.freeThreshold,
+    phone: typeof contact?.phone === "string" ? contact.phone.trim() : "",
+    freeThreshold,
+    freeDeliveryMaxKm,
+    maxDeliveryDistanceKm,
     deliveryFee: normalized.deliveryFee,
-    deliveryFeePerKm:
-      Number.isFinite(parsedFeePerKm) && parsedFeePerKm >= 0
-        ? Math.round(parsedFeePerKm)
-        : null,
+    deliveryFeePerKm: useDistanceMode ? Math.round(parsedFeePerKm) : null,
     storeLat: coords.lat,
     storeLng: coords.lng,
     defaultDeliveryDistrict:
@@ -87,24 +125,17 @@ async function getDeliveryQuote({ lat, lng, subtotal = 0 }) {
     storeLng: rules.storeLng,
     destLat: lat,
     destLng: lng,
+    maxDistanceKm: rules.maxDeliveryDistanceKm,
   });
   const sub = Number(subtotal) || 0;
-  const rawDeliveryFee = calculateDistanceDeliveryFee({
-    subtotal: 1,
+  const rawDeliveryFee = Math.round(distanceKm * feePerKm);
+  const isFree = isFreeDeliveryEligible({
+    subtotal: sub,
     distanceKm,
-    feePerKm,
-    freeThreshold: 0,
+    freeThreshold: rules.freeThreshold,
+    freeMaxKm: rules.freeDeliveryMaxKm,
   });
-  const deliveryFee =
-    sub > 0
-      ? calculateDistanceDeliveryFee({
-          subtotal: sub,
-          distanceKm,
-          feePerKm,
-          freeThreshold: rules.freeThreshold,
-        })
-      : rawDeliveryFee;
-  const isFree = sub > 0 && rules.freeThreshold > 0 && sub >= rules.freeThreshold;
+  const deliveryFee = sub > 0 ? (isFree ? 0 : rawDeliveryFee) : rawDeliveryFee;
   return {
     distanceKm,
     source,
@@ -112,6 +143,8 @@ async function getDeliveryQuote({ lat, lng, subtotal = 0 }) {
     deliveryFee,
     rawDeliveryFee,
     freeDeliveryThreshold: rules.freeThreshold,
+    freeDeliveryMaxKm: rules.freeDeliveryMaxKm,
+    maxDeliveryDistanceKm: rules.maxDeliveryDistanceKm,
     isFree,
     storeLat: rules.storeLat,
     storeLng: rules.storeLng,

@@ -242,4 +242,9 @@ test('PM-06: aboutContent defaults contain no unverified 50% first-order discoun
     false,
   )
   assert.equal(data.metrics[0]?.value, '35-50 րոպե')
+  assert.equal(data.philosophyTitle, 'Ինչո՞ւ ընտրել մեզ')
+  assert.equal(data.principles.length, 3)
+  assert.equal(data.principles[2]?.title.includes('Click & Collect'), true)
+  assert.equal(data.storyParagraphs[0]?.includes('օնլայն առևտրային հարթակ'), true)
+  assert.equal(data.ctaBadge, 'Մեր նպատակը')
 })

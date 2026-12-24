@@ -148,6 +148,8 @@ export interface AdminOrder {
   discountAmount: number
   deliveryFee: number
   deliveryDistanceKm?: number | null
+  deliveryFeePerKm?: number | null
+  deliveryDistanceSource?: 'road' | 'estimate' | 'direct' | null
   total: number
   itemCount: number
   status: OrderStatus

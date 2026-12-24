@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Clock, ShieldCheck, Truck } from 'lucide-react'
+import { Clock, ShoppingBag, Truck } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import { fetchAboutSettings } from '~/services/productService'
 import type { AboutInfo } from '~/types/shop'
-import { formatDram, freeDeliveryText } from '~/utils/format'
+import { freeDeliveryText } from '~/utils/format'
+
+const DEFAULT_ABOUT_PARAGRAPHS = [
+  'PlusMinus.am-ը ժամանակակից օնլայն առևտրային հարթակ է, որը ստեղծվել է մեկ պարզ նպատակով՝ դարձնել առօրյա գնումներն առավել մատչելի, արագ և հարմարավետ։',
+  'Մեզ մոտ դուք կգտնեք առաջին անհրաժեշտության ապրանքների լայն տեսականի՝ շուկայականից զգալիորեն ցածր գներով։',
+]
 
 export function AboutTab() {
   const { about: ctxAbout, contact } = useStoreConfig()
@@ -25,8 +30,12 @@ export function AboutTab() {
     }
   }, [ctxAbout])
 
-  const title = about?.title || contact?.companyName || '«Plus-Minus» Առցանց Սուպերմարկետ'
-  const description = about?.description || ''
+  const title = about?.title || contact?.companyName || 'Մեր մասին — PlusMinus.am'
+  const dbParagraphs = (about?.description || '')
+    .split(/\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+  const paragraphs = dbParagraphs.length > 0 ? dbParagraphs : DEFAULT_ABOUT_PARAGRAPHS
   const phone = contact?.phone || ''
   const hours = contact?.workingHours?.daily || ''
   const deliveryDuration =
@@ -39,7 +48,11 @@ export function AboutTab() {
   return (
     <div className="space-y-4 text-xs sm:text-sm text-[#4B5862]">
       <h3 className="text-lg font-extrabold text-[#253D4E]">{title}</h3>
-      {description && <p className="leading-relaxed">{description}</p>}
+      <div className="space-y-2 leading-relaxed">
+        {paragraphs.map((paragraph, idx) => (
+          <p key={idx}>{paragraph}</p>
+        ))}
+      </div>
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <div className="rounded-2xl border border-[#ECECEC] bg-[#F8FAF9] p-3.5">
@@ -56,10 +69,12 @@ export function AboutTab() {
         </div>
         <div className="rounded-2xl border border-[#ECECEC] bg-[#F8FAF9] p-3.5">
           <div className="flex items-center gap-2 font-bold text-[#253D4E]">
-            <ShieldCheck className="h-4 w-4 text-[#0E9F5A]" />
-            <span>Որակի երաշխիք</span>
+            <ShoppingBag className="h-4 w-4 text-[#0E9F5A]" />
+            <span>Click & Collect</span>
           </div>
-          <p className="mt-1 text-xs">Հեշտ վերադարձ կամ փոխանակում տեղում՝ առանց բարդությունների։</p>
+          <p className="mt-1 text-xs">
+            Պատվիրեք օնլայն և առանց սպասելու վերցրեք պատրաստի փաթեթը մեր խանութից։
+          </p>
         </div>
       </div>
 

@@ -1,5 +1,10 @@
 import { Clock, CreditCard, MapPin, Truck } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
+import {
+  getDeliveryFeePerKm,
+  getFreeDeliveryMaxKm,
+  getMaxDeliveryDistanceKm,
+} from '~/utils/deliveryDistance'
 import { formatDram, freeDeliveryText } from '~/utils/format'
 
 export function DeliveryTab() {
@@ -11,8 +16,10 @@ export function DeliveryTab() {
     contact?.workingHours?.deliveryDuration?.trim() ||
     '35-50 րոպե'
   const district = contact?.defaultDeliveryDistrict || ''
-  const freeThreshold = contact?.freeDeliveryThreshold ?? 0
-  const deliveryFee = contact?.deliveryFee ?? 0
+  const freeThreshold = Math.max(0, Number(contact?.freeDeliveryThreshold ?? 0))
+  const feePerKm = getDeliveryFeePerKm(contact)
+  const maxDistanceKm = getMaxDeliveryDistanceKm(contact)
+  const freeMaxKm = getFreeDeliveryMaxKm(contact)
   const districts =
     contact?.deliveryDistricts && contact.deliveryDistricts.length > 0
       ? contact.deliveryDistricts
@@ -38,7 +45,7 @@ export function DeliveryTab() {
           <p className="mt-1 text-xs">
             {deliveryDuration}-ում անմիջապես ձեր դռան մոտ
             {freeThreshold > 0
-              ? `։ ${freeDeliveryText(freeThreshold)}։`
+              ? `։ ${freeDeliveryText(freeThreshold)}${freeMaxKm ? ` (մինչև ${freeMaxKm} կմ)` : ''}։`
               : '։'}
           </p>
         </div>
@@ -49,9 +56,7 @@ export function DeliveryTab() {
             <span>Արժեք և վճարում</span>
           </div>
           <p className="mt-1 text-xs">
-            {freeThreshold > 0 && deliveryFee > 0
-              ? `Ստանդարտ առաքում՝ ${formatDram(deliveryFee)}։ `
-              : 'Անվճար առաքում։ '}
+            {`${formatDram(feePerKm)}/կմ՝ ըստ քարտեզի երթուղու (մինչև ${maxDistanceKm} կմ)։ `}
             Վճարում՝ կանխիկ կամ քարտով։
           </p>
         </div>

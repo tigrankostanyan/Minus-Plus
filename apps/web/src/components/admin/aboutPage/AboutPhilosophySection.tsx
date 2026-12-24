@@ -33,7 +33,7 @@ export function AboutPhilosophySection({
 }: AboutPhilosophySectionProps) {
   return (
     <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] sm:p-6">
-      <SectionTag number="3" title="Սպասարկման տարբերակներ — 4 հիմնական ուղղությունները" />
+      <SectionTag number="3" title="Ինչո՞ւ ընտրել մեզ — 3 հիմնական առավելությունները" />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
         <div className="space-y-4 lg:col-span-5">

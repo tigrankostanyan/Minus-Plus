@@ -7,6 +7,7 @@ import {
   initDeviceLocation,
   useDeviceLocation,
 } from '~/store/deviceLocationStore'
+import { getFreeDeliveryMaxKm } from '~/utils/deliveryDistance'
 import { freeDeliveryText } from '~/utils/format'
 
 export function TopUtilityBar() {
@@ -87,6 +88,9 @@ export function TopUtilityBar() {
           {contact && contact.freeDeliveryThreshold > 0 && (
             <p className="hidden font-semibold text-white lg:block">
               {freeDeliveryText(contact.freeDeliveryThreshold)}
+              {getFreeDeliveryMaxKm(contact)
+                ? ` (մինչև ${getFreeDeliveryMaxKm(contact)} կմ)`
+                : ''}
             </p>
           )}
           {phone && (

@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  advanceDeliverySelectionSeq,
+  clearDeliveryAddress,
+  editDeliveryAddressSearch,
+  getDeliverySelectionSeq,
   makeDeliveryQuoteKey,
   resolveEffectiveDeliveryQuote,
-  setDeliveryAddress,
+  setDeliveryAddressDetails,
   setDeliveryPoint,
   setDeliveryQuoteStatus,
   setDeliveryServerQuote,
+  updateDeliveryPointAddress,
   useDeliverySelection,
 } from '~/store/deliveryLocationStore'
 import type { StoreContact } from '~/types/shop'
@@ -25,6 +30,7 @@ export function useDeliveryMapSelector(params: {
   const { contact, subtotal, defaultMapExpanded } = params
   const selection = useDeliverySelection()
   const storeCoords = getStoreCoords(contact)
+  const storeKey = makeDeliveryQuoteKey(storeCoords.lat, storeCoords.lng)
   const [mapExpanded, setMapExpanded] = useState(defaultMapExpanded)
   const [suggestions, setSuggestions] = useState<AddressSearchResult[]>([])
   const [searching, setSearching] = useState(false)
@@ -37,8 +43,27 @@ export function useDeliveryMapSelector(params: {
   const searchAbortRef = useRef<AbortController | null>(null)
   const reverseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const reverseAbortRef = useRef<AbortController | null>(null)
+  const gpsAbortRef = useRef<AbortController | null>(null)
+  const quoteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const quoteAbortRef = useRef<AbortController | null>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
+
+  const cancelPendingAsync = () => {
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
+    if (reverseTimerRef.current) clearTimeout(reverseTimerRef.current)
+    if (quoteTimerRef.current) clearTimeout(quoteTimerRef.current)
+    searchAbortRef.current?.abort()
+    reverseAbortRef.current?.abort()
+    gpsAbortRef.current?.abort()
+    quoteAbortRef.current?.abort()
+    searchAbortRef.current = null
+    reverseAbortRef.current = null
+    gpsAbortRef.current = null
+    quoteAbortRef.current = null
+    setSearching(false)
+    setResolvingAddr(false)
+    setLocating(false)
+  }
 
   const activeQuote = resolveEffectiveDeliveryQuote({
     location: selection.location,
@@ -49,16 +74,22 @@ export function useDeliveryMapSelector(params: {
 
   const locLat = selection.location?.lat
   const locLng = selection.location?.lng
+  const reqSeq = selection.selectionSeq
+  const currentQuoteKey = selection.serverQuote?.key
+  const currentQuoteStoreKey = selection.serverQuote?.storeKey
+
   useEffect(() => {
     if (locLat === undefined || locLng === undefined) return
     const key = makeDeliveryQuoteKey(locLat, locLng)
-    if (selection.serverQuote?.key === key) return
+    if (currentQuoteKey === key && currentQuoteStoreKey === storeKey) return
 
-    const timer = setTimeout(() => {
-      quoteAbortRef.current?.abort()
+    if (quoteTimerRef.current) clearTimeout(quoteTimerRef.current)
+    quoteAbortRef.current?.abort()
+    setDeliveryQuoteStatus(reqSeq, true, null)
+
+    quoteTimerRef.current = setTimeout(() => {
       const controller = new AbortController()
       quoteAbortRef.current = controller
-      setDeliveryQuoteStatus(true, null)
 
       void fetchServerDeliveryQuote({
         lat: locLat,
@@ -68,21 +99,30 @@ export function useDeliveryMapSelector(params: {
       }).then((res) => {
         if (controller.signal.aborted) return
         if (res.ok) {
-          setDeliveryServerQuote({
+          setDeliveryServerQuote(reqSeq, {
             key,
+            storeKey: makeDeliveryQuoteKey(res.quote.storeLat, res.quote.storeLng),
             distanceKm: res.quote.distanceKm,
             feePerKm: res.quote.feePerKm,
             rawDeliveryFee: res.quote.rawDeliveryFee,
+            deliveryFee: res.quote.deliveryFee,
+            isFree: res.quote.isFree,
+            freeDeliveryThreshold: res.quote.freeDeliveryThreshold,
+            freeDeliveryMaxKm: res.quote.freeDeliveryMaxKm,
+            maxDeliveryDistanceKm: res.quote.maxDeliveryDistanceKm,
             source: res.quote.source,
           })
         } else if (res.error) {
-          setDeliveryQuoteStatus(false, res.error)
+          setDeliveryQuoteStatus(reqSeq, false, res.error)
         }
       })
-    }, 280)
+    }, 120)
 
-    return () => clearTimeout(timer)
-  }, [locLat, locLng, selection.serverQuote?.key, subtotal])
+    return () => {
+      if (quoteTimerRef.current) clearTimeout(quoteTimerRef.current)
+      quoteAbortRef.current?.abort()
+    }
+  }, [locLat, locLng, reqSeq, currentQuoteKey, currentQuoteStoreKey, storeKey, subtotal])
 
   useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {
@@ -93,23 +133,17 @@ export function useDeliveryMapSelector(params: {
     document.addEventListener('mousedown', onClickOutside)
     return () => {
       document.removeEventListener('mousedown', onClickOutside)
-      if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
-      if (reverseTimerRef.current) clearTimeout(reverseTimerRef.current)
-      searchAbortRef.current?.abort()
-      reverseAbortRef.current?.abort()
-      quoteAbortRef.current?.abort()
+      cancelPendingAsync()
     }
   }, [])
 
   const handleAddressInput = (value: string) => {
-    setDeliveryAddress(value)
+    cancelPendingAsync()
+    editDeliveryAddressSearch(value)
     setGpsError(null)
-    if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
-    searchAbortRef.current?.abort()
 
     if (value.trim().length < 3) {
       setSuggestions([])
-      setSearching(false)
       setDropdownOpen(false)
       return
     }
@@ -124,10 +158,11 @@ export function useDeliveryMapSelector(params: {
         setSuggestions(items)
         setSearching(false)
       })
-    }, 350)
+    }, 320)
   }
 
   const handleSelectSuggestion = (item: AddressSearchResult) => {
+    cancelPendingAsync()
     setDropdownOpen(false)
     setSuggestions([])
     setGpsError(null)
@@ -144,10 +179,11 @@ export function useDeliveryMapSelector(params: {
   }
 
   const handleMapPick = (lat: number, lng: number) => {
+    cancelPendingAsync()
+    setDropdownOpen(false)
+    setSuggestions([])
     setGpsError(null)
-    setDeliveryPoint({ lat, lng, mapsUrl: buildGoogleMapsUrl(lat, lng) })
-    if (reverseTimerRef.current) clearTimeout(reverseTimerRef.current)
-    reverseAbortRef.current?.abort()
+    const seq = setDeliveryPoint({ lat, lng, mapsUrl: buildGoogleMapsUrl(lat, lng) })
     reverseTimerRef.current = setTimeout(() => {
       const controller = new AbortController()
       reverseAbortRef.current = controller
@@ -156,21 +192,22 @@ export function useDeliveryMapSelector(params: {
         if (controller.signal.aborted) return
         setResolvingAddr(false)
         if (resolved) {
-          setDeliveryPoint(
-            { lat, lng, mapsUrl: buildGoogleMapsUrl(lat, lng), resolvedAddress: resolved },
-            resolved,
-          )
+          updateDeliveryPointAddress(seq, { lat, lng }, resolved)
         }
       })
-    }, 450)
+    }, 380)
   }
 
   const handleDetectGps = async () => {
-    if (locating) return
+    cancelPendingAsync()
+    const gpsSeq = advanceDeliverySelectionSeq()
+    const controller = new AbortController()
+    gpsAbortRef.current = controller
     setLocating(true)
     setGpsError(null)
     setDropdownOpen(false)
-    const res = await requestCurrentLocation()
+    const res = await requestCurrentLocation(controller.signal)
+    if (controller.signal.aborted || gpsSeq !== getDeliverySelectionSeq()) return
     setLocating(false)
     if (!res.ok) {
       setGpsError(res.error)
@@ -181,9 +218,15 @@ export function useDeliveryMapSelector(params: {
   }
 
   const handleClearAddress = () => {
-    setDeliveryAddress('')
+    cancelPendingAsync()
+    clearDeliveryAddress()
     setSuggestions([])
     setDropdownOpen(false)
+    setGpsError(null)
+  }
+
+  const handleAddressDetailsChange = (value: string) => {
+    setDeliveryAddressDetails(value)
   }
 
   return {
@@ -205,5 +248,6 @@ export function useDeliveryMapSelector(params: {
     handleMapPick,
     handleDetectGps,
     handleClearAddress,
+    handleAddressDetailsChange,
   }
 }

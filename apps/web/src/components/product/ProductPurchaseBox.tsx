@@ -243,7 +243,7 @@ export function ProductPurchaseBox({
           aria-busy={(!isHydrated && !isUnpriced && liveStock > 0) || undefined}
           data-hydrating={!isHydrated && !isUnpriced && liveStock > 0 ? 'true' : undefined}
           onClick={() => addToCart(product, effectiveQuantity, selectedPack, selectedVariant?.id)}
-          className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-bold leading-tight min-[360px]:gap-2 min-[360px]:px-5 min-[360px]:text-sm md:h-11 md:flex-none md:px-6 ${
+          className={`inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-center text-xs font-bold leading-tight min-[360px]:gap-2 min-[360px]:px-5 min-[360px]:text-sm md:h-11 md:flex-none md:px-6 ${
             isUnpriced || liveStock <= 0 || maxAddable <= 0
               ? 'cursor-not-allowed border border-gray-200 bg-gray-100 text-gray-500 opacity-65'
               : !isHydrated

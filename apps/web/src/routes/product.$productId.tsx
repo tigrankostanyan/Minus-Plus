@@ -195,7 +195,7 @@ function ProductDetailPage() {
       </nav>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-start md:gap-8 lg:gap-12">
-        <div className="md:col-span-5 lg:col-span-5">
+        <div className="min-w-0 md:col-span-5 lg:col-span-5">
           <ProductGallery
             key={`gallery-${product.id}-${selectedVariant?.id ?? 'base'}`}
             name={selectedVariant ? `${product.name} — ${selectedVariant.label}` : product.name}
@@ -211,7 +211,7 @@ function ProductDetailPage() {
             }
           />
         </div>
-        <div className="md:col-span-7 lg:col-span-7">
+        <div className="min-w-0 md:col-span-7 lg:col-span-7">
           <ProductInfoColumn
             key={`info-${product.id}`}
             product={product}

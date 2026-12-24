@@ -10,9 +10,13 @@ export const MobileNavWaveBackdrop = memo(function MobileNavWaveBackdrop({
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 drop-shadow-[0_-4px_12px_rgba(37,61,78,0.10)]"
+      style={{ overflow: 'hidden', maxWidth: '100%' }}
+      className="pointer-events-none absolute inset-0 overflow-hidden drop-shadow-[0_-4px_12px_rgba(37,61,78,0.10)]"
     >
-      <div className="relative h-full w-full overflow-hidden rounded-t-[10px]">
+      <div
+        style={{ overflow: 'hidden' }}
+        className="relative h-full w-full overflow-hidden rounded-t-[10px]"
+      >
         <div className="relative h-12 w-full">
           <div className="absolute inset-y-0 inset-x-4">
             <div

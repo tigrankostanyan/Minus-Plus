@@ -147,7 +147,7 @@ export function ProductGallery({
           imgRef.current.style.transformOrigin = `${x}% ${y}%`
         }}
         onMouseLeave={() => setHoverZoom(false)}
-        className="group relative aspect-[5/4] flex-1 overflow-hidden rounded-[10px] border border-[#F0F2F1] bg-white select-none md:aspect-square"
+        className="group relative aspect-[5/4] w-full min-w-0 flex-1 overflow-hidden rounded-[10px] border border-[#F0F2F1] bg-white select-none md:aspect-square"
       >
         <MobileGalleryTopBar />
 

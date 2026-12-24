@@ -42,10 +42,10 @@ function CheckoutModalContent({
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="flex max-h-full min-h-0 w-full max-w-md flex-col overflow-hidden rounded-[10px] bg-white shadow-2xl sm:max-h-[90%]"
+      className="flex max-h-full min-h-0 w-full min-w-0 max-w-md flex-col overflow-hidden rounded-[10px] bg-white shadow-2xl sm:max-h-[90%]"
     >
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#F0F4F2] px-4 py-3 sm:px-6 sm:py-4">
-        <h3 id="checkout-modal-title" className="text-base font-extrabold text-[#253D4E] sm:text-xl">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#F0F4F2] px-4 py-2 sm:px-6 sm:py-3.5">
+        <h3 id="checkout-modal-title" className="min-w-0 truncate text-base font-extrabold text-[#253D4E] sm:text-xl">
           {flow.step === 'done'
             ? 'Պատվերը գրանցված է'
             : flow.step === 'confirm'
@@ -57,13 +57,17 @@ function CheckoutModalContent({
           disabled={submitting}
           onClick={onClose}
           aria-label="Փակել"
-          className="shrink-0 rounded-[8px] p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-[#253D4E] disabled:pointer-events-none disabled:opacity-40"
+          className="-mr-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-gray-500 transition-colors hover:bg-gray-100 hover:text-[#253D4E] disabled:pointer-events-none disabled:opacity-40"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
-      <div className="pm-thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-6 sm:py-5">
+      <div
+        className={`pm-thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-6 sm:py-5 ${
+          flow.step !== 'form' ? 'pb-[max(1rem,env(safe-area-inset-bottom))]' : ''
+        }`}
+      >
         {flow.step === 'done' && flow.submittedOrder ? (
           <CheckoutDoneStep order={flow.submittedOrder} onClose={onClose} />
         ) : flow.step === 'confirm' && flow.pendingOrder ? (
@@ -113,16 +117,20 @@ function CheckoutModalContent({
       </div>
 
       {flow.step === 'form' && (
-        <div className="shrink-0 space-y-2.5 border-t border-[#ECECEC] bg-white px-4 py-3 sm:px-6 sm:py-3.5">
+        <div className="shrink-0 space-y-2.5 border-t border-[#ECECEC] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-3.5">
           <div className="space-y-1">
             <div className="flex items-center justify-between gap-2 text-xs text-[#47525A]">
-              <span className="truncate">
+              <span className="min-w-0 truncate">
                 {quote
-                  ? `Առաքում (${quote.distanceKm} կմ · ${formatDram(quote.feePerKm)}/կմ)՝`
+                  ? `Առաքում (${quote.distanceKm} կմ${quote.source === 'estimate' ? ', մոտավոր' : ''} · ${formatDram(quote.feePerKm)}/կմ)՝`
                   : 'Առաքում՝'}
               </span>
               <span className="shrink-0 whitespace-nowrap font-semibold text-[#253D4E]">
-                {!quote ? (
+                {flow.selection.quoteError ? (
+                  <span className="text-rose-600">Հասանելի չէ</span>
+                ) : flow.isWaitingForQuote ? (
+                  <span className="text-[#0E9F5A]">Հաշվում ենք երթուղին…</span>
+                ) : !quote ? (
                   <span className="text-amber-700">Նշեք քարտեզում</span>
                 ) : quote.isFree ? (
                   <span className="text-[#0E9F5A]">Անվճար</span>
@@ -134,7 +142,7 @@ function CheckoutModalContent({
             <div className="flex items-center justify-between gap-2 text-sm font-extrabold">
               <span>Ընդամենը՝</span>
               <span className="shrink-0 whitespace-nowrap text-[#0E9F5A]">
-                {formatDram(footerTotal)}
+                {flow.isWaitingForQuote ? 'Հաշվում է…' : formatDram(footerTotal)}
               </span>
             </div>
           </div>
@@ -144,7 +152,7 @@ function CheckoutModalContent({
             disabled={submitting || !flow.canContinue}
             className="btn-primary w-full rounded-[8px] py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Շարունակել
+            {flow.isWaitingForQuote ? 'Հաշվում ենք երթուղին…' : 'Շարունակել'}
           </button>
         </div>
       )}
@@ -174,7 +182,7 @@ export function CheckoutModal({ open, onClose, returnFocusRef }: CheckoutModalPr
       onClose={onClose}
       returnFocusRef={returnFocusRef}
       ariaLabelledBy="checkout-modal-title"
-      frameClassName="flex items-center justify-center p-2 sm:p-4"
+      frameClassName="flex items-center justify-center px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4"
       contentClassName="flex h-full min-h-0 w-full max-w-md items-center justify-center"
     >
       <CheckoutModalContent

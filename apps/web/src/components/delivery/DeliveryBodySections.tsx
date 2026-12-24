@@ -6,14 +6,20 @@ import type { DeliveryFeatureItem, DeliveryServiceCard } from './deliveryContent
 
 interface DeliveryBodySectionsProps {
   freeThreshold: number
+  freeMaxKm: number | null
   formattedThreshold: string
+  formattedPerKm: string
+  maxDistanceKm: number
   serviceCards: DeliveryServiceCard[]
   whyChooseItems: DeliveryFeatureItem[]
 }
 
 export function DeliveryBodySections({
   freeThreshold,
+  freeMaxKm,
   formattedThreshold,
+  formattedPerKm,
+  maxDistanceKm,
   serviceCards,
   whyChooseItems,
 }: DeliveryBodySectionsProps) {
@@ -98,17 +104,18 @@ export function DeliveryBodySections({
             </p>
 
             <h2 className="mt-2.5 text-[26px] font-extrabold leading-[1.13] tracking-[-0.025em] text-[#18222F] sm:text-[34px] lg:text-[38px]">
-              {freeThreshold === 0 ? (
-                <>
-                  Անվճար առաքում՝
-                  <br />
-                  բոլոր պատվերների համար
-                </>
-              ) : (
+              {freeThreshold > 0 ? (
                 <>
                   Անվճար առաքում՝
                   <br />
                   {formattedThreshold}
+                  {freeMaxKm ? ` (մինչև ${freeMaxKm} կմ)` : ''}
+                </>
+              ) : (
+                <>
+                  Թափանցիկ առաքում՝
+                  <br />
+                  {formattedPerKm}/կմ · մինչև {maxDistanceKm} կմ
                 </>
               )}
             </h2>

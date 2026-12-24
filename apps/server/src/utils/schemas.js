@@ -22,6 +22,8 @@ const ALLOWED_CONTACT_FIELDS = [
   "workHours",
   "workingHours",
   "freeDeliveryThreshold",
+  "freeDeliveryMaxKm",
+  "maxDeliveryDistanceKm",
   "deliveryFee",
   "deliveryFeePerKm",
   "storeLat",
@@ -122,6 +124,28 @@ function validateContactUpdatePayload(body) {
         throw new AppError(`Անվավեր թվային արժեք (${key})`, 400);
       }
       out[key] = Math.round(n);
+      continue;
+    }
+
+    if (key === "maxDeliveryDistanceKm") {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n < 1 || n > 1000) {
+        throw new AppError(`Անվավեր թվային արժեք (${key})`, 400);
+      }
+      out[key] = Math.round(n);
+      continue;
+    }
+
+    if (key === "freeDeliveryMaxKm") {
+      if (val === null || val === "") {
+        out[key] = null;
+        continue;
+      }
+      const n = Number(val);
+      if (!Number.isFinite(n) || n < 0 || n > 1000) {
+        throw new AppError(`Անվավեր թվային արժեք (${key})`, 400);
+      }
+      out[key] = n === 0 ? null : Math.round(n * 10) / 10;
       continue;
     }
 

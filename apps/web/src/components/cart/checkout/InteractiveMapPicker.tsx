@@ -169,6 +169,7 @@ export function InteractiveMapPicker({
       onPointerMove={handlePointerMove}
       onPointerUp={(e) => finishPointer(e, false)}
       onPointerCancel={(e) => finishPointer(e, true)}
+      style={{ overflow: 'hidden' }}
       className={`relative w-full select-none overflow-hidden rounded-[8px] border border-[#BCE3C9] bg-[#E8EFEA] touch-none ${heightClassName} ${
         dragging ? 'cursor-grabbing' : 'cursor-grab'
       }`}
@@ -207,7 +208,7 @@ export function InteractiveMapPicker({
         </div>
       )}
 
-      <div className="pointer-events-none absolute left-2 top-2 z-10 rounded-[6px] bg-white/92 px-2 py-1 text-[10px] font-semibold text-[#334155] shadow-xs backdrop-blur-xs">
+      <div className="pointer-events-none absolute left-2 top-2 z-10 max-w-[calc(100%-4rem)] rounded-[6px] bg-white/92 px-2 py-1 text-[10px] font-semibold text-[#334155] shadow-xs backdrop-blur-xs">
         {pinLabel || 'Տեղաշարժեք կամ սեղմեք քարտեզին'}
       </div>
 
@@ -233,24 +234,24 @@ export function InteractiveMapPicker({
         />
       </div>
 
-      <div className="absolute right-2 top-2 z-10 flex flex-col gap-1">
+      <div className="absolute right-1.5 top-1.5 z-10 flex flex-col gap-1">
         <button
           type="button"
           onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z + 1))}
           disabled={zoom >= MAX_ZOOM}
           aria-label="Մոտեցնել քարտեզը"
-          className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-white/95 text-[#1A2433] shadow-xs transition-colors hover:bg-[#F3FDF8] hover:text-[#0E9F5A] disabled:opacity-40"
+          className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-white/95 text-[#1A2433] shadow-xs transition-colors hover:bg-[#F3FDF8] hover:text-[#0E9F5A] disabled:opacity-40"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-4 w-4" />
         </button>
         <button
           type="button"
           onClick={() => setZoom((z) => Math.max(MIN_ZOOM, z - 1))}
           disabled={zoom <= MIN_ZOOM}
           aria-label="Հեռացնել քարտեզը"
-          className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-white/95 text-[#1A2433] shadow-xs transition-colors hover:bg-[#F3FDF8] hover:text-[#0E9F5A] disabled:opacity-40"
+          className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-white/95 text-[#1A2433] shadow-xs transition-colors hover:bg-[#F3FDF8] hover:text-[#0E9F5A] disabled:opacity-40"
         >
-          <Minus className="h-3.5 w-3.5" />
+          <Minus className="h-4 w-4" />
         </button>
         {onDetectGps && (
           <button
@@ -259,12 +260,12 @@ export function InteractiveMapPicker({
             disabled={locating}
             aria-label="Իմ գտնվելու վայրը"
             title="Իմ գտնվելու վայրը"
-            className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-white/95 text-[#0E9F5A] shadow-xs transition-colors hover:bg-[#DEF9EC] disabled:opacity-50"
+            className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-white/95 text-[#0E9F5A] shadow-xs transition-colors hover:bg-[#DEF9EC] disabled:opacity-50"
           >
             {locating ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <LocateFixed className="h-3.5 w-3.5" />
+              <LocateFixed className="h-4 w-4" />
             )}
           </button>
         )}

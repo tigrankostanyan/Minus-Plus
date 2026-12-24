@@ -3,6 +3,7 @@ import { Clock, Package, ShieldCheck } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import { getCategoryImageUrl, getSubcategoryImageUrl } from '~/lib/media'
 import type { Category, Subcategory } from '~/types/shop'
+import { getDeliveryFeePerKm, getFreeDeliveryMaxKm } from '~/utils/deliveryDistance'
 import { formatDram } from '~/utils/format'
 
 interface ShopCategoryHeroProps {
@@ -19,7 +20,9 @@ export function ShopCategoryHero({
   totalCount,
 }: ShopCategoryHeroProps) {
   const { contact, siteImages } = useStoreConfig()
-  const freeThreshold = contact?.freeDeliveryThreshold ?? 10000
+  const freeThreshold = Math.max(0, Number(contact?.freeDeliveryThreshold ?? 0))
+  const feePerKm = getDeliveryFeePerKm(contact)
+  const freeMaxKm = getFreeDeliveryMaxKm(contact)
   const deliveryDuration =
     contact?.deliveryDuration?.trim() ||
     contact?.workingHours?.deliveryDuration?.trim() ||
@@ -122,10 +125,14 @@ export function ShopCategoryHero({
             <div className="flex items-center justify-center gap-1 text-xs font-extrabold text-[#1A2433] sm:justify-start sm:text-sm">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#0E9F5A]" />
               <span className="whitespace-nowrap">
-                {freeThreshold > 0 ? `${formatDram(freeThreshold)} և ավելի` : 'Անվճար'}
+                {freeThreshold > 0
+                  ? `${formatDram(freeThreshold)}+${freeMaxKm ? ` (${freeMaxKm} կմ)` : ''}`
+                  : `${formatDram(feePerKm)}/կմ`}
               </span>
             </div>
-            <div className="text-[10px] text-[#6B7280] sm:text-[11px]">անվճար առաքում</div>
+            <div className="text-[10px] text-[#6B7280] sm:text-[11px]">
+              {freeThreshold > 0 ? 'անվճար առաքում' : 'առաքում ըստ կմ-ի'}
+            </div>
           </div>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { SlidersHorizontal, X } from 'lucide-react'
 import { PRICE_FILTER_MAX, PRICE_FILTER_MIN } from '~/constants/shop'
+import { useBodyScrollLock } from '~/hooks/useBodyScrollLock'
 import type { SortOption } from '~/types/shop'
 import { formatDram } from '~/utils/format'
 import { ShopControls } from './ShopControls'
@@ -35,9 +36,30 @@ export function ShopFilterBar({
   ...controlsProps
 }: ShopFilterBarProps) {
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [drawerMounted, setDrawerMounted] = useState(false)
+  const [drawerVisible, setDrawerVisible] = useState(false)
   const rangeId = useId()
   const initialMax = activeMaxPrice ?? PRICE_FILTER_MAX
   const [draftMaxPrice, setDraftMaxPrice] = useState(initialMax)
+
+  useBodyScrollLock(filtersOpen || drawerMounted)
+
+  useEffect(() => {
+    if (filtersOpen) {
+      setDrawerMounted(true)
+      let raf2 = 0
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => setDrawerVisible(true))
+      })
+      return () => {
+        cancelAnimationFrame(raf1)
+        if (raf2) cancelAnimationFrame(raf2)
+      }
+    }
+    setDrawerVisible(false)
+    const timer = window.setTimeout(() => setDrawerMounted(false), 300)
+    return () => window.clearTimeout(timer)
+  }, [filtersOpen])
 
   useEffect(() => {
     if (!filtersOpen) return
@@ -86,10 +108,11 @@ export function ShopFilterBar({
         onToggleFilters={() => setFiltersOpen(true)}
       />
 
+      {drawerMounted && (
       <div
-        aria-hidden={!filtersOpen}
-        className={`fixed inset-0 z-50 transition-opacity duration-250 ${
-          filtersOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+        aria-hidden={!drawerVisible}
+        className={`fixed inset-0 z-50 overflow-hidden transition-opacity duration-250 ${
+          drawerVisible ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
         <div
@@ -102,10 +125,10 @@ export function ShopFilterBar({
           aria-modal="true"
           aria-label="Ֆիլտրեր"
           className={`absolute inset-y-0 right-0 flex w-full max-w-[380px] flex-col bg-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            filtersOpen ? 'translate-x-0' : 'translate-x-full'
+            drawerVisible ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
-          <div className="flex items-center justify-between border-b border-[#EAECEE] px-5 py-4">
+          <div className="flex items-center justify-between border-b border-[#EAECEE] px-4 py-2.5 sm:px-5 sm:py-3.5">
             <div className="flex items-center gap-2">
               <SlidersHorizontal className="h-4 w-4 text-[#1A2433]" />
               <h2 className="text-base font-extrabold text-[#1A2433]">Ֆիլտրեր</h2>
@@ -114,9 +137,9 @@ export function ShopFilterBar({
               type="button"
               onClick={() => setFiltersOpen(false)}
               aria-label="Փակել ֆիլտրերը"
-              className="flex h-8 w-8 items-center justify-center rounded-[8px] text-[#6B7280] transition-colors hover:bg-[#F3F4F6] hover:text-[#1A2433]"
+              className="flex h-11 w-11 items-center justify-center rounded-[10px] text-[#6B7280] transition-colors hover:bg-[#F3F4F6] hover:text-[#1A2433]"
             >
-              <X className="h-4 w-4" />
+              <X className="h-5 w-5" />
             </button>
           </div>
 
@@ -196,24 +219,25 @@ export function ShopFilterBar({
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 border-t border-[#EAECEE] bg-white p-4">
+          <div className="flex flex-col gap-2 border-t border-[#EAECEE] bg-white px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={handleResetAll}
-              className="h-10 w-full rounded-[8px] bg-[#F3F4F6] px-4 text-xs font-bold text-[#1A2433] transition-colors hover:bg-[#E5E7EB]"
+              className="h-11 w-full rounded-[8px] bg-[#F3F4F6] px-4 text-xs font-bold text-[#1A2433] transition-colors hover:bg-[#E5E7EB]"
             >
               Մաքրել բոլորը
             </button>
             <button
               type="button"
               onClick={handleApply}
-              className="pm-btn-gradient h-10 w-full rounded-[8px] px-4 text-xs font-bold text-white"
+              className="pm-btn-gradient h-11 w-full rounded-[8px] px-4 text-xs font-bold text-white"
             >
               Ցուցադրել ապրանքները
             </button>
           </div>
         </aside>
       </div>
+      )}
     </>
   )
 }

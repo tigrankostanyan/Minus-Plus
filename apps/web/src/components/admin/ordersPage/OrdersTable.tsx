@@ -6,6 +6,7 @@ import { getPaymentMethodLabel } from '~/constants/orders'
 import type { AdminOrder, OrderStatus } from '~/services/adminApi'
 import { stripRedundantDistrictPrefix } from '~/utils/deliveryZones'
 import { formatDram } from '~/utils/format'
+import { OrdersMobileList } from './OrdersMobileList'
 
 const SHORT_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING_APPROVAL: 'Սպասում է',
@@ -66,7 +67,31 @@ export function OrdersTable({
   }
 
   return (
-    <div className="overflow-x-auto">
+    <>
+      <div className="md:hidden">
+        <OrdersMobileList
+          orders={orders}
+          shortStatusLabels={SHORT_STATUS_LABELS}
+          formatDate={formatCompactOrderDate}
+          selectedOrderId={selectedOrderId}
+          updatingByOrderId={updatingByOrderId}
+          onSelectOrder={onSelectOrder}
+          onDeleteOrder={onDeleteOrder}
+          onQuickStatusChange={onQuickStatusChange}
+        />
+      </div>
+
+      <div className="hidden md:block">
+        <p className="hidden items-center justify-end gap-1 border-b border-[#F1F5F9] bg-[#FAFBFB] px-4 py-1.5 text-[11px] font-medium text-[#64748B] md:flex xl:hidden">
+          <span>Սահեցրեք հորիզոնական՝ մյուս սյունակները տեսնելու համար</span>
+          <ChevronRight className="h-3.5 w-3.5 text-[#94A3B8]" />
+        </p>
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Պատվերների աղյուսակ"
+          className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#10B468]"
+        >
       <table className="w-full min-w-[860px] border-collapse text-left text-xs">
         <thead className="border-b border-[#E5E7EB] bg-[#F8FAFC] text-[11px] font-bold tracking-wide text-[#64748B]">
           <tr>
@@ -263,6 +288,8 @@ export function OrdersTable({
           })}
         </tbody>
       </table>
-    </div>
+        </div>
+      </div>
+    </>
   )
 }

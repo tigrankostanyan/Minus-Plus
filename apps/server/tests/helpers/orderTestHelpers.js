@@ -8,6 +8,8 @@ const mockTx = {
 
 const mockRunInTransaction = jest.fn(async (work) => work(mockTx));
 const mockCacheDel = jest.fn(async () => {});
+const mockCacheGet = jest.fn(async () => null);
+const mockCacheSet = jest.fn(async () => {});
 const mockBroadcastAdminOrderEvent = jest.fn();
 
 const mockOrderModel = {
@@ -44,6 +46,8 @@ jest.mock("../../src/utils/transaction", () => ({
 }));
 jest.mock("../../src/utils/cache", () => ({
   del: (...args) => mockCacheDel(...args),
+  get: (...args) => mockCacheGet(...args),
+  set: (...args) => mockCacheSet(...args),
 }));
 jest.mock("../../src/lib/sse", () => ({
   broadcastAdminOrderEvent: (...args) => mockBroadcastAdminOrderEvent(...args),
@@ -123,6 +127,7 @@ function resetOrderMocks() {
     deliveryDistricts: [],
   });
   mockDealModel.findAll.mockResolvedValue([]);
+  mockCacheGet.mockResolvedValue(null);
   mockRepo.syncOrderSearchTokens.mockResolvedValue(undefined);
   mockRepo.hasUnindexedOrders.mockResolvedValue(false);
   mockRepo.findSearchCandidateIds.mockResolvedValue({ ids: [], overflow: false });
@@ -139,6 +144,8 @@ module.exports = {
     mockTx,
     mockRunInTransaction,
     mockCacheDel,
+    mockCacheGet,
+    mockCacheSet,
     mockBroadcastAdminOrderEvent,
     mockOrderModel,
     mockOrderItemModel,

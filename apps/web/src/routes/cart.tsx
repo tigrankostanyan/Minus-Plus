@@ -98,7 +98,7 @@ function CartCheckoutProvider({ children }: { children: ReactNode }) {
 function CartLoadingSkeleton() {
   return (
     <div role="status" className="grid grid-cols-1 gap-7 lg:grid-cols-12" aria-busy="true" aria-label="Բեռնվում է զամբյուղը">
-      <div className="space-y-3 lg:col-span-8">
+      <div className="min-w-0 space-y-3 lg:col-span-8">
         {[0, 1, 2].map((idx) => (
           <div
             key={idx}
@@ -116,7 +116,7 @@ function CartLoadingSkeleton() {
           </div>
         ))}
       </div>
-      <div className="lg:col-span-4">
+      <div className="min-w-0 lg:col-span-4">
         <div className="animate-pulse space-y-4 rounded-2xl border border-[#ECECEC] bg-white p-6">
           <div className="h-5 w-1/2 rounded-md bg-gray-100" />
           <div className="h-14 w-full rounded-xl bg-gray-100" />
@@ -244,7 +244,7 @@ function CartPageContent() {
             </div>
           )}
           <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
-          <div className="space-y-2.5 sm:space-y-3 lg:col-span-8">
+          <div className="min-w-0 space-y-2.5 sm:space-y-3 lg:col-span-8">
             {cart.map((item) => {
               const rowKey = item.variantId
                 ? `${item.product.id}::${item.selectedPack}::${item.variantId}`
@@ -270,7 +270,7 @@ function CartPageContent() {
             </div>
           </div>
 
-          <div className="lg:col-span-4">
+          <div className="min-w-0 lg:col-span-4">
             <CartSummaryCard onCheckout={openCheckout} checkoutButtonRef={checkoutTriggerRef} />
           </div>
         </div>

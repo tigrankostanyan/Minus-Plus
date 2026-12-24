@@ -68,8 +68,10 @@ describe("faq.service", () => {
     mockContactFindOne.mockResolvedValueOnce({
       get: () => ({
         phone: "+37499112233",
-        deliveryFee: 500,
+        deliveryFeePerKm: 120,
+        maxDeliveryDistanceKm: 250,
         freeDeliveryThreshold: 12000,
+        freeDeliveryMaxKm: 5,
         workingHours: { daily: "10:00-22:00", deliveryDuration: "30-45 րոպե" },
       }),
     });
@@ -82,10 +84,25 @@ describe("faq.service", () => {
     expect(res.faqs.every((f) => f.category === "Առաքում")).toBe(true);
     expect(res.faqs[0].answer).toContain("10:00-22:00");
     expect(res.faqs[0].answer).toContain("30-45 րոպե");
-    expect(res.faqs[1].answer).toContain("500 ֏");
+    expect(res.faqs[1].answer).toContain("120 ֏/կմ");
+    expect(res.faqs[1].answer).toContain("250 կմ");
     expect(res.faqs[1].answer).toContain("12,000 ֏");
+    expect(res.faqs[1].answer).toContain("5 կմ");
     expect(res.faqs[4].answer).toContain("+37499112233");
     expect(mockCache.set).toHaveBeenCalledWith("faqs:all", res.faqs, 120);
+  });
+
+  test("buildDefaultDeliveryFaqs states per-km pricing when freeDeliveryThreshold is 0", () => {
+    const faqs = faqService.buildDefaultDeliveryFaqs({
+      deliveryFeePerKm: 100,
+      maxDeliveryDistanceKm: 300,
+      freeDeliveryThreshold: 0,
+      freeDeliveryMaxKm: null,
+    });
+    expect(faqs[1].answer).toContain("100 ֏/կմ");
+    expect(faqs[1].answer).toContain("300 կմ");
+    expect(faqs[1].answer).toContain("Անվճար առաքման շեմ չի գործում");
+    expect(faqs[1].answer).not.toContain("լիովին անվճար");
   });
 
   test("does not re-seed after admin removes all FAQs", async () => {

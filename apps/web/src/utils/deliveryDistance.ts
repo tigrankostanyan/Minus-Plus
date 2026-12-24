@@ -2,6 +2,7 @@ import { API_BASE } from '~/lib/httpClient'
 import type { StoreContact } from '~/types/shop'
 
 export const DEFAULT_STORE_COORDS = { lat: 40.6175, lng: 43.965 }
+export const DEFAULT_MAX_DELIVERY_DISTANCE_KM = 300
 export const ROAD_DISTANCE_FALLBACK_FACTOR = 1.25
 const EARTH_RADIUS_KM = 6371
 
@@ -17,6 +18,8 @@ export interface ServerDeliveryQuote {
   deliveryFee: number
   rawDeliveryFee: number
   freeDeliveryThreshold: number
+  freeDeliveryMaxKm: number | null
+  maxDeliveryDistanceKm: number
   isFree: boolean
   storeLat: number
   storeLng: number
@@ -69,8 +72,10 @@ export function getStoreCoords(contact: StoreContact | null): StoreCoords {
     lat <= 90 &&
     lng >= -180 &&
     lng <= 180 &&
-    (contact?.storeLat !== undefined && contact?.storeLat !== null) &&
-    (contact?.storeLng !== undefined && contact?.storeLng !== null)
+    contact?.storeLat !== undefined &&
+    contact?.storeLat !== null &&
+    contact?.storeLng !== undefined &&
+    contact?.storeLng !== null
   ) {
     return { lat, lng }
   }
@@ -82,6 +87,20 @@ export function getDeliveryFeePerKm(contact: StoreContact | null): number {
   if (raw === undefined || raw === null) return 100
   const n = Number(raw)
   return Number.isFinite(n) && n >= 0 ? Math.round(n) : 100
+}
+
+export function getMaxDeliveryDistanceKm(contact: StoreContact | null): number {
+  const raw = contact?.maxDeliveryDistanceKm
+  if (raw === undefined || raw === null) return DEFAULT_MAX_DELIVERY_DISTANCE_KM
+  const n = Number(raw)
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : DEFAULT_MAX_DELIVERY_DISTANCE_KM
+}
+
+export function getFreeDeliveryMaxKm(contact: StoreContact | null): number | null {
+  const raw = contact?.freeDeliveryMaxKm
+  if (raw === undefined || raw === null) return null
+  const n = Number(raw)
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 10) / 10 : null
 }
 
 export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -102,6 +121,31 @@ export function roundDistanceKm(km: number): number {
   return Math.max(0.1, Math.round(km * 10) / 10)
 }
 
+export function isFreeDeliveryEligible(params: {
+  subtotal: number
+  distanceKm: number
+  freeThreshold: number
+  freeMaxKm?: number | null
+}): boolean {
+  const sub = Number(params.subtotal) || 0
+  const threshold = Number(params.freeThreshold) || 0
+  if (sub <= 0 || threshold <= 0 || sub < threshold) return false
+  const rawMax =
+    params.freeMaxKm !== null && params.freeMaxKm !== undefined ? Number(params.freeMaxKm) : NaN
+  const maxFreeKm = Number.isFinite(rawMax) && rawMax > 0 ? rawMax : null
+  if (maxFreeKm === null) return true
+  return Math.max(0, roundDistanceKm(Number(params.distanceKm) || 0)) <= maxFreeKm
+}
+
+export function composeOrderDeliveryAddress(baseAddress: string, details: string): string {
+  const base = String(baseAddress || '').trim().replace(/,+$/, '').trim()
+  const extra = String(details || '').trim().replace(/^,+/, '').trim()
+  if (!base) return extra
+  if (!extra) return base
+  if (base.toLowerCase().includes(extra.toLowerCase())) return base
+  return `${base}, ${extra}`.slice(0, 500)
+}
+
 export function estimateLocalDeliveryQuote(params: {
   contact: StoreContact | null
   subtotal: number
@@ -111,11 +155,17 @@ export function estimateLocalDeliveryQuote(params: {
   const store = getStoreCoords(params.contact)
   const feePerKm = getDeliveryFeePerKm(params.contact)
   const freeThreshold = Math.max(0, Number(params.contact?.freeDeliveryThreshold ?? 0))
+  const freeMaxKm = getFreeDeliveryMaxKm(params.contact)
   const directKm = haversineKm(store.lat, store.lng, params.lat, params.lng)
   const distanceKm = roundDistanceKm(directKm * ROAD_DISTANCE_FALLBACK_FACTOR)
   const rawDeliveryFee = Math.round(distanceKm * feePerKm)
   const sub = Number(params.subtotal) || 0
-  const isFree = sub > 0 && freeThreshold > 0 && sub >= freeThreshold
+  const isFree = isFreeDeliveryEligible({
+    subtotal: sub,
+    distanceKm,
+    freeThreshold,
+    freeMaxKm,
+  })
   const deliveryFee = sub <= 0 || isFree ? 0 : rawDeliveryFee
   return { distanceKm, feePerKm, deliveryFee, rawDeliveryFee, isFree, source: 'local' }
 }
@@ -168,9 +218,15 @@ function formatSearchItem(item: NominatimSearchItem): AddressSearchResult | null
   const addr = item.address
   const locality = addr?.city || addr?.town || addr?.village || addr?.hamlet || addr?.municipality
   const roadPart = [addr?.road, addr?.house_number].filter(Boolean).join(' ')
-  const label = [locality, roadPart].filter(Boolean).join(', ')
-    || item.name?.trim()
-    || (item.display_name || '').split(',').slice(0, 2).map((s) => s.trim()).filter(Boolean).join(', ')
+  const label =
+    [locality, roadPart].filter(Boolean).join(', ') ||
+    item.name?.trim() ||
+    (item.display_name || '')
+      .split(',')
+      .slice(0, 2)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join(', ')
   if (!label) return null
   const subtitle = (item.display_name || '')
     .split(',')

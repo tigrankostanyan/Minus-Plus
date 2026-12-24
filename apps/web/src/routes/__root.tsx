@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   HeadContent,
-  Link,
   Outlet,
   Scripts,
   createRootRoute,
@@ -11,6 +10,7 @@ import { Footer } from '~/components/layout/Footer'
 import { MainHeader } from '~/components/layout/MainHeader'
 import { MobileBottomNav } from '~/components/layout/MobileBottomNav'
 import { OfflineGuard, useNetworkStatus } from '~/components/layout/OfflineGuard'
+import { GlobalErrorContent, NotFoundPage } from '~/components/layout/RouteFallbacks'
 import { ScrollToTopButton } from '~/components/layout/ScrollToTopButton'
 import { ServiceHighlights } from '~/components/layout/ServiceHighlights'
 import { ToastNotification } from '~/components/layout/ToastNotification'
@@ -230,12 +230,12 @@ function AppShell() {
       <RouteProgressBar />
       <div
         inert={!isOnline}
-        className={`flex min-h-screen flex-col bg-white pb-[calc(5rem+env(safe-area-inset-bottom))] text-[#253D4E] min-[576px]:pb-0 ${
+        className={`flex min-h-screen flex-col overflow-x-clip bg-white pb-[calc(5rem+env(safe-area-inset-bottom))] text-[#253D4E] min-[576px]:pb-0 ${
           !isOnline ? 'pointer-events-none select-none' : ''
         }`}
       >
         <MainHeader categories={categories} />
-        <main className="flex-1">
+        <main className="min-w-0 flex-1">
           <PageOutlet />
         </main>
         {!hideServiceHighlights && <ServiceHighlights />}
@@ -249,46 +249,15 @@ function AppShell() {
   )
 }
 
-function NotFoundPage() {
-  return (
-    <div className="container-pm flex min-h-[60dvh] flex-col items-center justify-center py-16 text-center">
-      <p className="text-5xl font-extrabold text-[#0E9F5A]">404</p>
-      <h1 className="mt-3 text-2xl font-extrabold text-[#253D4E]">Էջը չի գտնվել</h1>
-      <p className="mt-2 text-sm text-[#47525A]">
-        Ձեր փնտրած էջը տեղափոխվել է կամ գոյություն չունի։
-      </p>
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link to="/" className="btn-primary px-6 py-3 text-sm">
-          Վերադառնալ գլխավոր էջ
-        </Link>
-        <Link to="/shop" className="btn-milk px-6 py-3 text-sm">
-          Դիտել տեսականին
-        </Link>
-      </div>
-    </div>
-  )
-}
+const CRITICAL_OVERFLOW_CSS =
+  'html,body{margin:0;overflow-x:clip;max-width:100%}img,iframe,video{max-width:100%;height:auto}'
+
+const EARLY_SEARCH_SCRIPT = `(function(){var h=function(e){var t=e.target;if(!t||t.id!=='header-search-input')return;window.__pmEarlySearch={value:t.value,focused:document.activeElement===t,selectionStart:typeof t.selectionStart==='number'?t.selectionStart:null};};document.addEventListener('input',h,true);window.__pmEarlySearchCleanup=function(){document.removeEventListener('input',h,true);window.__pmEarlySearchCleanup=undefined;};})();`
 
 function GlobalErrorPage({ reset }: { error: unknown; reset: () => void }) {
   return (
     <RootDocument>
-      <div className="container-pm flex min-h-[100dvh] flex-col items-center justify-center py-12 text-center">
-        <p className="text-4xl font-extrabold text-rose-600">Սխալ</p>
-        <h1 className="mt-3 text-2xl font-extrabold text-[#253D4E]">
-          Տեղի է ունեցել տեխնիկական խնդիր
-        </h1>
-        <p className="mt-2 text-sm text-[#47525A]">
-          Խնդրում ենք թարմացնել էջը կամ վերադառնալ գլխավոր էջ։
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={() => reset()} className="btn-primary px-6 py-3 text-sm">
-            Կրկին փորձել
-          </button>
-          <Link to="/" className="btn-milk px-6 py-3 text-sm">
-            Գլխավոր էջ
-          </Link>
-        </div>
-      </div>
+      <GlobalErrorContent reset={reset} />
     </RootDocument>
   )
 }
@@ -298,6 +267,8 @@ function RootDocument({ children }: { children: ReactNode }) {
     <html lang="hy">
       <head>
         <HeadContent />
+        <style dangerouslySetInnerHTML={{ __html: CRITICAL_OVERFLOW_CSS }} />
+        <script dangerouslySetInnerHTML={{ __html: EARLY_SEARCH_SCRIPT }} />
       </head>
       <body>
         {children}

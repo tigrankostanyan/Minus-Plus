@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import type { Product } from '~/types/shop'
+import {
+  getDeliveryFeePerKm,
+  getFreeDeliveryMaxKm,
+  getMaxDeliveryDistanceKm,
+} from '~/utils/deliveryDistance'
 import { formatDescriptionForPack, formatDram, freeDeliveryText } from '~/utils/format'
 import { sanitizeRichTextHtml } from '~/utils/html'
 
@@ -12,8 +17,10 @@ interface ProductSpecsTabsProps {
 export function ProductSpecsTabs({ product, selectedPack }: ProductSpecsTabsProps) {
   const [tab, setTab] = useState<'specs' | 'description' | 'delivery'>('specs')
   const { contact } = useStoreConfig()
-  const freeThreshold = contact?.freeDeliveryThreshold ?? 0
-  const deliveryFee = contact?.deliveryFee ?? 0
+  const freeThreshold = Math.max(0, Number(contact?.freeDeliveryThreshold ?? 0))
+  const feePerKm = getDeliveryFeePerKm(contact)
+  const maxDistanceKm = getMaxDeliveryDistanceKm(contact)
+  const freeMaxKm = getFreeDeliveryMaxKm(contact)
   const deliveryDuration =
     contact?.deliveryDuration?.trim() ||
     contact?.workingHours?.deliveryDuration?.trim() ||
@@ -102,17 +109,14 @@ export function ProductSpecsTabs({ product, selectedPack }: ProductSpecsTabsProp
 
         {tab === 'delivery' && (
           <ul className="list-disc space-y-2 pl-5 text-xs leading-relaxed sm:text-sm">
-            {freeThreshold > 0 ? (
+            <li>
+              Առաքման արժեքը հաշվարկվում է ըստ քարտեզի ճանապարհային հեռավորության՝{' '}
+              <strong>{formatDram(feePerKm)}/կմ</strong> (մինչև {maxDistanceKm} կմ)։
+            </li>
+            {freeThreshold > 0 && (
               <li>
-                {freeDeliveryText(freeThreshold)}։
-              </li>
-            ) : (
-              <li>Անվճար առաքում բոլոր պատվերների համար։</li>
-            )}
-            {deliveryFee > 0 && freeThreshold > 0 && (
-              <li>
-                Մինչև {formatDram(freeThreshold)} պատվերների առաքման արժեքը կազմում է{' '}
-                {formatDram(deliveryFee)}։
+                {freeDeliveryText(freeThreshold)}
+                {freeMaxKm ? ` (մինչև ${freeMaxKm} կմ)` : ''}։
               </li>
             )}
             <li>Արագ առաքում {deliveryDuration}-ում · Վճարումը՝ կանխիկ կամ քարտով։</li>

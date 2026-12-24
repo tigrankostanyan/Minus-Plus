@@ -32,9 +32,9 @@ const SIZE_CLASSES = {
   },
   lg: {
     wrap: 'h-11',
-    btn: 'px-3.5',
+    btn: 'px-2.5 min-[360px]:px-3.5',
     icon: 'h-4 w-4',
-    label: 'min-w-8 text-sm',
+    label: 'min-w-6 text-sm min-[360px]:min-w-8',
   },
 }
 

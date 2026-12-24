@@ -96,7 +96,7 @@ function ContactPage() {
       </div>
 
       <div className="overflow-hidden rounded-[10px] border border-[#E5E8EC] bg-white shadow-[0_10px_28px_-18px_rgba(20,45,35,0.14)] lg:grid lg:grid-cols-12">
-        <div className="flex flex-col justify-between gap-6 p-4 min-[360px]:p-6 sm:p-8 lg:col-span-5">
+        <div className="flex min-w-0 flex-col justify-between gap-6 p-4 min-[360px]:p-6 sm:p-8 lg:col-span-5">
           <div className="space-y-4">
             <h2 className="text-lg font-extrabold text-[#17252D] sm:text-xl">
               Մեր խանութը քարտեզի վրա
@@ -107,9 +107,9 @@ function ContactPage() {
                 <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#E7FCF2] text-[#0E9F5A]">
                   <MapPin className="h-4.5 w-4.5" />
                 </span>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-semibold text-[#8D9299]">Հասցե</p>
-                  <p className="font-bold text-[#17252D]">{address}</p>
+                  <p className="break-words font-bold text-[#17252D]">{address}</p>
                 </div>
               </div>
 
@@ -117,9 +117,9 @@ function ContactPage() {
                 <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#E7FCF2] text-[#0E9F5A]">
                   <Clock className="h-4.5 w-4.5" />
                 </span>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-semibold text-[#8D9299]">Աշխատանքային ժամեր</p>
-                  <p className="font-bold text-[#17252D]">{hours}</p>
+                  <p className="break-words font-bold text-[#17252D]">{hours}</p>
                 </div>
               </div>
 
@@ -128,9 +128,9 @@ function ContactPage() {
                   <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#E7FCF2] text-[#0E9F5A]">
                     <Phone className="h-4.5 w-4.5" />
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-semibold text-[#8D9299]">Հեռախոս</p>
-                    <a href={telHref} className="font-bold text-[#0E9F5A] hover:underline">
+                    <a href={telHref} className="break-all font-bold text-[#0E9F5A] hover:underline">
                       {phone}
                     </a>
                   </div>
@@ -164,18 +164,19 @@ function ContactPage() {
           </div>
         </div>
 
-        <div className="min-h-[320px] bg-[#F4F8F6] lg:col-span-7 lg:min-h-[420px]">
+        <div className="min-h-[320px] min-w-0 overflow-hidden bg-[#F4F8F6] lg:col-span-7 lg:min-h-[420px]">
           <iframe
             title="Plus-Minus խանութի քարտեզ"
             src={mapEmbedUrl}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
-            className="h-full min-h-[320px] w-full border-0 lg:min-h-[420px]"
+            style={{ width: '100%', maxWidth: '100%' }}
+            className="block h-full min-h-[320px] w-full max-w-full border-0 lg:min-h-[420px]"
           />
         </div>
       </div>
 
-      <section className="mt-8 overflow-hidden rounded-[10px] border border-[#E5E8EC] bg-white p-6 shadow-[0_10px_28px_-18px_rgba(20,45,35,0.1)] sm:p-8">
+      <section className="mt-8 overflow-hidden rounded-[10px] border border-[#E5E8EC] bg-white p-4 shadow-[0_10px_28px_-18px_rgba(20,45,35,0.1)] min-[360px]:p-6 sm:p-8">
         <div className="max-w-xl">
           <h2 className="text-lg font-extrabold text-[#17252D] sm:text-xl">
             Ուղարկել հաղորդագրություն
@@ -282,7 +283,7 @@ function ContactPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="btn-primary gap-2 px-6 py-3 text-sm disabled:opacity-60"
+              className="btn-primary w-full gap-2 px-6 py-3 text-sm disabled:opacity-60 sm:w-auto"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

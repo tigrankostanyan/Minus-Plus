@@ -79,6 +79,7 @@ export interface CreateOrderApiInput {
   address: string
   deliveryDistrict: string
   expectedDeliveryFee?: number
+  expectedDeliveryDistanceKm?: number
   payment: CheckoutPaymentMethod
   notes?: string
   location?: OrderLocation
@@ -101,6 +102,8 @@ export type CreateOrderApiResult =
       subtotal?: number
       deliveryFee?: number
       deliveryDistanceKm?: number
+      deliveryFeePerKm?: number | null
+      deliveryDistanceSource?: 'road' | 'estimate' | 'direct' | null
       total: number
       status: OrderStatus
       deliveryTimeframe: string | null
@@ -121,6 +124,8 @@ export async function createOrderApi(
       subtotal?: number
       deliveryFee?: number
       deliveryDistanceKm?: number
+      deliveryFeePerKm?: number | null
+      deliveryDistanceSource?: 'road' | 'estimate' | 'direct' | null
       total?: number
       status?: string
       deliveryTimeframe?: string | null
@@ -144,6 +149,16 @@ export async function createOrderApi(
       data.order.deliveryDistanceKm !== null &&
       Number.isFinite(Number(data.order.deliveryDistanceKm))
         ? { deliveryDistanceKm: Number(data.order.deliveryDistanceKm) }
+        : {}),
+      ...(data.order.deliveryFeePerKm !== undefined &&
+      data.order.deliveryFeePerKm !== null &&
+      Number.isFinite(Number(data.order.deliveryFeePerKm))
+        ? { deliveryFeePerKm: Number(data.order.deliveryFeePerKm) }
+        : {}),
+      ...(data.order.deliveryDistanceSource === 'road' ||
+      data.order.deliveryDistanceSource === 'estimate' ||
+      data.order.deliveryDistanceSource === 'direct'
+        ? { deliveryDistanceSource: data.order.deliveryDistanceSource }
         : {}),
       total: Number(data.order.total ?? 0),
       status: normalizeOrderStatus(String(data.order.status ?? 'PENDING_APPROVAL')),

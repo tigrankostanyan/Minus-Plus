@@ -187,6 +187,8 @@ export interface OrderRecord {
   discountAmount?: number
   deliveryFee?: number
   deliveryDistanceKm?: number | null
+  deliveryFeePerKm?: number | null
+  deliveryDistanceSource?: 'road' | 'estimate' | 'direct' | null
   total: number
   itemCount: number
   status: OrderStatus
@@ -221,6 +223,8 @@ export interface StoreContact {
   workingHours?: { daily?: string; deliveryDuration?: string } | null
   deliveryDuration?: string
   freeDeliveryThreshold: number
+  freeDeliveryMaxKm?: number | null
+  maxDeliveryDistanceKm?: number
   deliveryFee: number
   deliveryFeePerKm?: number
   storeLat?: number

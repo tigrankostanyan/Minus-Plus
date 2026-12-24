@@ -53,7 +53,17 @@ module.exports = (con, DataTypes) => {
     freeDeliveryThreshold: {
       type: DataTypes.INTEGER,
       allowNull: false,
-      defaultValue: 10000,
+      defaultValue: 0,
+    },
+    freeDeliveryMaxKm: {
+      type: DataTypes.DECIMAL(6, 1),
+      allowNull: true,
+      defaultValue: null,
+    },
+    maxDeliveryDistanceKm: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 300,
     },
     deliveryFee: {
       type: DataTypes.INTEGER,

@@ -70,6 +70,17 @@ async function createOrder(body) {
         })()
       : null;
 
+  const rawExpectedDistanceKm = body?.expectedDeliveryDistanceKm;
+  const expectedDeliveryDistanceKm =
+    rawExpectedDistanceKm !== undefined &&
+    rawExpectedDistanceKm !== null &&
+    rawExpectedDistanceKm !== ""
+      ? (() => {
+          const n = Number(rawExpectedDistanceKm);
+          return Number.isFinite(n) && n >= 0 ? Math.round(n * 10) / 10 : null;
+        })()
+      : null;
+
   const location = parseOrderLocation(body);
   const deliveryRules = await getDeliveryRules();
   const useDistancePricing =
@@ -78,6 +89,8 @@ async function createOrder(body) {
 
   let deliveryDistrict;
   let deliveryDistanceKm = null;
+  let deliveryFeePerKm = null;
+  let deliveryDistanceSource = null;
   if (useDistancePricing) {
     if (location.locationLat === null || location.locationLng === null) {
       throw new AppError("Խնդրում ենք նշել առաքման վայրը քարտեզի վրա", 400);
@@ -87,8 +100,20 @@ async function createOrder(body) {
       storeLng: deliveryRules.storeLng,
       destLat: location.locationLat,
       destLng: location.locationLng,
+      maxDistanceKm: deliveryRules.maxDeliveryDistanceKm,
     });
     deliveryDistanceKm = distanceResult.distanceKm;
+    deliveryDistanceSource = distanceResult.source;
+    deliveryFeePerKm = deliveryRules.deliveryFeePerKm;
+    if (
+      expectedDeliveryDistanceKm !== null &&
+      Math.abs(expectedDeliveryDistanceKm - deliveryDistanceKm) >= 0.1
+    ) {
+      throw new AppError(
+        "Առաքման երթուղու հեռավորությունը և արժեքը թարմացվել են։ Խնդրում ենք ստուգել ամփոփումը և կրկին հաստատել։",
+        409,
+      );
+    }
     const resolvedFirstPart = location.locationResolvedAddress
       ? location.locationResolvedAddress.split(",")[0].trim().slice(0, 100)
       : "";
@@ -115,6 +140,7 @@ async function createOrder(body) {
             distanceKm: deliveryDistanceKm,
             feePerKm: deliveryRules.deliveryFeePerKm,
             freeThreshold: deliveryRules.freeThreshold,
+            freeMaxKm: deliveryRules.freeDeliveryMaxKm,
           })
         : calculateStandardDeliveryFee(subtotal, deliveryRules);
       if (expectedDeliveryFee !== null && expectedDeliveryFee !== deliveryFee) {
@@ -156,6 +182,8 @@ async function createOrder(body) {
           discountAmount: 0,
           deliveryFee,
           deliveryDistanceKm,
+          deliveryFeePerKm,
+          deliveryDistanceSource,
           total,
           itemCount,
           status: ORDER_STATUS.PENDING_APPROVAL,

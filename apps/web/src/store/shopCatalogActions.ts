@@ -106,6 +106,15 @@ export function createCatalogActions({
         ...(input.notes ? { notes: input.notes } : {}),
         ...(typeof input.subtotal === 'number' ? { subtotal: input.subtotal } : {}),
         ...(typeof input.deliveryFee === 'number' ? { deliveryFee: input.deliveryFee } : {}),
+        ...(input.deliveryDistanceKm !== undefined
+          ? { deliveryDistanceKm: input.deliveryDistanceKm }
+          : {}),
+        ...(input.deliveryFeePerKm !== undefined
+          ? { deliveryFeePerKm: input.deliveryFeePerKm }
+          : {}),
+        ...(input.deliveryDistanceSource !== undefined
+          ? { deliveryDistanceSource: input.deliveryDistanceSource }
+          : {}),
         total: input.total ?? current.totals.cartTotal,
         itemCount: orderedItemCount,
         status: input.status ?? 'PENDING_APPROVAL',

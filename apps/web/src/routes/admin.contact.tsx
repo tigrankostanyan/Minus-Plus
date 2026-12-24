@@ -81,6 +81,10 @@ function AdminContactPage() {
             <DeliveryAndSocialCard
               freeDeliveryThreshold={contact.freeDeliveryThreshold}
               onFreeDeliveryThresholdChange={contact.setFreeDeliveryThreshold}
+              freeDeliveryMaxKm={contact.freeDeliveryMaxKm}
+              onFreeDeliveryMaxKmChange={contact.setFreeDeliveryMaxKm}
+              maxDeliveryDistanceKm={contact.maxDeliveryDistanceKm}
+              onMaxDeliveryDistanceKmChange={contact.setMaxDeliveryDistanceKm}
               deliveryFeePerKm={contact.deliveryFeePerKm}
               onDeliveryFeePerKmChange={contact.setDeliveryFeePerKm}
               deliveryDuration={contact.deliveryDuration}

@@ -2,7 +2,12 @@ import { Link } from '@tanstack/react-router'
 import { ArrowRight, Truck } from 'lucide-react'
 import { scrollPageToTop } from '~/lib/smoothScroll'
 import type { StoreContact } from '~/types/shop'
-import { freeDeliveryText } from '~/utils/format'
+import {
+  getDeliveryFeePerKm,
+  getFreeDeliveryMaxKm,
+  getMaxDeliveryDistanceKm,
+} from '~/utils/deliveryDistance'
+import { formatDram, freeDeliveryText } from '~/utils/format'
 import { FooterSocialLinks, type FooterSocialLink } from './FooterSocialLinks'
 
 interface FooterPromoColumnProps {
@@ -49,8 +54,8 @@ export function FooterPromoColumn({
         </h3>
         <p className="relative z-10 mt-1.5 text-xs leading-relaxed text-white/90">
           {freeThreshold > 0
-            ? `${freeDeliveryText(freeThreshold)}։`
-            : 'Պատվիրեք օնլայն և ստացեք անմիջապես ձեր դռան մոտ։'}
+            ? `${freeDeliveryText(freeThreshold)}${getFreeDeliveryMaxKm(contact) ? ` (մինչև ${getFreeDeliveryMaxKm(contact)} կմ)` : ''}։`
+            : `Առաքում ըստ կմ-ի՝ ${formatDram(getDeliveryFeePerKm(contact))}/կմ (մինչև ${getMaxDeliveryDistanceKm(contact)} կմ)։`}
         </p>
 
         <Link

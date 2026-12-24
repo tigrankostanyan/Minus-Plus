@@ -42,6 +42,17 @@ export function CheckoutDoneStep({ order, onClose }: CheckoutDoneStepProps) {
           <span className="font-semibold text-[#253D4E]">Վճարման եղանակ՝</span>
           <span>{getPaymentMethodLabel(order.payment)}</span>
         </div>
+        {order.deliveryDistanceKm !== undefined && order.deliveryDistanceKm !== null && (
+          <div className="flex justify-between gap-2">
+            <span className="font-semibold text-[#253D4E]">Առաքում՝</span>
+            <span>
+              {order.deliveryDistanceKm} կմ
+              {order.deliveryDistanceSource === 'estimate' ? ' (մոտավոր)' : ''}
+              {order.deliveryFeePerKm ? ` · ${formatDram(order.deliveryFeePerKm)}/կմ` : ''} ·{' '}
+              {(order.deliveryFee ?? 0) > 0 ? formatDram(order.deliveryFee) : 'Անվճար'}
+            </span>
+          </div>
+        )}
         <div className="flex items-center justify-between border-t border-[#E6ECE9] pt-2">
           <span className="font-bold text-[#253D4E]">Ընդամենը՝</span>
           <strong className="text-sm text-[#0E9F5A]">{formatDram(order.total)}</strong>

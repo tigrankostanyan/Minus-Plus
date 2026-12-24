@@ -34,8 +34,8 @@ export function OrdersToolbar({
   onOpenReview,
 }: OrdersToolbarProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] px-6 pt-4">
-      <div className="flex flex-wrap items-center gap-5">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] px-3 pt-3 sm:px-6 sm:pt-4">
+      <div className="flex w-full items-center gap-4 overflow-x-auto sm:w-auto sm:flex-wrap sm:gap-5">
         {STATUS_TABS.map((tab) => {
           const active = statusFilter === tab.value
           return (
@@ -43,7 +43,7 @@ export function OrdersToolbar({
               key={tab.value}
               type="button"
               onClick={() => onStatusChange(tab.value)}
-              className={`border-b-2 pb-3.5 text-xs font-semibold transition-colors ${
+              className={`shrink-0 whitespace-nowrap border-b-2 pb-3 text-xs font-semibold transition-colors sm:pb-3.5 ${
                 active
                   ? 'border-[#10B468] font-bold text-[#1A2433]'
                   : 'border-transparent text-[#64748B] hover:text-[#1A2433]'
@@ -55,7 +55,7 @@ export function OrdersToolbar({
         })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 pb-3">
+      <div className="flex w-full flex-wrap items-center gap-2 pb-3 sm:w-auto">
         <span
           title={sseConnected ? 'Իրական ժամանակի կապը ակտիվ է' : 'Ավտոմատ թարմացում (polling)...'}
           className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
@@ -82,7 +82,7 @@ export function OrdersToolbar({
           </button>
         )}
 
-        <label className="relative block min-w-[200px]">
+        <label className="relative block w-full min-w-0 sm:w-auto sm:min-w-[200px]">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
           <input
             type="search"
@@ -91,11 +91,11 @@ export function OrdersToolbar({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Համար, անուն, հեռախոս"
             aria-label="Որոնել պատվերներ"
-            className="h-8 w-full rounded-lg border border-[#E5E7EB] bg-white pl-8 pr-2.5 text-xs text-[#1A2433] outline-none placeholder:text-[#94A3B8] focus:border-[#10B468]"
+            className="h-9 w-full rounded-lg border border-[#E5E7EB] bg-white pl-8 pr-2.5 text-xs text-[#1A2433] outline-none placeholder:text-[#94A3B8] focus:border-[#10B468] sm:h-8"
           />
         </label>
 
-        <div className="min-w-[175px]">
+        <div className="w-full min-w-0 sm:w-auto sm:min-w-[175px]">
           <AdminSelect
             size="sm"
             value={paymentFilter}

@@ -7,9 +7,9 @@ import { useStoreConfig } from '~/context/StoreConfigContext'
 import { fetchAboutSettings } from '~/services/productService'
 import { buildCanonicalUrl } from '~/utils/canonical'
 
-const PAGE_TITLE = 'Մեր մասին | Plus-Minus Առցանց խանութ'
+const PAGE_TITLE = 'Մեր մասին — PlusMinus.am'
 const PAGE_DESCRIPTION =
-  '«Plus-Minus» Առցանց խանութ՝ ամենօրյա տնտեսական և անհրաժեշտ ապրանքներ, մատչելի գներ և արագ առաքում Ք․ Արթիկում ու հարակից համայնքներում։'
+  'PlusMinus.am-ը ժամանակակից օնլայն առևտրային հարթակ է՝ առաջին անհրաժեշտության ապրանքների լայն տեսականիով, շուկայականից ցածր գներով, արագ առաքմամբ և Click & Collect ծառայությամբ Արթիկում։'
 
 export const Route = createFileRoute('/about')({
   loader: () => fetchAboutSettings(),

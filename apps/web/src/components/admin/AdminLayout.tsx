@@ -141,7 +141,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
         />
 
-        <main className="w-full flex-1 px-5 pt-2 pb-8 sm:px-6 lg:px-8">
+        <main className="w-full min-w-0 flex-1 px-3 pt-2 pb-8 sm:px-6 lg:px-8">
           <div key={pathname} className="admin-page-enter">
             {children}
           </div>

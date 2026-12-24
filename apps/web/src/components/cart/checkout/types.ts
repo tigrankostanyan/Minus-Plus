@@ -33,6 +33,10 @@ export type PendingOrderPayload = {
   subtotal: number
   deliveryFee: number
   deliveryDistanceKm?: number
+  deliveryFeePerKm?: number
+  deliveryDistanceSource?: 'road' | 'estimate' | 'direct'
+  isFreeDelivery?: boolean
+  priceChanged?: boolean
   total: number
 }
 

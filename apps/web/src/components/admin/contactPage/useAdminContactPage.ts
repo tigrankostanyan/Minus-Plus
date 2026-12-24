@@ -51,8 +51,10 @@ export function useAdminContactPage() {
   const [instagram, setInstagram] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
   const [telegram, setTelegram] = useState('')
-  const [freeDeliveryThreshold, setFreeDeliveryThreshold] = useState('10000')
-  const [deliveryFee, setDeliveryFee] = useState('800')
+  const [freeDeliveryThreshold, setFreeDeliveryThreshold] = useState('0')
+  const [freeDeliveryMaxKm, setFreeDeliveryMaxKm] = useState('')
+  const [maxDeliveryDistanceKm, setMaxDeliveryDistanceKm] = useState('300')
+  const [deliveryFee, setDeliveryFee] = useState('0')
   const [deliveryFeePerKm, setDeliveryFeePerKm] = useState('100')
   const [storeLat, setStoreLat] = useState(40.6175)
   const [storeLng, setStoreLng] = useState(43.965)
@@ -84,8 +86,16 @@ export function useAdminContactPage() {
         setInstagram(contact.instagram || '')
         setWhatsapp(contact.whatsapp || '')
         setTelegram(contact.telegram || '')
-        setFreeDeliveryThreshold(String(contact.freeDeliveryThreshold ?? 10000))
-        setDeliveryFee(String(contact.deliveryFee ?? 800))
+        setFreeDeliveryThreshold(String(contact.freeDeliveryThreshold ?? 0))
+        setFreeDeliveryMaxKm(
+          contact.freeDeliveryMaxKm !== undefined &&
+            contact.freeDeliveryMaxKm !== null &&
+            Number(contact.freeDeliveryMaxKm) > 0
+            ? String(contact.freeDeliveryMaxKm)
+            : '',
+        )
+        setMaxDeliveryDistanceKm(String(contact.maxDeliveryDistanceKm ?? 300))
+        setDeliveryFee(String(contact.deliveryFee ?? 0))
         setDeliveryFeePerKm(String(contact.deliveryFeePerKm ?? 100))
         const lat = Number(contact.storeLat)
         const lng = Number(contact.storeLng)
@@ -127,8 +137,13 @@ export function useAdminContactPage() {
           daily: workingHours.trim() || '09:00 - 23:00',
           deliveryDuration: deliveryDuration.trim() || '35-50 րոպե',
         },
-        freeDeliveryThreshold: Math.max(0, Number(freeDeliveryThreshold) || 0),
-        deliveryFee: Math.max(0, Number(deliveryFee) || 0),
+        freeDeliveryThreshold: Math.max(0, Math.round(Number(freeDeliveryThreshold) || 0)),
+        freeDeliveryMaxKm:
+          Number(freeDeliveryThreshold) > 0 && Number(freeDeliveryMaxKm) > 0
+            ? Math.round(Number(freeDeliveryMaxKm) * 10) / 10
+            : null,
+        maxDeliveryDistanceKm: Math.max(1, Math.min(1000, Math.round(Number(maxDeliveryDistanceKm) || 300))),
+        deliveryFee: Math.max(0, Math.round(Number(deliveryFee) || 0)),
         deliveryFeePerKm: Math.max(0, Math.round(Number(deliveryFeePerKm) || 0)),
         storeLat: Number(storeLat.toFixed(7)),
         storeLng: Number(storeLng.toFixed(7)),
@@ -226,6 +241,10 @@ export function useAdminContactPage() {
     setTelegram,
     freeDeliveryThreshold,
     setFreeDeliveryThreshold,
+    freeDeliveryMaxKm,
+    setFreeDeliveryMaxKm,
+    maxDeliveryDistanceKm,
+    setMaxDeliveryDistanceKm,
     deliveryFee,
     setDeliveryFee,
     deliveryFeePerKm,

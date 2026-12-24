@@ -1,19 +1,19 @@
 import { memo } from 'react'
 import { BadgePercent, Leaf, RefreshCw, Truck } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
+import { getDeliveryFeePerKm, getFreeDeliveryMaxKm } from '~/utils/deliveryDistance'
 import { formatDram, freeDeliveryText } from '~/utils/format'
 
 export const ServiceHighlights = memo(function ServiceHighlights() {
   const { contact } = useStoreConfig()
-  const freeThreshold =
-    typeof contact?.freeDeliveryThreshold === 'number'
-      ? contact.freeDeliveryThreshold
-      : 10000
+  const feePerKm = getDeliveryFeePerKm(contact)
+  const freeThreshold = Math.max(0, Number(contact?.freeDeliveryThreshold ?? 0))
+  const freeMaxKm = getFreeDeliveryMaxKm(contact)
 
   const deliveryDesc =
-    freeThreshold === 0
-      ? 'Անվճար առաքում բոլոր պատվերների դեպքում'
-      : freeDeliveryText(freeThreshold)
+    freeThreshold > 0
+      ? `${freeDeliveryText(freeThreshold)}${freeMaxKm ? ` (մինչև ${freeMaxKm} կմ)` : ''}`
+      : `Առաքում ըստ կմ-ի՝ ${formatDram(feePerKm)}/կմ (մինչև ${contact?.maxDeliveryDistanceKm ?? 300} կմ)`
 
   const highlights = [
     {

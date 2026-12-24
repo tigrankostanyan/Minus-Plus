@@ -13,6 +13,7 @@ import {
 } from '~/store/deliveryLocationStore'
 import { useDeviceLocation } from '~/store/deviceLocationStore'
 import type { CheckoutPaymentMethod, OrderRecord } from '~/types/shop'
+import { composeOrderDeliveryAddress } from '~/utils/deliveryDistance'
 import type { PersistedIdempotencyEntry } from '~/utils/idempotency'
 import { isValidArmenianPhone } from '~/utils/phone'
 import {
@@ -114,10 +115,15 @@ export function useCheckoutFlow({
   const handleNameChange = (value: string) => { setName(value); clearFieldError('name') }
   const handlePhoneChange = (value: string) => { setPhone(value); clearFieldError('phone') }
 
+  const isWaitingForQuote =
+    Boolean(selection.location) &&
+    !selection.quoteError &&
+    (selection.quoting || !effectiveQuote)
+
   const handleContinueToConfirm = (e: FormEvent) => {
     e.preventDefault()
     if (submitting) return
-    if (!selection.location || !effectiveQuote) {
+    if (!selection.location) {
       setError('Խնդրում ենք նշել առաքման վայրը քարտեզի վրա։')
       return
     }
@@ -125,11 +131,22 @@ export function useCheckoutFlow({
       setError(selection.quoteError)
       return
     }
+    if (selection.quoting || !effectiveQuote) {
+      setError('Հաշվում ենք երթուղին… Խնդրում ենք սպասել մինչև հաշվարկի ավարտը։')
+      return
+    }
+
+    const baseConfirmedAddress =
+      selection.location.resolvedAddress?.trim() || selection.address.trim()
+    const combinedAddress = composeOrderDeliveryAddress(
+      baseConfirmedAddress,
+      selection.addressDetails,
+    )
 
     const { trimmedName, trimmedPhone, finalAddress, errors } = validateCheckoutFields({
       name,
       phone,
-      address: selection.address,
+      address: combinedAddress,
       location: selection.location,
       fallbackDistrict: derivedDistrict,
     })
@@ -165,6 +182,9 @@ export function useCheckoutFlow({
       subtotal: cartSubtotal,
       deliveryFee: effectiveQuote.deliveryFee,
       deliveryDistanceKm: effectiveQuote.distanceKm,
+      deliveryFeePerKm: effectiveQuote.feePerKm,
+      deliveryDistanceSource: effectiveQuote.source,
+      isFreeDelivery: effectiveQuote.isFree,
       total,
     })
     setError(null)
@@ -264,11 +284,12 @@ export function useCheckoutFlow({
     !selection.quoteError &&
     name.trim().length >= 2 &&
     isValidArmenianPhone(phone) &&
-    (selection.address.trim().length >= 4 || Boolean(selection.location))
+    ((selection.location?.resolvedAddress || selection.address).trim().length >= 4 ||
+      Boolean(selection.location))
 
   return {
     step, contact, cartSubtotal, name, phone, notes, payment, website,
-    selection, effectiveQuote, error, fieldErrors, pendingOrder, submittedOrder,
+    selection, effectiveQuote, isWaitingForQuote, error, fieldErrors, pendingOrder, submittedOrder,
     canContinue, turnstileConfig, turnstileResetKey: turnstileState.resetKey,
     nameInputRef, phoneInputRef, addressInputRef,
     setNotes, setPayment, setWebsite,

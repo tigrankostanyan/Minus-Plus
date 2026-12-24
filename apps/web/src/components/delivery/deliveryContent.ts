@@ -11,6 +11,11 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { FaqItem, StoreContact } from '~/types/shop'
+import {
+  getDeliveryFeePerKm,
+  getFreeDeliveryMaxKm,
+  getMaxDeliveryDistanceKm,
+} from '~/utils/deliveryDistance'
 import { matchServedZone, normalizeDeliveryConfig } from '~/utils/deliveryZones'
 import { serializeJsonLd } from '~/utils/safeHtml'
 
@@ -30,11 +35,14 @@ export interface DeliveryPageData {
   workingHours: string
   deliveryDuration: string
   defaultDistrict: string
-  deliveryFee: number
+  feePerKm: number
+  maxDistanceKm: number
   freeThreshold: number
+  freeMaxKm: number | null
   zones: string[]
-  formattedFee: string
+  formattedPerKm: string
   formattedThreshold: string
+  freeClause: string
   trustFeatures: DeliveryFeatureItem[]
   serviceCards: DeliveryServiceCard[]
   whyChooseItems: DeliveryFeatureItem[]
@@ -55,22 +63,33 @@ export function buildDeliveryPageData(
   const workingHours = contact?.workingHours?.daily?.trim() || '09:00–23:00'
   const deliveryDuration = config.deliveryDuration
   const defaultDistrict = config.defaultZone
-  const deliveryFee = config.deliveryFee
-  const freeThreshold = config.freeDeliveryThreshold
+  const feePerKm = getDeliveryFeePerKm(contact)
+  const maxDistanceKm = getMaxDeliveryDistanceKm(contact)
+  const rawFreeThreshold = contact?.freeDeliveryThreshold
+  const freeThreshold =
+    rawFreeThreshold !== undefined && rawFreeThreshold !== null && Number.isFinite(Number(rawFreeThreshold))
+      ? Math.max(0, Math.round(Number(rawFreeThreshold)))
+      : 0
+  const freeMaxKm = getFreeDeliveryMaxKm(contact)
   const zones = config.zones
 
-  const formattedFee =
-    deliveryFee === 0 ? 'Անվճար' : `${deliveryFee.toLocaleString('en-US')} ֏`
+  const formattedPerKm = `${feePerKm.toLocaleString('en-US')} ֏`
   const formattedThreshold =
-    freeThreshold === 0
-      ? 'բոլոր պատվերների համար'
-      : `${freeThreshold.toLocaleString('en-US')} ֏ և ավելի արժեքով պատվերների դեպքում`
+    freeThreshold > 0
+      ? `${freeThreshold.toLocaleString('en-US')} ֏ և ավելի արժեքով պատվերների դեպքում`
+      : ''
+  const freeClause =
+    freeThreshold > 0
+      ? freeMaxKm
+        ? `անվճար առաքում՝ ${formattedThreshold} (մինչև ${freeMaxKm} կմ)`
+        : `անվճար առաքում՝ ${formattedThreshold}`
+      : 'հաշվարկը միշտ կատարվում է ըստ կիլոմետրի'
 
   const trustFeatures: DeliveryFeatureItem[] = [
     {
       icon: Truck,
-      title: 'Արագ առաքում',
-      desc: `Ստացեք Ձեր պատվերը ${deliveryDuration}-ում`,
+      title: 'Թափանցիկ հաշվարկ',
+      desc: `${formattedPerKm}/կմ՝ ըստ քարտեզի երթուղու`,
     },
     {
       icon: ShieldCheck,
@@ -92,18 +111,18 @@ export function buildDeliveryPageData(
   const serviceCards: DeliveryServiceCard[] = [
     {
       icon: Truck,
-      title: 'Ստանդարտ առաքում',
+      title: 'Առաքում ըստ կիլոմետրի',
       desc:
-        freeThreshold === 0
-          ? `Ամենօրյա մթերքների անվճար առաքում ${defaultDistrict}-ում և բոլոր համայնքներում։`
-          : `Ամենօրյա մթերքների առաքում միասնական ${formattedFee} սակագնով, անվճար առաքում՝ ${formattedThreshold}։`,
+        freeThreshold > 0
+          ? `Առաքման արժեքը հաշվարկվում է ըստ քարտեզի ճանապարհային հեռավորության՝ ${formattedPerKm}/կմ (մինչև ${maxDistanceKm} կմ), ${freeClause}։`
+          : `Առաքման արժեքը հաշվարկվում է ըստ քարտեզի ճանապարհային հեռավորության՝ ${formattedPerKm}/կմ դրույքով (մինչև ${maxDistanceKm} կմ)։`,
       linkLabel: 'Սկսել գնումները',
       to: '/shop',
     },
     {
       icon: Clock,
-      title: 'Էքսպրես առաքում',
-      desc: `Շտապ պատվերների արագ հավաքագրում և առաքում ընդամենը ${deliveryDuration}-ի ընթացքում։`,
+      title: 'Արագ առաքում',
+      desc: `${defaultDistrict}-ում և հարակից համայնքներում միջին առաքման տևողությունը՝ ${deliveryDuration}։ Ավելի հեռավոր ուղղությունները հաշվարկվում են ըստ երթուղու։`,
       linkLabel: 'Հաճախ տրվող հարցեր',
       href: '#delivery-faq',
     },
@@ -119,11 +138,11 @@ export function buildDeliveryPageData(
   const whyChooseItems: DeliveryFeatureItem[] = [
     {
       icon: BadgePercent,
-      title: 'Մատչելի սակագներ',
+      title: 'Արդար սակագներ',
       desc:
-        freeThreshold === 0
-          ? 'Լիովին անվճար առաքում բոլոր պատվերների համար'
-          : `Միասնական ${formattedFee} սակագին և անվճար առաքում՝ ${formattedThreshold}`,
+        freeThreshold > 0
+          ? `${formattedPerKm}/կմ ըստ երթուղու, ${freeClause}`
+          : `${formattedPerKm}/կմ՝ վճարում եք միայն իրական ճանապարհի համար`,
     },
     {
       icon: ShoppingBag,
@@ -164,11 +183,14 @@ export function buildDeliveryPageData(
     workingHours,
     deliveryDuration,
     defaultDistrict,
-    deliveryFee,
+    feePerKm,
+    maxDistanceKm,
     freeThreshold,
+    freeMaxKm,
     zones,
-    formattedFee,
+    formattedPerKm,
     formattedThreshold,
+    freeClause,
     trustFeatures,
     serviceCards,
     whyChooseItems,

@@ -1,6 +1,10 @@
 import { getAboutImageUrl, getCategoryImageUrl, getSubcategoryImageUrl } from '~/lib/media'
 import type { AboutInfo, Category, StoreContact } from '~/types/shop'
-import { extractBrandName } from '~/utils/brand'
+import {
+  getDeliveryFeePerKm,
+  getFreeDeliveryMaxKm,
+  getMaxDeliveryDistanceKm,
+} from '~/utils/deliveryDistance'
 
 export const DEAL_CARD_IMAGE =
   'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=240&q=80'
@@ -43,29 +47,28 @@ export interface AboutPageData {
 }
 
 const DEFAULT_PARAGRAPHS = [
-  'PlusMinus.am-ը ժամանակակից առցանց առևտրային հարթակ է, որի գործունեության հիմքում մատչելի, հասանելի և հարմարավետ գնումների կազմակերպումն է։',
-  'Մեր նպատակն է սպառողներին առաջարկել ապրանքների ձեռքբերման պարզ և արդյունավետ հնարավորություն՝ համադրելով մատչելի գները, սպասարկման որակը և հաճախորդների կարիքներին համապատասխանող ծառայությունները։',
-  'PlusMinus ընկերությունը հանդիսանում է մի շարք ընկերությունների պաշտոնական ներկայացուցիչը Արթիկ համայնքում։ Պաշտոնական համագործակցության և անմիջական ներկայացուցչության շնորհիվ մենք հնարավորություն ունենք մեր հաճախորդներին առաջարկելու ապրանքների առավել մատչելի գներ՝ բացառելով ավելորդ միջնորդավորված օղակները և ապահովելով շահավետ գնումների պայմաններ։',
+  'PlusMinus.am-ը ժամանակակից օնլայն առևտրային հարթակ է, որը ստեղծվել է մեկ պարզ նպատակով՝ դարձնել առօրյա գնումներն առավել մատչելի, արագ և հարմարավետ։',
+  'Մեզ մոտ դուք կգտնեք առաջին անհրաժեշտության ապրանքների լայն տեսականի՝ շուկայականից զգալիորեն ցածր գներով։',
 ]
 
 const DEFAULT_PRINCIPLES: AboutPrinciple[] = [
   {
     number: '01',
-    title: 'Առցանց գնումներ',
+    title: 'Մատչելի գներ առանց միջնորդների',
     description:
-      'Մեր կայքի միջոցով կարող եք ծանոթանալ առաջարկվող ապրանքատեսականուն և կատարել գնումներ՝ առանց խանութ այցելելու անհրաժեշտության։',
+      'Մենք համագործակցում ենք անմիջապես արտադրողների և խոշոր ներմուծողների հետ, ինչպես նաև հանդիսանում ենք մի շարք ընկերությունների պաշտոնական ներկայացուցիչը Արթիկ համայնքում։ Սա թույլ է տալիս մեր հաճախորդներին առաջարկել լավագույն գնային պայմանները և երաշխավորված որակ։',
   },
   {
     number: '02',
-    title: 'Առաքման ծառայություն',
+    title: 'Առաքման հարմարավետ ծառայություն',
     description:
-      'Կազմակերպում ենք պատվերների առաքում՝ ապահովելով ապրանքների հասանելիությունը հաճախորդի համար հարմար պայմաններով։',
+      'Պատվիրեք ձեզ անհրաժեշտ ապրանքներն առցանց՝ հաշված րոպեների ընթացքում, և մենք արագ կառաքենք դրանք ձեր նշված հասցեով։',
   },
   {
     number: '03',
-    title: 'Անհատական պատվերներ',
+    title: '«Պատվիրիր օնլայն, վերցրու խանութից» (Click & Collect)',
     description:
-      'Եթե փնտրում եք ապրանք, որը տվյալ պահին ներկայացված չէ մեր կայքում, կարող եք դիմել մեզ։ Մենք պատրաստ ենք կազմակերպել Ձեր նախընտրած ապրանքի ձեռքբերումը։',
+      'Չե՞ք ցանկանում հերթ կանգնել կամ ժամանակ ծախսել խանութում փնտրտուքների վրա։ Պարզապես ընտրեք ձեր նախընտրած ապրանքները կայքում, իսկ մենք նախօրոք կհավաքենք և կպատրաստենք ձեր պատվերը։ Դուք կարող եք մոտենալ մեր խանութ ձեզ հարմար ցանկացած ժամի և առանց սպասելու վերցնել պատրաստի փաթեթը։',
   },
 ]
 
@@ -117,7 +120,6 @@ export function buildAboutPageData(
   contact: StoreContact | null,
   categories: Category[] = [],
 ): AboutPageData {
-  const brandName = extractBrandName(contact?.companyName)
   const phone = contact?.phone?.trim() || ''
   const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined
   const defaultDistrict = contact?.defaultDeliveryDistrict?.trim() || 'Արթիկ'
@@ -125,8 +127,12 @@ export function buildAboutPageData(
     contact?.deliveryDuration?.trim() ||
     contact?.workingHours?.deliveryDuration?.trim() ||
     '35-50 րոպե'
-  const freeThreshold = contact?.freeDeliveryThreshold || 10000
+  const freeThreshold = Math.max(0, Number(contact?.freeDeliveryThreshold ?? 0))
+  const freeMaxKm = getFreeDeliveryMaxKm(contact)
+  const feePerKm = getDeliveryFeePerKm(contact)
+  const maxDistanceKm = getMaxDeliveryDistanceKm(contact)
   const formattedThreshold = formatNumber(freeThreshold)
+  const formattedPerKm = formatNumber(feePerKm)
   const rawWorkingHours = contact?.workingHours?.daily?.trim() || '09:00–23:00'
   const workingHoursDisplay = rawWorkingHours.replace(/\s*[-–—]\s*/, '–')
 
@@ -147,12 +153,19 @@ export function buildAboutPageData(
       suffix: '',
       description: `Պատվերների արագ հավաքագրում և առաքում՝ ${defaultDistrict}-ում և հարակից համայնքներում։`,
     },
-    {
-      eyebrow: 'ԱՆՎՃԱՐ ԱՌԱՔՈՒՄ',
-      value: formattedThreshold,
-      suffix: ' ֏',
-      description: `Անվճար առաքում՝ ${formattedThreshold} ֏ և ավելի արժեքով պատվերների դեպքում՝ ${defaultDistrict}-ում և հարակից համայնքներում։`,
-    },
+    freeThreshold > 0
+      ? {
+          eyebrow: 'ԱՆՎՃԱՐ ԱՌԱՔՈՒՄ',
+          value: formattedThreshold,
+          suffix: ' ֏',
+          description: `Անվճար առաքում՝ ${formattedThreshold} ֏ և ավելի արժեքով պատվերների դեպքում${freeMaxKm ? ` (մինչև ${freeMaxKm} կմ)` : ''}։`,
+        }
+      : {
+          eyebrow: 'ԱՌԱՔՈՒՄ ԸՍՏ ԿՄ-Ի',
+          value: formattedPerKm,
+          suffix: ' ֏/կմ',
+          description: `Թափանցիկ հաշվարկ՝ ըստ քարտեզի ճանապարհային հեռավորության (մինչև ${maxDistanceKm} կմ)։`,
+        },
     {
       eyebrow: 'ԱՇԽԱՏԱՆՔԱՅԻՆ ԺԱՄԵՐ',
       value: workingHoursDisplay,
@@ -206,24 +219,23 @@ export function buildAboutPageData(
         }))
       : DEFAULT_PRINCIPLES
 
-  const philosophyEyebrow = content?.philosophyEyebrow?.trim() || 'Սպասարկման տարբերակներ'
-  const philosophyTitle =
-    content?.philosophyTitle?.trim() || `Ինչո՞ւ են ընտրում ${brandName}-ը`
+  const philosophyEyebrow = content?.philosophyEyebrow?.trim() || 'Մեր առավելությունները'
+  const philosophyTitle = content?.philosophyTitle?.trim() || 'Ինչո՞ւ ընտրել մեզ'
   const philosophyDescription =
     content?.philosophyDescription?.trim() ||
-    'Մենք կարևորում ենք ոչ միայն ապրանքների առաջարկը, այլև դրանց ձեռքբերման գործընթացի հարմարավետությունը։ Այդ նպատակով մեր հաճախորդներին առաջարկում ենք սպասարկման մի քանի տարբերակ՝'
+    'Մենք հետևողական ենք մեր գործունեության հիմնական սկզբունքներին՝ մատչելի գներ, պատասխանատու սպասարկում, հաճախորդի պահանջների նկատմամբ անհատական մոտեցում և համագործակցության վստահելի պայմաններ։'
   const dealCardEyebrow =
     content?.dealCardEyebrow !== undefined ? content.dealCardEyebrow.trim() : ''
   const dealCardTitle =
     content?.dealCardTitle !== undefined ? content.dealCardTitle.trim() : ''
 
-  const ctaBadge = content?.ctaBadge?.trim() || 'Մեր սկզբունքները և նպատակը'
+  const ctaBadge = content?.ctaBadge?.trim() || 'Մեր նպատակը'
   const ctaTitle =
     content?.ctaTitle?.trim() || 'PlusMinus.am – Գները՝ մինուս, խնայողությունը՝ պլյուս։'
   const ctaDescription =
     content?.ctaDescription !== undefined
       ? content.ctaDescription.trim()
-      : 'Մենք հետևողական ենք մեր գործունեության հիմնական սկզբունքներին՝ մատչելի գներ, պատասխանատու սպասարկում, հաճախորդի պահանջների նկատմամբ անհատական մոտեցում և համագործակցության վստահելի պայմաններ։ PlusMinus-ի նպատակն է ձևավորել առևտրի ժամանակակից մշակույթ, որտեղ գնումների հասանելիությունը, ժամանակի խնայողությունն ու մատչելիությունը դառնում են առաջնահերթություն։'
+      : 'PlusMinus-ի նպատակն է ձևավորել առևտրի ժամանակակից մշակույթ, որտեղ գնումների հասանելիությունը, ժամանակի խնայողությունն ու մատչելիությունը դառնում են առաջնահերթություն։'
 
   const showcaseCards = buildShowcaseCards(about, categories)
 

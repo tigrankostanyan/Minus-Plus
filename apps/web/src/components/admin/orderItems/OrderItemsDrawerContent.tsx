@@ -54,6 +54,16 @@ export function OrderItemsDrawerContent({
   onZoomItem: (item: AdminOrderItem) => void
 }) {
   const mapsUrl = getSafeMapsUrl(order.locationMapsUrl, order.locationLat, order.locationLng)
+  const hasDist = order.deliveryDistanceKm !== undefined && order.deliveryDistanceKm !== null
+  const estSuffix = order.deliveryDistanceSource === 'estimate' ? ' (մոտավոր)' : ''
+  const distLabel = hasDist ? `${Number(order.deliveryDistanceKm)} կմ${estSuffix}` : ''
+  const deliveryTitle = hasDist
+    ? `Առաքում (${distLabel}${order.deliveryFeePerKm ? ` · ${formatDram(order.deliveryFeePerKm)}/կմ` : ''})՝`
+    : 'Առաքում՝'
+  const coordsText =
+    order.locationLat != null && order.locationLng != null
+      ? `(${Number(order.locationLat).toFixed(5)}, ${Number(order.locationLng).toFixed(5)})`
+      : null
 
   return (
     <>
@@ -78,9 +88,9 @@ export function OrderItemsDrawerContent({
           onClick={onClose}
           disabled={saving}
           aria-label="Փակել"
-          className="rounded-lg p-2 text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#1A2433] disabled:opacity-50"
+          className="-mr-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#1A2433] disabled:opacity-50"
         >
-          <X className="h-4 w-4" />
+          <X className="h-5 w-5" />
         </button>
       </div>
 
@@ -101,16 +111,12 @@ export function OrderItemsDrawerContent({
           <span className="truncate">{formatOrderFullAddress(order.deliveryDistrict, order.address)}</span>
         </span>
         {mapsUrl && (
-          <a
-            href={mapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-md bg-[#E6FCF1] px-2 py-0.5 text-[11px] font-semibold text-[#0E9F5A] hover:bg-[#D1FAE5]"
-          >
-            <span>{Number(order.deliveryDistanceKm) > 0 ? `Google Maps · ${Number(order.deliveryDistanceKm)} կմ` : 'Google Maps'}</span>
+          <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-md bg-[#E6FCF1] px-2 py-0.5 text-[11px] font-semibold text-[#0E9F5A] hover:bg-[#D1FAE5]">
+            <span>{distLabel ? `Google Maps · ${distLabel}` : 'Google Maps'}</span>
             <ExternalLink className="h-3 w-3" />
           </a>
         )}
+        {coordsText && <span className="text-[11px] tabular-nums text-[#64748B]">{coordsText}</span>}
       </div>
 
       <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
@@ -258,7 +264,7 @@ export function OrderItemsDrawerContent({
             </div>
           )}
           <div className="flex justify-between text-[#64748B]">
-            <span>Առաքում՝</span>
+            <span>{deliveryTitle}</span>
             <span className="font-semibold text-[#334155]">
               {order.deliveryFee > 0 ? formatDram(order.deliveryFee) : 'Անվճար'}
             </span>
@@ -268,26 +274,11 @@ export function OrderItemsDrawerContent({
             <span className="text-[#0E9F5A]">{formatDram(order.total)}</span>
           </div>
         </div>
-
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onSave}
-            disabled={saving}
-            className="inline-flex flex-1 items-center justify-center rounded-lg bg-[#10B468] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#0E9F5A] disabled:opacity-60"
-          >
-            {saving
-              ? 'Պահպանվում է…'
-              : order.status === 'PENDING_APPROVAL' && status === 'CONFIRMED'
-                ? 'Հաստատել'
-                : 'Պահպանել կարգավիճակը'}
+          <button type="button" onClick={onSave} disabled={saving} className="inline-flex flex-1 items-center justify-center rounded-lg bg-[#10B468] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#0E9F5A] disabled:opacity-60">
+            {saving ? 'Պահպանվում է…' : order.status === 'PENDING_APPROVAL' && status === 'CONFIRMED' ? 'Հաստատել' : 'Պահպանել կարգավիճակը'}
           </button>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="rounded-lg border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs font-semibold text-[#475569] transition-colors hover:bg-[#F1F5F9] disabled:opacity-60"
-          >
+          <button type="button" onClick={onClose} disabled={saving} className="rounded-lg border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs font-semibold text-[#475569] transition-colors hover:bg-[#F1F5F9] disabled:opacity-60">
             Փակել
           </button>
         </div>

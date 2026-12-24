@@ -142,6 +142,16 @@ module.exports = (con, DataTypes) => {
         type: DataTypes.DECIMAL(8, 2),
         allowNull: true,
       },
+      deliveryFeePerKm: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        defaultValue: null,
+      },
+      deliveryDistanceSource: {
+        type: DataTypes.STRING(16),
+        allowNull: true,
+        defaultValue: null,
+      },
       total: {
         type: DataTypes.INTEGER,
         allowNull: false,

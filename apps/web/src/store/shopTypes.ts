@@ -23,6 +23,9 @@ export interface PlaceOrderInput {
   notes?: string | null
   subtotal?: number
   deliveryFee?: number
+  deliveryDistanceKm?: number | null
+  deliveryFeePerKm?: number | null
+  deliveryDistanceSource?: 'road' | 'estimate' | 'direct' | null
   total?: number
   status?: OrderStatus
   deliveryTimeframe?: string | null
@@ -94,8 +97,8 @@ export const ZERO_TOTALS: CartTotals = {
 }
 
 export const DEFAULT_DELIVERY_RULES: DeliveryRules = {
-  freeDeliveryThreshold: 10000,
-  deliveryFee: 800,
+  freeDeliveryThreshold: 0,
+  deliveryFee: 0,
 }
 
 // Referentially stable snapshot for SSR useSyncExternalStore hydration

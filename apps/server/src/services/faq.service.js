@@ -30,19 +30,40 @@ function buildDefaultDeliveryFaqs(contact) {
     contact.workingHours.deliveryDuration.trim()
       ? contact.workingHours.deliveryDuration.trim()
       : "35-50 րոպե";
-  const deliveryFee =
-    typeof contact?.deliveryFee === "number" ? contact.deliveryFee : 800;
+  const feePerKm =
+    contact?.deliveryFeePerKm !== undefined &&
+    contact?.deliveryFeePerKm !== null &&
+    Number.isFinite(Number(contact.deliveryFeePerKm))
+      ? Math.max(0, Math.round(Number(contact.deliveryFeePerKm)))
+      : 100;
+  const maxDistanceKm =
+    contact?.maxDeliveryDistanceKm !== undefined &&
+    contact?.maxDeliveryDistanceKm !== null &&
+    Number.isFinite(Number(contact.maxDeliveryDistanceKm)) &&
+    Number(contact.maxDeliveryDistanceKm) > 0
+      ? Math.round(Number(contact.maxDeliveryDistanceKm))
+      : 300;
   const freeThreshold =
-    typeof contact?.freeDeliveryThreshold === "number"
-      ? contact.freeDeliveryThreshold
-      : 10000;
+    typeof contact?.freeDeliveryThreshold === "number" && Number.isFinite(contact.freeDeliveryThreshold)
+      ? Math.max(0, Math.round(contact.freeDeliveryThreshold))
+      : 0;
+  const freeMaxKm =
+    contact?.freeDeliveryMaxKm !== undefined &&
+    contact?.freeDeliveryMaxKm !== null &&
+    Number.isFinite(Number(contact.freeDeliveryMaxKm)) &&
+    Number(contact.freeDeliveryMaxKm) > 0
+      ? Math.round(Number(contact.freeDeliveryMaxKm) * 10) / 10
+      : null;
 
-  const formattedFee = `${deliveryFee.toLocaleString("en-US")} ֏`;
+  const formattedPerKm = `${feePerKm.toLocaleString("en-US")} ֏`;
   const formattedThreshold = `${freeThreshold.toLocaleString("en-US")} ֏`;
-  const pricingAnswer =
-    deliveryFee === 0 || freeThreshold === 0
-      ? "Առաքումը լիովին անվճար է բոլոր պատվերների դեպքում՝ բոլոր սպասարկվող համայնքներում։"
-      : `Ստանդարտ առաքման արժեքը ${formattedFee} է բոլոր սպասարկվող համայնքներում, իսկ անվճար առաքում՝ ${formattedThreshold} և ավելի արժեքով պատվերների դեպքում։`;
+  const freeClause =
+    freeThreshold > 0
+      ? freeMaxKm
+        ? ` ${formattedThreshold} և ավելի պատվերի դեպքում՝ անվճար առաքում մինչև ${freeMaxKm} կմ հեռավորության վրա։`
+        : ` ${formattedThreshold} և ավելի պատվերի դեպքում առաքումն անվճար է։`
+      : " Անվճար առաքման շեմ չի գործում՝ առաքման արժեքը միշտ հաշվարկվում է ըստ կիլոմետրի։";
+  const pricingAnswer = `Առաքման արժեքը հաշվարկվում է ըստ քարտեզի ճանապարհային հեռավորության՝ ${formattedPerKm}/կմ դրույքով (մինչև ${maxDistanceKm} կմ)։ Հաշվարկն ավտոմատ կատարվում է մեր խանութից մինչև Ձեր նշած կետը։ Եթե երթուղու ծառայությունը ժամանակավորապես անհասանելի է, կիրառվում է մոտավոր գնահատական (ուղիղ հեռավորություն × 1.25)՝ հստակ նշումով։${freeClause}`;
 
   return [
     {
