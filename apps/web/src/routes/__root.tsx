@@ -250,7 +250,7 @@ function AppShell() {
 }
 
 const CRITICAL_OVERFLOW_CSS =
-  'html,body{margin:0;overflow-x:clip;max-width:100%}img,iframe,video{max-width:100%;height:auto}'
+  '@layer base{html,body{margin:0;overflow-x:clip;max-width:100%}img,iframe,video{max-width:100%;height:auto}}'
 
 const EARLY_SEARCH_SCRIPT = `(function(){var h=function(e){var t=e.target;if(!t||t.id!=='header-search-input')return;window.__pmEarlySearch={value:t.value,focused:document.activeElement===t,selectionStart:typeof t.selectionStart==='number'?t.selectionStart:null};};document.addEventListener('input',h,true);window.__pmEarlySearchCleanup=function(){document.removeEventListener('input',h,true);window.__pmEarlySearchCleanup=undefined;};})();`
 
