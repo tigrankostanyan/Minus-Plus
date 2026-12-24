@@ -1,12 +1,15 @@
 import type { KeyboardEvent, PointerEvent, RefObject, TransitionEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useStoreConfig } from '~/context/StoreConfigContext'
 import type { HeroSlide } from '~/types/shop'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
+import { resolveHeroSlideLabel, resolveHeroSlideTarget } from '~/utils/promoTargets'
 import type { ExtendedHeroSlide } from './types'
 
 interface HeroDesktopCarouselProps {
   slides: HeroSlide[]
+  hasDeals?: boolean
   extendedSlides: ExtendedHeroSlide[]
   canLoop: boolean
   activeIndex: number
@@ -27,6 +30,7 @@ interface HeroDesktopCarouselProps {
 
 export function HeroDesktopCarousel({
   slides,
+  hasDeals = false,
   extendedSlides,
   canLoop,
   activeIndex,
@@ -44,6 +48,7 @@ export function HeroDesktopCarousel({
   onStepSlide,
   onGoToSlide,
 }: HeroDesktopCarouselProps) {
+  const { categories } = useStoreConfig()
   const trackTransform =
     dragOffset === 0
       ? `translate3d(${-trackIndex * 100}%, 0, 0)`
@@ -85,7 +90,7 @@ export function HeroDesktopCarousel({
             <Link
               key={item.key}
               to="/shop"
-              search={item.slide.category ? { category: item.slide.category } : undefined}
+              search={resolveHeroSlideTarget(item.slide, categories, hasDeals)}
               tabIndex={item.isClone || !isActive ? -1 : undefined}
               aria-hidden={item.isClone || !isActive || undefined}
               draggable={false}
@@ -103,7 +108,7 @@ export function HeroDesktopCarousel({
                 />
                 <img
                   src={optimizeImageUrl(item.slide.image, IMAGE_WIDTHS.heroMobile)}
-                  alt={item.slide.title || 'Գլխավոր սլայդ'}
+                  alt={resolveHeroSlideLabel(item.slide, categories)}
                   width={1200}
                   height={480}
                   loading={!item.isClone && item.realIndex === 0 ? 'eager' : 'lazy'}

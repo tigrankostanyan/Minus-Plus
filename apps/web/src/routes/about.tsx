@@ -7,9 +7,9 @@ import { useStoreConfig } from '~/context/StoreConfigContext'
 import { fetchAboutSettings } from '~/services/productService'
 import { buildCanonicalUrl } from '~/utils/canonical'
 
-const PAGE_TITLE = 'Մեր մասին | Plus-Minus Առցանց Սուպերմարկետ'
+const PAGE_TITLE = 'Մեր մասին | Plus-Minus Առցանց խանութ'
 const PAGE_DESCRIPTION =
-  '«Plus-Minus» Առցանց Սուպերմարկետ՝ ամենօրյա թարմ մթերքներ, կաթնամթերք, միրգ-բանջարեղեն և արագ առաքում Ք․ Արթիկում ու հարակից համայնքներում։'
+  '«Plus-Minus» Առցանց խանութ՝ ամենօրյա տնտեսական և անհրաժեշտ ապրանքներ, մատչելի գներ և արագ առաքում Ք․ Արթիկում ու հարակից համայնքներում։'
 
 export const Route = createFileRoute('/about')({
   loader: () => fetchAboutSettings(),
@@ -27,8 +27,8 @@ export const Route = createFileRoute('/about')({
 
 function AboutPage() {
   const about = Route.useLoaderData()
-  const { contact } = useStoreConfig()
-  const data = buildAboutPageData(about, contact)
+  const { contact, categories } = useStoreConfig()
+  const data = buildAboutPageData(about, contact, categories)
 
   return (
     <div className="bg-white">

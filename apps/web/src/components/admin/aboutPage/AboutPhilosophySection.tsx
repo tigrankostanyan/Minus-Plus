@@ -95,7 +95,7 @@ export function AboutPhilosophySection({
                 type="text"
                 value={dealCardTitle}
                 onChange={(e) => onDealCardTitleChange(e.target.value)}
-                placeholder="Մինչև 50% զեղչ առաջին պատվերի դեպքում"
+                placeholder="Մուտքագրեք հաստատված ակցիայի տեքստը"
                 className={INPUT_CLASS}
               />
             </div>

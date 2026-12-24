@@ -8,7 +8,7 @@ import {
   type AdminHeroSlide,
 } from '~/services/adminApi'
 import { invalidateStorefrontCaches } from '~/services/productService'
-import { ADMIN_LABEL_CLASS, AdminCheckbox, AdminSelect } from '../AdminFormControls'
+import { ADMIN_INPUT_CLASS, ADMIN_LABEL_CLASS, AdminCheckbox, AdminSelect } from '../AdminFormControls'
 import { AdminModal } from '../AdminUi'
 import { ImageCropEditor } from '../ImageCropEditor'
 
@@ -26,6 +26,7 @@ export function HeroSlideModal({
   onSaved: () => void
 }) {
   const { showToast } = useToastActions()
+  const [title, setTitle] = useState('')
   const [category, setCategory] = useState('')
   const [imageUrl, setImageUrl] = useState('')
   const [imageFile, setImageFile] = useState<File | null>(null)
@@ -43,10 +44,12 @@ export function HeroSlideModal({
     setPreview(null)
     setCropDirty(false)
     if (slide) {
+      setTitle(slide.title || '')
       setCategory(slide.category || '')
       setImageUrl(slide.image || '')
       setIsActive(Boolean(slide.isActive))
     } else {
+      setTitle('')
       setCategory('')
       setImageUrl('')
       setIsActive(true)
@@ -94,10 +97,13 @@ export function HeroSlideModal({
         }
       }
 
+      const matchedCategory = categories.find((c) => c.slug === category)
+      const resolvedTitle = title.trim() || matchedCategory?.name?.trim() || ''
+
       if (fileToUpload) {
         const fd = new FormData()
         fd.append('code', code)
-        fd.append('title', slide?.title || '')
+        fd.append('title', resolvedTitle)
         fd.append('subtitle', slide?.subtitle || '')
         fd.append('badge', slide?.badge || '')
         fd.append('bgColor', slide?.bgColor || '#EAE4DC')
@@ -110,7 +116,7 @@ export function HeroSlideModal({
       } else {
         const payload = {
           code,
-          title: slide?.title || '',
+          title: resolvedTitle,
           subtitle: slide?.subtitle || '',
           badge: slide?.badge || '',
           bgColor: slide?.bgColor || '#EAE4DC',
@@ -164,19 +170,42 @@ export function HeroSlideModal({
     >
       <form id="hero-slide-form" onSubmit={handleSubmit} className="space-y-4">
         <div>
+          <label htmlFor="hero-slide-title" className={ADMIN_LABEL_CLASS}>
+            Վերնագիր (հասանելիության անուն)
+          </label>
+          <input
+            id="hero-slide-title"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Եթե դատարկ է, կօգտագործվի բաժնի անվանումը"
+            className={ADMIN_INPUT_CLASS}
+          />
+        </div>
+
+        <div>
           <span className={ADMIN_LABEL_CLASS}>Կատեգորիա (որտեղ տանի սեղմելիս)</span>
           <AdminSelect
             value={category}
             onChange={setCategory}
             ariaLabel="Կատեգորիա"
             options={[
-              { value: '', label: 'Բոլոր ապրանքները (Խանութ)' },
+              { value: '', label: 'Ընտրված չէ (սլայդը թաքնված կմնա)' },
               ...categories.map((c) => ({
                 value: c.slug,
                 label: c.name,
               })),
             ]}
           />
+          {(!category ||
+            (category !== 'deals' &&
+              (categories.find((c) => c.slug === category)?.itemCount ?? 0) === 0)) && (
+            <p className="mt-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-800">
+              {!category
+                ? 'Սլայդը գլխավոր էջում կցուցադրվի միայն այն դեպքում, երբ կապված է հրապարակված ապրանքներ ունեցող բաժնի հետ։'
+                : 'Այս բաժնում այս պահին ապրանքներ չկան։ Սլայդը գլխավոր էջում չի ցուցադրվի, մինչև բաժնում ապրանքներ ավելացվեն։'}
+            </p>
+          )}
         </div>
 
         <ImageCropEditor

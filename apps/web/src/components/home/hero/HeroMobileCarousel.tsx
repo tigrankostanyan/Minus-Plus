@@ -1,10 +1,13 @@
 import type { RefObject } from 'react'
 import { Link } from '@tanstack/react-router'
+import { useStoreConfig } from '~/context/StoreConfigContext'
 import type { HeroSlide } from '~/types/shop'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
+import { resolveHeroSlideLabel, resolveHeroSlideTarget } from '~/utils/promoTargets'
 
 interface HeroMobileCarouselProps {
   slides: HeroSlide[]
+  hasDeals?: boolean
   mobileIndex: number
   mobileTrackRef: RefObject<HTMLDivElement | null>
   onScroll: () => void
@@ -14,12 +17,14 @@ interface HeroMobileCarouselProps {
 
 export function HeroMobileCarousel({
   slides,
+  hasDeals = false,
   mobileIndex,
   mobileTrackRef,
   onScroll,
   onTouchStateChange,
   onSelectSlide,
 }: HeroMobileCarouselProps) {
+  const { categories } = useStoreConfig()
   const hasMultiple = slides.length > 1
 
   return (
@@ -37,14 +42,14 @@ export function HeroMobileCarousel({
           <Link
             key={item.id}
             to="/shop"
-            search={item.category ? { category: item.category } : undefined}
+            search={resolveHeroSlideTarget(item, categories, hasDeals)}
             className={`group relative block aspect-[2/1] min-h-[125px] shrink-0 snap-start snap-always overflow-hidden rounded-[10px] ${
               hasMultiple ? 'w-[88%]' : 'w-full'
             }`}
           >
             <img
               src={optimizeImageUrl(item.image, IMAGE_WIDTHS.heroMobile)}
-              alt={item.title || 'Գլխավոր սլայդ'}
+              alt={resolveHeroSlideLabel(item, categories)}
               width={640}
               height={320}
               loading={idx === 0 ? 'eager' : 'lazy'}

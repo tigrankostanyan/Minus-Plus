@@ -1,4 +1,5 @@
 import type { Category, DealItem, HeroSlide, Product, PromoBannerItem } from '~/types/shop'
+import { filterPublishedCategories } from '~/utils/promoTargets'
 import { clientFetchCached, SSR_CACHE_TTL_MS, ssrFetchCached } from './cache'
 import { apiGetResult } from './http'
 import {
@@ -36,7 +37,7 @@ export async function fetchCategories(): Promise<Category[]> {
     if (!res.ok || !Array.isArray(res.data?.categories)) {
       return { ok: false, value: [] as Category[] }
     }
-    return { ok: true, value: res.data.categories }
+    return { ok: true, value: filterPublishedCategories(res.data.categories) }
   }
 
   if (typeof window === 'undefined') {

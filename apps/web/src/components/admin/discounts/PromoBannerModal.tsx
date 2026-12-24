@@ -8,7 +8,7 @@ import {
   type AdminPromoBanner,
 } from '~/services/adminApi'
 import { invalidateStorefrontCaches } from '~/services/productService'
-import { ADMIN_LABEL_CLASS, AdminCheckbox, AdminSelect } from '../AdminFormControls'
+import { ADMIN_INPUT_CLASS, ADMIN_LABEL_CLASS, AdminCheckbox, AdminSelect } from '../AdminFormControls'
 import { AdminModal } from '../AdminUi'
 import { ImageCropEditor } from '../ImageCropEditor'
 
@@ -26,6 +26,7 @@ export function PromoBannerModal({
   onSaved: () => void
 }) {
   const { showToast } = useToastActions()
+  const [title, setTitle] = useState('')
   const [category, setCategory] = useState('')
   const [imageUrl, setImageUrl] = useState('')
   const [imageFile, setImageFile] = useState<File | null>(null)
@@ -45,10 +46,12 @@ export function PromoBannerModal({
     setPreview(null)
     setCropDirty(false)
     if (banner) {
+      setTitle(banner.title || '')
       setCategory(banner.category || categoriesRef.current[0]?.slug || '')
       setImageUrl(banner.image || '')
       setIsActive(Boolean(banner.isActive))
     } else {
+      setTitle('')
       setCategory(categoriesRef.current[0]?.slug || '')
       setImageUrl('')
       setIsActive(true)
@@ -96,10 +99,13 @@ export function PromoBannerModal({
         }
       }
 
+      const matchedCategory = categories.find((c) => c.slug === category)
+      const resolvedTitle = title.trim() || matchedCategory?.name?.trim() || ''
+
       if (fileToUpload) {
         const fd = new FormData()
         fd.append('code', code)
-        fd.append('title', '')
+        fd.append('title', resolvedTitle)
         fd.append('ctaLabel', '')
         fd.append('category', category)
         fd.append('bgColor', banner?.bgColor || '#F0ECE3')
@@ -112,7 +118,7 @@ export function PromoBannerModal({
       } else {
         const payload = {
           code,
-          title: '',
+          title: resolvedTitle,
           ctaLabel: '',
           category,
           bgColor: banner?.bgColor || '#F0ECE3',
@@ -166,6 +172,20 @@ export function PromoBannerModal({
     >
       <form id="promo-banner-form" onSubmit={handleSubmit} className="space-y-4">
         <div>
+          <label htmlFor="promo-banner-title" className={ADMIN_LABEL_CLASS}>
+            Վերնագիր (հասանելիության անուն)
+          </label>
+          <input
+            id="promo-banner-title"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Եթե դատարկ է, կօգտագործվի բաժնի անվանումը"
+            className={ADMIN_INPUT_CLASS}
+          />
+        </div>
+
+        <div>
           <span className={ADMIN_LABEL_CLASS}>Կատեգորիա *</span>
           <AdminSelect
             value={category}
@@ -176,6 +196,13 @@ export function PromoBannerModal({
               label: c.name,
             }))}
           />
+          {category &&
+            category !== 'deals' &&
+            (categories.find((c) => c.slug === category)?.itemCount ?? 0) === 0 && (
+              <p className="mt-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-800">
+                Այս բաժնում այս պահին ապրանքներ չկան։ Բանները գլխավոր էջում չի ցուցադրվի, մինչև բաժնում ապրանքներ ավելացվեն։
+              </p>
+            )}
         </div>
 
         <ImageCropEditor

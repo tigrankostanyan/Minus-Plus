@@ -17,9 +17,12 @@ export interface PlaceOrderInput {
   customerName: string
   phone: string
   address: string
+  deliveryDistrict?: string
   location?: OrderLocation
   payment: OrderPaymentMethod
   notes?: string | null
+  subtotal?: number
+  deliveryFee?: number
   total?: number
   status?: OrderStatus
   deliveryTimeframe?: string | null

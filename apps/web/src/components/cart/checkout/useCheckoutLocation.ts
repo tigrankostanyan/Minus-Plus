@@ -1,109 +1,167 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useReducer, useRef } from 'react'
 import { useDeviceLocation } from '~/store/deviceLocationStore'
-import type { OrderLocation } from '~/types/shop'
 import {
   buildGoogleMapsUrl,
   requestCurrentLocation,
   reverseGeocode,
 } from '~/utils/geolocation'
+import {
+  checkoutLocationReducer,
+  createInitialCheckoutLocationState,
+  type AddressSuggestion,
+  type MapPoint,
+} from './locationReducer'
+
+export {
+  checkoutLocationReducer,
+  createInitialCheckoutLocationState,
+  type AddressSuggestion,
+  type MapPoint,
+}
 
 interface UseCheckoutLocationParams {
-  onResolvedAddress: (resolvedAddress: string) => void
   onClearGlobalError: () => void
 }
 
 export function useCheckoutLocation({
-  onResolvedAddress,
   onClearGlobalError,
 }: UseCheckoutLocationParams) {
   const deviceLoc = useDeviceLocation()
-  const [initialAddress] = useState(
-    () => deviceLoc.manualAddress || deviceLoc.location?.resolvedAddress || '',
+  const [initialAddress] = useReducer(
+    (v: string) => v,
+    deviceLoc.manualAddress || deviceLoc.location?.resolvedAddress || '',
   )
-  const [location, setLocation] = useState<OrderLocation | null>(() => deviceLoc.location)
-  const [locating, setLocating] = useState(false)
-  const [locationError, setLocationError] = useState<string | null>(null)
+  const [state, dispatch] = useReducer(
+    checkoutLocationReducer,
+    deviceLoc.location,
+    createInitialCheckoutLocationState,
+  )
+
+  const requestSeqRef = useRef(0)
   const locationAbortRef = useRef<AbortController | null>(null)
   const pickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  const cancelPending = () => {
+    requestSeqRef.current += 1
+    locationAbortRef.current?.abort()
+    locationAbortRef.current = null
+    if (pickTimerRef.current) {
+      clearTimeout(pickTimerRef.current)
+      pickTimerRef.current = null
+    }
+    return requestSeqRef.current
+  }
+
   useEffect(() => {
     return () => {
-      locationAbortRef.current?.abort()
-      if (pickTimerRef.current) clearTimeout(pickTimerRef.current)
+      cancelPending()
     }
   }, [])
 
+  const scheduleReverseGeocode = (lat: number, lng: number, seq: number, immediate: boolean) => {
+    const run = async () => {
+      if (seq !== requestSeqRef.current) return
+      const controller = new AbortController()
+      locationAbortRef.current = controller
+      dispatch({ type: 'DRAFT_RESOLVING', seq })
+      const resolved = await reverseGeocode(lat, lng, controller.signal)
+      if (controller.signal.aborted || seq !== requestSeqRef.current) return
+      if (resolved) {
+        dispatch({ type: 'SUGGESTION_RESOLVED', lat, lng, address: resolved, seq })
+      } else {
+        dispatch({ type: 'SUGGESTION_FAILED', seq })
+      }
+    }
+
+    if (immediate) {
+      void run()
+    } else {
+      pickTimerRef.current = setTimeout(() => void run(), 450)
+    }
+  }
+
   const handleDetectLocation = async () => {
-    locationAbortRef.current?.abort()
-    if (pickTimerRef.current) clearTimeout(pickTimerRef.current)
+    const seq = cancelPending()
     const controller = new AbortController()
     locationAbortRef.current = controller
 
-    setLocating(true)
-    setLocationError(null)
+    dispatch({ type: 'START_GPS', seq })
     onClearGlobalError()
 
-    try {
-      const result = await requestCurrentLocation(controller.signal)
-      if (controller.signal.aborted) return
+    const result = await requestCurrentLocation(controller.signal)
+    if (controller.signal.aborted || seq !== requestSeqRef.current) return
 
-      if (result.ok) {
-        setLocation(result.location)
-        if (result.location.resolvedAddress) {
-          onResolvedAddress(result.location.resolvedAddress)
-        }
-      } else {
-        setLocationError(result.error)
-      }
-    } finally {
-      if (!controller.signal.aborted) {
-        setLocating(false)
-      }
+    if (result.ok) {
+      dispatch({ type: 'GPS_SUCCESS', location: result.location, seq })
+    } else {
+      dispatch({ type: 'GPS_ERROR', error: result.error, seq })
     }
   }
 
-  const handlePickLocation = (lat: number, lng: number) => {
-    locationAbortRef.current?.abort()
-    if (pickTimerRef.current) clearTimeout(pickTimerRef.current)
-    setLocationError(null)
+  const handleDraftPoint = (lat: number, lng: number) => {
+    const seq = cancelPending()
     onClearGlobalError()
+    dispatch({ type: 'START_DRAFT', point: { lat, lng }, seq })
+    scheduleReverseGeocode(lat, lng, seq, false)
+  }
 
-    const nextLoc: OrderLocation = {
-      lat,
-      lng,
-      mapsUrl: buildGoogleMapsUrl(lat, lng),
+  const handleConfirmPoint = (fallbackCenter?: MapPoint) => {
+    const target = state.draftPoint ?? fallbackCenter ?? state.location
+    if (!target) return
+    const lat = target.lat
+    const lng = target.lng
+    const matchingSuggestion =
+      state.suggestion && state.suggestion.lat === lat && state.suggestion.lng === lng
+        ? state.suggestion.address
+        : state.location && state.location.lat === lat && state.location.lng === lng
+          ? state.location.resolvedAddress
+          : undefined
+
+    const seq = cancelPending()
+    onClearGlobalError()
+    dispatch({
+      type: 'CONFIRM_POINT',
+      location: {
+        lat,
+        lng,
+        mapsUrl: buildGoogleMapsUrl(lat, lng),
+        ...(matchingSuggestion ? { resolvedAddress: matchingSuggestion } : {}),
+      },
+      seq,
+    })
+
+    if (!matchingSuggestion) {
+      scheduleReverseGeocode(lat, lng, seq, true)
     }
-    setLocation(nextLoc)
+  }
 
-    pickTimerRef.current = setTimeout(async () => {
-      const controller = new AbortController()
-      locationAbortRef.current = controller
-      const resolved = await reverseGeocode(lat, lng, controller.signal)
-      if (controller.signal.aborted || !resolved) return
-      setLocation((prev) =>
-        prev && prev.lat === lat && prev.lng === lng
-          ? { ...prev, resolvedAddress: resolved }
-          : prev,
-      )
-      onResolvedAddress(resolved)
-    }, 450)
+  const handleCancelDraft = () => {
+    const seq = cancelPending()
+    dispatch({ type: 'CANCEL_DRAFT', seq })
   }
 
   const handleClearLocation = () => {
-    locationAbortRef.current?.abort()
-    if (pickTimerRef.current) clearTimeout(pickTimerRef.current)
-    setLocation(null)
-    setLocationError(null)
-    setLocating(false)
+    const seq = cancelPending()
+    dispatch({ type: 'CLEAR_LOCATION', seq })
+  }
+
+  const handleDismissSuggestion = () => {
+    dispatch({ type: 'DISMISS_SUGGESTION' })
   }
 
   return {
     initialAddress,
-    location,
-    locating,
-    locationError,
+    location: state.location,
+    draftPoint: state.draftPoint,
+    suggestion: state.suggestion,
+    resolvingSuggestion: state.resolvingSuggestion,
+    locating: state.locating,
+    locationError: state.locationError,
     handleDetectLocation,
-    handlePickLocation,
+    handleDraftPoint,
+    handleConfirmPoint,
+    handleCancelDraft,
     handleClearLocation,
+    handleDismissSuggestion,
   }
 }

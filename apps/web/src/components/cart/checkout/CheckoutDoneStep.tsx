@@ -1,6 +1,7 @@
 import { CheckCircle2, ExternalLink, MapPin } from 'lucide-react'
 import { getPaymentMethodLabel } from '~/constants/orders'
 import type { OrderRecord } from '~/types/shop'
+import { formatOrderFullAddress } from '~/utils/deliveryZones'
 import { formatDram } from '~/utils/format'
 import { getSafeMapsUrl } from '~/utils/safeHtml'
 
@@ -33,7 +34,9 @@ export function CheckoutDoneStep({ order, onClose }: CheckoutDoneStepProps) {
       <div className="space-y-1.5 rounded-[10px] border border-[#ECECEC] bg-[#F8FAF9] px-3.5 py-3 text-left text-xs text-[#4B5862]">
         <div className="flex justify-between gap-2">
           <span className="font-semibold text-[#253D4E]">Առաքման հասցե՝</span>
-          <span className="text-right">{order.address}</span>
+          <span className="text-right">
+            {formatOrderFullAddress(order.deliveryDistrict, order.address)}
+          </span>
         </div>
         <div className="flex justify-between gap-2">
           <span className="font-semibold text-[#253D4E]">Վճարման եղանակ՝</span>

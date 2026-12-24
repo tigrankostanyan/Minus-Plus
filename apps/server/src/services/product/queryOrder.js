@@ -25,16 +25,24 @@ function buildSearchRelevanceOrder(normalizedQuery) {
   );
 }
 
+const EFFECTIVE_PRICE_SQL =
+  "(CASE WHEN `products`.`discountEndsAt` IS NOT NULL AND `products`.`discountEndsAt` <= NOW() AND `products`.`oldPrice` IS NOT NULL AND `products`.`oldPrice` > `products`.`price` THEN `products`.`oldPrice` ELSE `products`.`price` END)";
+
 function buildSortOrder(sort, tab) {
+  // Unpriced products (effective price <= 0) always sort after priced ones.
+  const unpricedLast = DB.Sequelize.literal(`(${EFFECTIVE_PRICE_SQL} <= 0)`);
+  const effectivePriceExpr = DB.Sequelize.literal(EFFECTIVE_PRICE_SQL);
   if (sort === "price-asc") {
     return [
-      ["price", "ASC"],
+      [unpricedLast, "ASC"],
+      [effectivePriceExpr, "ASC"],
       ["id", "ASC"],
     ];
   }
   if (sort === "price-desc") {
     return [
-      ["price", "DESC"],
+      [unpricedLast, "ASC"],
+      [effectivePriceExpr, "DESC"],
       ["id", "DESC"],
     ];
   }

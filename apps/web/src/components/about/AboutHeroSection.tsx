@@ -75,27 +75,29 @@ export function AboutHeroSection({
           </p>
         </div>
 
-        <div className="mt-9 grid grid-cols-2 gap-3.5 sm:mt-11 sm:gap-5 lg:grid-cols-4">
-          {showcaseCards.map((card, idx) => (
-            <div
-              key={card.label}
-              className="group relative aspect-[16/10] overflow-hidden rounded-[10px] border-2 border-white bg-[#F3FAF6] shadow-[0_16px_34px_-14px_rgba(16,45,32,0.24)]"
-            >
-              <img
-                src={card.src}
-                alt={card.label}
-                width={700}
-                height={440}
-                decoding="async"
-                loading={idx === 0 ? 'eager' : 'lazy'}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0F1F18]/75 via-[#0F1F18]/25 to-transparent px-3.5 pt-8 pb-3">
-                <span className="text-xs font-bold text-white sm:text-[13px]">{card.label}</span>
+        {showcaseCards.length > 0 && (
+          <div className="mt-9 grid grid-cols-2 gap-3.5 sm:mt-11 sm:gap-5 lg:grid-cols-4">
+            {showcaseCards.map((card, idx) => (
+              <div
+                key={card.label}
+                className="group relative aspect-[16/10] overflow-hidden rounded-[10px] border-2 border-white bg-[#F3FAF6] shadow-[0_16px_34px_-14px_rgba(16,45,32,0.24)]"
+              >
+                <img
+                  src={card.src}
+                  alt={card.label}
+                  width={700}
+                  height={440}
+                  decoding="async"
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0F1F18]/75 via-[#0F1F18]/25 to-transparent px-3.5 pt-8 pb-3">
+                  <span className="text-xs font-bold text-white sm:text-[13px]">{card.label}</span>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )

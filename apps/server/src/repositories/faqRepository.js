@@ -2,11 +2,12 @@ const DB = require("../models");
 const { Faq, FaqCategory } = DB.models;
 module.exports = {
   findAll: async () => {
-    const items = await Faq.findAll({ order: [["id", "DESC"]] });
+    const items = await Faq.findAll({ order: [["id", "ASC"]] });
     return items.map((i) => i.get({ plain: true }));
   },
   findById: async (id) => Faq.findByPk(id),
   create: async (payload) => Faq.create(payload),
+  bulkCreate: async (items) => Faq.bulkCreate(items),
   update: async (id, body) => {
     const faq = await Faq.findByPk(id);
     if (!faq) return null;

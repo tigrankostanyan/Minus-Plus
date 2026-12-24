@@ -1,7 +1,15 @@
 const AppError = require("../../utils/appError");
 const DB = require("../../models");
 const { Contact } = DB.models;
-const { FALLBACK_DELIVERY_DISTRICT } = require("./constants");
+const {
+  normalizeDeliveryConfig,
+  extractAddressSettlementSignal,
+  extractLocationSettlementSignal,
+  stripRedundantDistrictPrefix,
+  normalizeOrderAddress,
+  formatOrderFullAddress,
+  calculateStandardDeliveryFee,
+} = require("./deliveryRules");
 
 function sanitizeMapsUrl(raw) {
   if (typeof raw !== "string") return null;
@@ -29,101 +37,83 @@ async function getDeliveryRules() {
       "deliveryDistricts",
     ],
   });
-  const deliveryDistricts = Array.isArray(contact?.deliveryDistricts)
-    ? Array.from(
-        new Set(
-          contact.deliveryDistricts
-            .map((d) => String(d ?? "").trim().slice(0, 100))
-            .filter(Boolean),
-        ),
-      )
-    : [];
-  const defaultDeliveryDistrict =
-    typeof contact?.defaultDeliveryDistrict === "string"
-      ? contact.defaultDeliveryDistrict.trim().slice(0, 100)
-      : "";
+  const normalized = normalizeDeliveryConfig(contact || {});
   return {
-    freeThreshold: Number(contact?.freeDeliveryThreshold ?? 10000),
-    deliveryFee: Number(contact?.deliveryFee ?? 800),
-    defaultDeliveryDistrict,
-    deliveryDistricts,
+    freeThreshold: normalized.freeThreshold,
+    deliveryFee: normalized.deliveryFee,
+    defaultDeliveryDistrict:
+      typeof contact?.defaultDeliveryDistrict === "string"
+        ? contact.defaultDeliveryDistrict.trim().slice(0, 100)
+        : "",
+    deliveryDistricts: Array.isArray(contact?.deliveryDistricts)
+      ? Array.from(
+          new Set(
+            contact.deliveryDistricts
+              .map((d) => String(d ?? "").trim().slice(0, 100))
+              .filter(Boolean),
+          ),
+        )
+      : [],
+    defaultZone: normalized.defaultZone,
+    zones: normalized.zones,
   };
 }
 
-function resolveDeliveryDistrict(
-  rawDeliveryDistrict,
-  { defaultDeliveryDistrict, deliveryDistricts } = {},
-) {
+function resolveDeliveryDistrict(rawDeliveryDistrict, deliveryRules = {}) {
   const raw =
     typeof rawDeliveryDistrict === "string"
       ? rawDeliveryDistrict.trim().slice(0, 100)
       : "";
-  const configuredDefault =
-    typeof defaultDeliveryDistrict === "string"
-      ? defaultDeliveryDistrict.trim().slice(0, 100)
-      : "";
-  const districts = Array.isArray(deliveryDistricts)
-    ? Array.from(
-        new Set(
-          deliveryDistricts
-            .map((d) => String(d ?? "").trim().slice(0, 100))
-            .filter(Boolean),
-        ),
-      )
-    : [];
-
-  let effectiveDefault;
-  let allowedDistricts;
-  if (districts.length > 0) {
-    effectiveDefault =
-      configuredDefault && districts.includes(configuredDefault)
-        ? configuredDefault
-        : districts[0];
-    allowedDistricts = districts;
-  } else {
-    effectiveDefault = configuredDefault || FALLBACK_DELIVERY_DISTRICT;
-    allowedDistricts = [effectiveDefault];
-  }
+  const { defaultZone, zones } = normalizeDeliveryConfig(deliveryRules);
 
   if (!raw) {
-    return effectiveDefault;
+    return defaultZone;
   }
-  if (!allowedDistricts.includes(raw)) {
+  if (!zones.includes(raw)) {
     throw new AppError("Առաքման նշված բնակավայրը չի սպասարկվում", 400);
   }
   return raw;
 }
 
-const KNOWN_OUTSIDE_CITIES = [
-  { name: "երևան", patterns: [/(?:^|[\s,։․])(?:ք[․.]?\s*)?երևան(?=$|[\s,։․])/i, /\byerevan\b/i] },
-  { name: "վանաձոր", patterns: [/(?:^|[\s,։․])(?:ք[․.]?\s*)?վանաձոր(?=$|[\s,։․])/i, /\bvanadzor\b/i] },
-  { name: "կապան", patterns: [/(?:^|[\s,։․])(?:ք[․.]?\s*)?կապան(?=$|[\s,։․])/i, /\bkapan\b/i] },
-  { name: "գորիս", patterns: [/(?:^|[\s,։․])(?:ք[․.]?\s*)?գորիս(?=$|[\s,։․])/i, /\bgoris\b/i] },
-  { name: "իջևան", patterns: [/(?:^|[\s,։․])(?:ք[․.]?\s*)?իջևան(?=$|[\s,։․])/i, /\bijevan\b/i] },
-  { name: "դիլիջան", patterns: [/(?:^|[\s,։․])(?:ք[․.]?\s*)?դիլիջան(?=$|[\s,։․])/i, /\bdilijan\b/i] },
-  { name: "հրազդան", patterns: [/(?:^|[\s,։․])(?:ք[․.]?\s*)?հրազդան(?=$|[\s,։․])/i, /\bhrazdan\b/i] },
-  { name: "էջմիածին", patterns: [/(?:^|[\s,։․])(?:ք[․.]?\s*)?էջմիածին(?=$|[\s,։․])/i, /\bechmiadzin\b/i] },
-  { name: "արմավիր", patterns: [/(?:^|[\s,։․])(?:ք[․.]?\s*)?արմավիր(?=$|[\s,։․])/i, /\barmavir\b/i] },
-  { name: "արտաշատ", patterns: [/(?:^|[\s,։․])(?:ք[․.]?\s*)?արտաշատ(?=$|[\s,։․])/i, /\bartashat\b/i] },
-  { name: "աշտարակ", patterns: [/(?:^|[\s,։․])(?:ք[․.]?\s*)?աշտարակ(?=$|[\s,։․])/i, /\bashtarak\b/i] },
-  { name: "սևան", patterns: [/(?:^|[\s,։․])(?:ք[․.]?\s*)?սևան(?=$|[\s,։․])/i, /\bsevan\b/i] },
-  { name: "գյումրի", patterns: [/(?:^|[\s,։․])(?:ք[․.]?\s*)?գյումրի(?=$|[\s,։․])/i, /\bgyumri\b/i] },
-];
-
-function validateDeliveryAddressArea(address, { defaultDeliveryDistrict, deliveryDistricts } = {}) {
+function validateDeliveryAddressArea(address, deliveryRules = {}, resolvedDistrict = "") {
   if (typeof address !== "string" || !address.trim()) return;
-  const normalizedAddress = address.trim().toLowerCase();
-  const allowedList = Array.isArray(deliveryDistricts) && deliveryDistricts.length > 0
-    ? deliveryDistricts
-    : [defaultDeliveryDistrict || FALLBACK_DELIVERY_DISTRICT];
-  const allowedLower = allowedList.map((d) => String(d || "").toLowerCase());
+  const { zones } = normalizeDeliveryConfig(deliveryRules);
+  const signal = extractAddressSettlementSignal(address, zones);
 
-  for (const city of KNOWN_OUTSIDE_CITIES) {
-    const isServed = allowedLower.some((d) => d.includes(city.name));
-    if (isServed) continue;
-    if (city.patterns.some((re) => re.test(normalizedAddress))) {
-      throw new AppError("Առաքման նշված հասցեն դուրս է սպասարկվող տարածքից", 400);
-    }
+  if (signal.kind === "outside") {
+    throw new AppError(
+      `«${signal.detectedLabel}» բնակավայրը դուրս է ստանդարտ առաքման գոտուց։ Առաքման պայմանները ճշտվում են անհատապես։`,
+      400,
+    );
+  }
+  if (signal.kind === "served" && resolvedDistrict && signal.matchedZone !== resolvedDistrict) {
+    throw new AppError(
+      `Ընտրված բնակավայրը («${resolvedDistrict}») չի համապատասխանում հասցեում նշված բնակավայրին («${signal.matchedZone}»)`,
+      400,
+    );
+  }
+}
+
+function validateDeliveryLocationArea(location, deliveryRules = {}, resolvedDistrict = "") {
+  const resolvedAddress =
+    typeof location?.locationResolvedAddress === "string"
+      ? location.locationResolvedAddress.trim()
+      : "";
+  if (!resolvedAddress) return;
+  const { zones } = normalizeDeliveryConfig(deliveryRules);
+  const signal = extractLocationSettlementSignal(resolvedAddress, zones);
+
+  if (signal.kind === "outside") {
+    throw new AppError(
+      `Քարտեզում նշված կետը («${signal.detectedLabel}») դուրս է ստանդարտ առաքման գոտուց։ Առաքման պայմանները ճշտվում են անհատապես։`,
+      400,
+    );
+  }
+  if (signal.kind === "served" && resolvedDistrict && signal.matchedZone !== resolvedDistrict) {
+    throw new AppError(
+      `Քարտեզի կետը («${signal.matchedZone}») չի համապատասխանում ընտրված բնակավայրին («${resolvedDistrict}»)`,
+      400,
+    );
   }
 }
 
@@ -132,4 +122,9 @@ module.exports = {
   getDeliveryRules,
   resolveDeliveryDistrict,
   validateDeliveryAddressArea,
+  validateDeliveryLocationArea,
+  calculateStandardDeliveryFee,
+  normalizeOrderAddress,
+  stripRedundantDistrictPrefix,
+  formatOrderFullAddress,
 };

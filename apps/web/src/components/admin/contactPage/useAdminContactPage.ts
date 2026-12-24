@@ -1,24 +1,20 @@
 import {
   useCallback,
   useEffect,
-  useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
 } from 'react'
 import { useRouter } from '@tanstack/react-router'
 import { useToastActions } from '~/context/ToastContext'
-import { getSiteImages, getSiteLogoUrl, type SiteImageSlot } from '~/lib/media'
+import { getSiteImages, type SiteImageSlot } from '~/lib/media'
 import {
   deleteSiteImage,
-  deleteSiteLogo,
   getContact,
   getSiteSettings,
   updateContact,
   updateSiteImage,
-  updateSiteLogo,
 } from '~/services/adminApi'
-import { setLiveSiteLogoUrl } from '~/store/siteLogoStore'
 import type { SiteImagesMap } from '~/types/shop'
 import { validateImageFile } from '~/utils/imageFile'
 
@@ -39,14 +35,9 @@ export function useAdminContactPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
-  const [siteLogoUrl, setSiteLogoUrl] = useState<string | null>(null)
   const [siteImages, setSiteImages] = useState<SiteImagesMap | null>(null)
   const [customImageSlots, setCustomImageSlots] = useState<Set<SiteImageSlot>>(() => new Set())
   const [uploadingSlot, setUploadingSlot] = useState<SiteImageSlot | null>(null)
-  const [hasCustomLogoFile, setHasCustomLogoFile] = useState(false)
-  const [uploadingLogo, setUploadingLogo] = useState(false)
-  const [logoFailed, setLogoFailed] = useState(false)
-  const logoInputRef = useRef<HTMLInputElement>(null)
 
   const [companyName, setCompanyName] = useState('')
   const [phone, setPhone] = useState('')
@@ -66,17 +57,9 @@ export function useAdminContactPage() {
   const [newDistrict, setNewDistrict] = useState('')
 
   const applySiteSettings = useCallback(
-    (settings: Awaited<ReturnType<typeof getSiteSettings>>, syncLogo: boolean) => {
+    (settings: Awaited<ReturnType<typeof getSiteSettings>>) => {
       setSiteImages(getSiteImages(settings))
-      const uploadedSlots = extractUploadedSlots(settings?.files)
-      setCustomImageSlots(uploadedSlots)
-      if (syncLogo) {
-        const resolvedLogo = getSiteLogoUrl(settings)
-        setSiteLogoUrl(resolvedLogo)
-        setHasCustomLogoFile(uploadedSlots.has('logo_img'))
-        setLogoFailed(false)
-        setLiveSiteLogoUrl(resolvedLogo)
-      }
+      setCustomImageSlots(extractUploadedSlots(settings?.files))
     },
     [],
   )
@@ -102,7 +85,7 @@ export function useAdminContactPage() {
         setDefaultDistrict(contact.defaultDeliveryDistrict || 'Ք․ Արթիկ')
         setDistricts(Array.isArray(contact.deliveryDistricts) ? contact.deliveryDistricts : [])
       }
-      applySiteSettings(siteSettings, true)
+      applySiteSettings(siteSettings)
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Տվյալների բեռնման սխալ', 'Սխալ')
     } finally {
@@ -147,46 +130,6 @@ export function useAdminContactPage() {
     }
   }
 
-  const handleLogoFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file || uploadingLogo) return
-
-    const fileProblem = validateImageFile(file)
-    if (fileProblem) {
-      showToast(fileProblem, 'Սխալ')
-      return
-    }
-
-    setUploadingLogo(true)
-    try {
-      const updated = await updateSiteLogo(file)
-      applySiteSettings(updated, true)
-      void router.invalidate()
-      showToast('Կայքի լոգոն հաջողությամբ թարմացվեց')
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Լոգոն թարմացնելու սխալ', 'Սխալ')
-    } finally {
-      setUploadingLogo(false)
-    }
-  }
-
-  const handleDeleteLogo = async () => {
-    if (uploadingLogo) return
-    setUploadingLogo(true)
-    try {
-      await deleteSiteLogo()
-      const refreshed = await getSiteSettings()
-      applySiteSettings(refreshed, true)
-      void router.invalidate()
-      showToast('Լոգոն վերականգնվեց սերվերի լռելյայն տարբերակին')
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Լոգոն հեռացնելու սխալ', 'Սխալ')
-    } finally {
-      setUploadingLogo(false)
-    }
-  }
-
   const handleSiteImageFileChange = async (
     slot: SiteImageSlot,
     e: ChangeEvent<HTMLInputElement>,
@@ -202,7 +145,7 @@ export function useAdminContactPage() {
     setUploadingSlot(slot)
     try {
       const updated = await updateSiteImage(slot, file)
-      applySiteSettings(updated, false)
+      applySiteSettings(updated)
       void router.invalidate()
       showToast('Նկարը հաջողությամբ թարմացվեց')
     } catch (err) {
@@ -218,7 +161,7 @@ export function useAdminContactPage() {
     try {
       await deleteSiteImage(slot)
       const refreshed = await getSiteSettings()
-      applySiteSettings(refreshed, false)
+      applySiteSettings(refreshed)
       void router.invalidate()
       showToast('Նկարը վերականգնվեց սերվերի լռելյայն տարբերակին')
     } catch (err) {
@@ -242,15 +185,9 @@ export function useAdminContactPage() {
   return {
     loading,
     saving,
-    siteLogoUrl,
     siteImages,
     customImageSlots,
     uploadingSlot,
-    hasCustomLogoFile,
-    uploadingLogo,
-    logoFailed,
-    setLogoFailed,
-    logoInputRef,
     companyName,
     setCompanyName,
     phone,
@@ -285,8 +222,6 @@ export function useAdminContactPage() {
     addDistrict,
     removeDistrict,
     handleSaveContact,
-    handleLogoFileChange,
-    handleDeleteLogo,
     handleSiteImageFileChange,
     handleDeleteSiteImage,
   }

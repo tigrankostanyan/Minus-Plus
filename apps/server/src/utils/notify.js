@@ -3,6 +3,7 @@
 const { jobQueue } = require("./queue");
 const Email = require("./Email");
 const { escape } = require("html-escaper");
+const { formatOrderFullAddress } = require("../services/order/delivery");
 const {
   invalidateNotificationConfigCache,
   normalizeBaseUrl,
@@ -33,9 +34,7 @@ function formatOrderTelegramText(order, orderUrl) {
     )
     .join("\n");
   const paymentLabel = getPaymentLabel(order.paymentMethod);
-  const addressLine = order.deliveryDistrict
-    ? `${order.deliveryDistrict}, ${order.address}`
-    : order.address;
+  const addressLine = formatOrderFullAddress(order.deliveryDistrict, order.address);
 
   return [
     `🛒 <b>Նոր պատվեր ${escape(String(order.orderNumber))}</b>`,
@@ -59,9 +58,7 @@ function formatOrderWhatsAppText(order, orderUrl) {
     .map((i) => `• ${i.productName} (${i.selectedPack}) x${i.quantity} = ${i.lineTotal} ֏`)
     .join("\n");
   const paymentLabel = getPaymentLabel(order.paymentMethod);
-  const addressLine = order.deliveryDistrict
-    ? `${order.deliveryDistrict}, ${order.address}`
-    : order.address;
+  const addressLine = formatOrderFullAddress(order.deliveryDistrict, order.address);
 
   return [
     `🛒 *Նոր պատվեր ${order.orderNumber}*`,
@@ -116,6 +113,7 @@ async function notifyNewOrder(order) {
         phone: order.phone,
         address: order.address,
         deliveryDistrict: order.deliveryDistrict,
+        formattedAddress: formatOrderFullAddress(order.deliveryDistrict, order.address),
         paymentMethod: order.paymentMethod,
         total: order.total,
         items: order.items || [],
@@ -177,6 +175,8 @@ async function sendTestNotification(channel) {
 
 module.exports = {
   notifyNewOrder,
+  formatOrderTelegramText,
+  formatOrderWhatsAppText,
   sendTelegramMessage,
   sendWhatsAppMessage,
   sendTestNotification,

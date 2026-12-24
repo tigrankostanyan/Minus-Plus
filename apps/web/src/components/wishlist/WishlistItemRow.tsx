@@ -5,6 +5,7 @@ import { SwipeToDeleteRow } from '~/components/common/SwipeToDeleteRow'
 import { ProductCartControl } from '~/components/product/ProductCartControl'
 import { useProductStock, useShopActions } from '~/hooks/useShopStore'
 import type { Product } from '~/types/shop'
+import { isOrderablePrice } from '~/utils/cartHelpers'
 import { formatDram } from '~/utils/format'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
 
@@ -76,13 +77,21 @@ export const WishlistItemRow = memo(function WishlistItemRow({
 
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-baseline gap-1.5">
-              <span className="whitespace-nowrap text-sm font-extrabold text-[#1E2F3B]">
-                {formatDram(product.price)}
-              </span>
-              {product.oldPrice && (
-                <span className="whitespace-nowrap text-[11px] text-[#9CA3AF] line-through">
-                  {formatDram(product.oldPrice)}
+              {!isOrderablePrice(product.price) ? (
+                <span className="whitespace-nowrap text-xs font-semibold text-[#9CA3AF]">
+                  Գինը նշված չէ
                 </span>
+              ) : (
+                <>
+                  <span className="whitespace-nowrap text-sm font-extrabold text-[#1E2F3B]">
+                    {formatDram(product.price)}
+                  </span>
+                  {product.oldPrice && (
+                    <span className="whitespace-nowrap text-[11px] text-[#9CA3AF] line-through">
+                      {formatDram(product.oldPrice)}
+                    </span>
+                  )}
+                </>
               )}
             </div>
 

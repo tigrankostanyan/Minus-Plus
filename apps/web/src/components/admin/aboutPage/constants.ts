@@ -8,11 +8,11 @@ export const DEAL_CARD_IMAGE =
 
 export const DEFAULT_METRICS: AboutMetricItem[] = [
   {
-    eyebrow: 'ՏԵՍԱԿԱՆԻ',
-    value: '2,500',
-    suffix: '+',
+    eyebrow: 'ԱՐԱԳ ԱՌԱՔՈՒՄ',
+    value: '35-50 րոպե',
+    suffix: '',
     description:
-      'Ամենօրյա թարմ մթերքներ՝ կաթնամթերքից ու մսամթերքից մինչև օրգանական միրգ և բանջարեղեն։',
+      'Պատվերների արագ հավաքագրում և առաքում՝ Արթիկում և հարակից համայնքներում։',
   },
   {
     eyebrow: 'ԱՆՎՃԱՐ ԱՌԱՔՈՒՄ',
@@ -64,8 +64,8 @@ export const DEFAULT_ABOUT_TEXT = {
   philosophyTitle: 'Ինչո՞ւ են ընտրում PlusMinus-ը',
   philosophyDescription:
     'Մենք կարևորում ենք ոչ միայն ապրանքների առաջարկը, այլև դրանց ձեռքբերման գործընթացի հարմարավետությունը։ Այդ նպատակով մեր հաճախորդներին առաջարկում ենք սպասարկման մի քանի տարբերակ՝',
-  dealCardEyebrow: 'Օրվա հատուկ առաջարկ',
-  dealCardTitle: 'Մինչև 50% զեղչ առաջին պատվերի դեպքում',
+  dealCardEyebrow: '',
+  dealCardTitle: '',
   ctaBadge: 'Մեր սկզբունքները և նպատակը',
   ctaTitle: 'PlusMinus.am – Գները՝ մինուս, խնայողությունը՝ պլյուս։',
   ctaDescription:

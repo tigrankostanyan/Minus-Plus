@@ -194,6 +194,7 @@ describe("orderService.createOrder", () => {
 
     const created = await orderService.createOrder({
       ...baseOrderBody,
+      address: "Հառիճ, 1-ին փողոց 5",
       phone: "+374 91 234567",
       deliveryDistrict: "Հառիճ",
     });
@@ -251,7 +252,10 @@ describe("orderService.createOrder", () => {
     mockRepo.findById.mockResolvedValueOnce({ id: 120, deliveryDistrict: "Ք․ Մարալիկ" });
 
     const { deliveryDistrict: _omit, ...bodyWithoutDistrict } = baseOrderBody;
-    const created = await orderService.createOrder(bodyWithoutDistrict);
+    const created = await orderService.createOrder({
+      ...bodyWithoutDistrict,
+      address: "Կենտրոնական փողոց 1",
+    });
     expect(mockOrderModel.create).toHaveBeenCalledWith(
       expect.objectContaining({ deliveryDistrict: "Ք․ Մարալիկ" }),
       expect.any(Object),

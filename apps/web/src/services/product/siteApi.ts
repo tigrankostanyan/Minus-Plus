@@ -1,5 +1,5 @@
 import { getSiteImages, getSiteLogoUrl } from '~/lib/media'
-import type { AboutInfo, SiteSettingsData, StoreContact } from '~/types/shop'
+import type { AboutInfo, FaqItem, SiteSettingsData, StoreContact } from '~/types/shop'
 import { clientFetchCached, SSR_CACHE_TTL_MS, ssrFetchCached } from './cache'
 import { fetchCategories } from './homeApi'
 import { apiGetResult } from './http'
@@ -101,6 +101,32 @@ export async function fetchSiteSettings(): Promise<SiteSettingsData | null> {
     return result.value
   }
   return clientFetchCached('site-settings', 5 * 60_000, load, { fallbackToLastGood: true })
+}
+
+export async function fetchFaqs(): Promise<FaqItem[]> {
+  const load = async () => {
+    const res = await apiGetResult<{ faqs?: Array<Record<string, unknown>> }>('/faq')
+    if (!res.ok) return { ok: false, value: [] as FaqItem[] }
+    const rawList = Array.isArray(res.data?.faqs) ? res.data.faqs : []
+    const items: FaqItem[] = []
+    for (const raw of rawList) {
+      if (!raw || typeof raw !== 'object') continue
+      const id = Number(raw.id)
+      const question = typeof raw.question === 'string' ? raw.question.trim() : ''
+      const answer = typeof raw.answer === 'string' ? raw.answer.trim() : ''
+      if (!Number.isFinite(id) || id <= 0 || !question || !answer) continue
+      const category =
+        typeof raw.category === 'string' && raw.category.trim() ? raw.category.trim() : undefined
+      items.push({ id, question, answer, ...(category ? { category } : {}) })
+    }
+    return { ok: true, value: items }
+  }
+
+  if (typeof window === 'undefined') {
+    const result = await ssrFetchCached('faqs', SSR_CACHE_TTL_MS, load, (r) => r.ok, 'global')
+    return result.value
+  }
+  return clientFetchCached('faqs', 5 * 60_000, load, { fallbackToLastGood: true })
 }
 
 export async function loadRootLayoutData() {

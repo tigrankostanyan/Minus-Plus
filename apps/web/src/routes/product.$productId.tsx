@@ -11,7 +11,7 @@ import type { Product, ProductVariant } from '~/types/shop'
 import { buildCanonicalUrl } from '~/utils/canonical'
 import { hasOrderableProductPrice, resolveProductVariant } from '~/utils/cartHelpers'
 import { filterCompatiblePackOptions, getDefaultPack } from '~/utils/format'
-import { serializeJsonLd } from '~/utils/safeHtml'
+import { buildProductStructuredData } from '~/utils/productJsonLd'
 import { stripHtmlTags } from '~/utils/html'
 
 export interface ProductDetailSearch {
@@ -19,7 +19,7 @@ export interface ProductDetailSearch {
 }
 
 export const Route = createFileRoute('/product/$productId')({
-  staleTime: 0,
+  staleTime: 15_000,
   validateSearch: (search: Record<string, unknown>): ProductDetailSearch => ({
     variant:
       typeof search.variant === 'string' && search.variant.trim()
@@ -43,7 +43,9 @@ export const Route = createFileRoute('/product/$productId')({
       : 'Ապրանքը չի գտնվել | Plus-Minus'
     const plainDescription = product ? stripHtmlTags(product.description) : ''
     const description = product
-      ? `${plainDescription} Գինը՝ ${product.price} ֏ (${product.unit}) · Արտադրող՝ ${product.producer}։`.trim()
+      ? product.price > 0
+        ? `${plainDescription} Գինը՝ ${product.price} ֏ (${product.unit}) · Արտադրող՝ ${product.producer}։`.trim()
+        : `${plainDescription} Արտադրող՝ ${product.producer}։`.trim()
       : 'Հնարավոր է ապրանքը տեղափոխվել է կամ հեռացվել տեսականուց։'
     const ogImage = product?.image ? buildCanonicalUrl(product.image) : undefined
 
@@ -75,6 +77,7 @@ export const Route = createFileRoute('/product/$productId')({
 
 function ProductDetailPage() {
   const router = useRouter()
+  const navigate = Route.useNavigate()
   const search = Route.useSearch()
   const { product, related, error } = Route.useLoaderData()
   const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(
@@ -83,7 +86,8 @@ function ProductDetailPage() {
 
   useEffect(() => {
     setSelectedVariantId(product ? resolveProductVariant(product, search.variant)?.id : undefined)
-  }, [product, search.variant])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id, search.variant])
 
   const selectedVariant = useMemo(
     () => (product ? resolveProductVariant(product, selectedVariantId) : undefined),
@@ -150,47 +154,7 @@ function ProductDetailPage() {
     )
   }
 
-  const productJsonLd = serializeJsonLd({
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: product.name,
-    image: (product.gallery.length ? product.gallery : [product.image])
-      .filter(Boolean)
-      .map((url) => buildCanonicalUrl(url)),
-    description: stripHtmlTags(product.description),
-    sku: product.id,
-    brand: {
-      '@type': 'Brand',
-      name: product.producer,
-    },
-    offers: {
-      '@type': 'Offer',
-      priceCurrency: 'AMD',
-      price: product.price,
-      availability:
-        product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-    },
-  })
-
-  const breadcrumbJsonLd = serializeJsonLd({
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Գլխավոր', item: buildCanonicalUrl('/') },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: product.categoryLabel,
-        item: buildCanonicalUrl(`/shop?category=${encodeURIComponent(product.category)}`),
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: product.name,
-        item: buildCanonicalUrl(`/product/${product.id}`),
-      },
-    ],
-  })
+  const { productJsonLd, breadcrumbJsonLd } = buildProductStructuredData(product, selectedVariant)
 
   return (
     <div className="container-pm pt-3 pb-6 min-[380px]:pt-4 sm:py-6 md:py-8">
@@ -252,7 +216,14 @@ function ProductDetailPage() {
             key={`info-${product.id}`}
             product={product}
             selectedVariantId={selectedVariant?.id}
-            onSelectVariant={(v) => setSelectedVariantId(v.id)}
+            onSelectVariant={(v) => {
+              setSelectedVariantId(v.id)
+              void navigate({
+                search: (prev) => ({ ...prev, variant: v.id }),
+                replace: true,
+                resetScroll: false,
+              })
+            }}
           />
         </div>
       </div>

@@ -29,7 +29,7 @@ registerHooks({
     }
     if (specifier === 'lucide-react') {
       return {
-        url: 'data:text/javascript,export const Heart = () => null; export const Minus = () => null; export const Plus = () => null; export const ShoppingBag = () => null; export const ShoppingCart = () => null;',
+        url: 'data:text/javascript,export const Heart = () => null; export const Loader2 = () => null; export const Minus = () => null; export const Plus = () => null; export const ShoppingBag = () => null; export const ShoppingCart = () => null;',
         shortCircuit: true,
       }
     }
@@ -99,9 +99,9 @@ test('BUG-10 UI: ProductPurchaseBox allows sequential addition of two 200g packs
   }
 
   // In SSR static markup, React's useSyncExternalStore reads getServerSnapshot.
-  // Mirror the live snapshot so the rendered output reflects each sequential addToCart.
+  // Mirror the live hydrated snapshot so the rendered output reflects each sequential addToCart.
   const origGetServerSnapshot = shopStore.getServerSnapshot
-  shopStore.getServerSnapshot = shopStore.getSnapshot
+  shopStore.getServerSnapshot = () => ({ ...shopStore.getSnapshot(), hydrated: true })
 
   try {
     shopStore.actions.clearCart()

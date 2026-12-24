@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { AlertCircle, ArrowLeft, RefreshCw, ShoppingBag, Trash2 } from 'lucide-react'
@@ -47,6 +48,9 @@ export const Route = createFileRoute('/cart')({
 })
 
 const CheckoutOpenActionContext = createContext<() => void>(() => {})
+const CheckoutTriggerRefContext = createContext<RefObject<HTMLButtonElement | null> | undefined>(
+  undefined,
+)
 const CheckoutStateContext = createContext<{ open: boolean; hasOpened: boolean; close: () => void }>({
   open: false,
   hasOpened: false,
@@ -55,10 +59,11 @@ const CheckoutStateContext = createContext<{ open: boolean; hasOpened: boolean; 
 
 function CartCheckoutHost() {
   const { open, hasOpened, close } = useContext(CheckoutStateContext)
+  const triggerRef = useContext(CheckoutTriggerRefContext)
   if (!hasOpened) return null
   return (
     <Suspense fallback={null}>
-      <CheckoutModal open={open} onClose={close} />
+      <CheckoutModal open={open} onClose={close} returnFocusRef={triggerRef} />
     </Suspense>
   )
 }
@@ -66,6 +71,7 @@ function CartCheckoutHost() {
 function CartCheckoutProvider({ children }: { children: ReactNode }) {
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [hasOpenedCheckout, setHasOpenedCheckout] = useState(false)
+  const checkoutTriggerRef = useRef<HTMLButtonElement | null>(null)
   const openCheckout = useCallback(() => {
     setHasOpenedCheckout(true)
     setCheckoutOpen(true)
@@ -78,11 +84,13 @@ function CartCheckoutProvider({ children }: { children: ReactNode }) {
 
   return (
     <CheckoutOpenActionContext.Provider value={openCheckout}>
-      <CheckoutStateContext.Provider value={modalState}>
-        {children}
-        {/* Keep modal host mounted outside cart emptiness checks so confirmation survives cart clear */}
-        <CartCheckoutHost />
-      </CheckoutStateContext.Provider>
+      <CheckoutTriggerRefContext.Provider value={checkoutTriggerRef}>
+        <CheckoutStateContext.Provider value={modalState}>
+          {children}
+          {/* Keep modal host mounted outside cart emptiness checks so confirmation survives cart clear */}
+          <CartCheckoutHost />
+        </CheckoutStateContext.Provider>
+      </CheckoutTriggerRefContext.Provider>
     </CheckoutOpenActionContext.Provider>
   )
 }
@@ -133,6 +141,7 @@ function CartPageContent() {
   const syncStatus = useCartSyncStatus()
   const { clearCart } = useShopActions()
   const openCheckout = useContext(CheckoutOpenActionContext)
+  const checkoutTriggerRef = useContext(CheckoutTriggerRefContext)
   const [openSwipeKey, setOpenSwipeKey] = useState<string | null>(null)
   const hasInitialSyncRef = useRef(false)
 
@@ -210,7 +219,7 @@ function CartPageContent() {
           <ShoppingBag className="mx-auto h-14 w-14 text-[#0E9F5A]" />
           <h2 className="mt-4 text-xl font-extrabold text-[#253D4E]">Ձեր զամբյուղը դատարկ է</h2>
           <p className="mt-2 text-sm text-[#47525A]">
-            Ավելացրեք թարմ մթերքներ և կաթնամթերք մեր տեսականուց՝ պատվեր ձևակերպելու համար։
+            Ավելացրեք ապրանքներ մեր տեսականուց՝ պատվեր ձևակերպելու համար։
           </p>
           <Link to="/shop" className="btn-primary mt-6 px-6 py-3 text-sm">
             Անցնել խանութ
@@ -262,7 +271,7 @@ function CartPageContent() {
           </div>
 
           <div className="lg:col-span-4">
-            <CartSummaryCard onCheckout={openCheckout} />
+            <CartSummaryCard onCheckout={openCheckout} checkoutButtonRef={checkoutTriggerRef} />
           </div>
         </div>
         </>

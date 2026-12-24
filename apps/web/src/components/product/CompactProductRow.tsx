@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { Product } from '~/types/shop'
+import { isOrderablePrice } from '~/utils/cartHelpers'
 import { formatDram } from '~/utils/format'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
 
@@ -34,13 +35,21 @@ export const CompactProductRow = memo(function CompactProductRow({
           {product.name}
         </h3>
         <div className="mt-1 flex items-center gap-2">
-          <span className="whitespace-nowrap text-sm font-extrabold text-[#0E9F5A]">
-            {formatDram(product.price)}
-          </span>
-          {product.oldPrice && (
-            <span className="whitespace-nowrap text-[11px] text-[#47525A] line-through">
-              {formatDram(product.oldPrice)}
+          {!isOrderablePrice(product.price) ? (
+            <span className="whitespace-nowrap text-xs font-semibold text-[#9CA3AF]">
+              Գինը նշված չէ
             </span>
+          ) : (
+            <>
+              <span className="whitespace-nowrap text-sm font-extrabold text-[#0E9F5A]">
+                {formatDram(product.price)}
+              </span>
+              {product.oldPrice && (
+                <span className="whitespace-nowrap text-[11px] text-[#47525A] line-through">
+                  {formatDram(product.oldPrice)}
+                </span>
+              )}
+            </>
           )}
         </div>
       </div>

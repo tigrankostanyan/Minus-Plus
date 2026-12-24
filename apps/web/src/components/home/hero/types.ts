@@ -2,6 +2,7 @@ import type { HeroSlide } from '~/types/shop'
 
 export interface HeroBannerProps {
   slides: HeroSlide[]
+  hasDeals?: boolean
 }
 
 export interface ExtendedHeroSlide {

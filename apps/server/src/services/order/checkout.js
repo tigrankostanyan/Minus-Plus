@@ -1,3 +1,4 @@
+const AppError = require("../../utils/appError");
 const cache = require("../../utils/cache");
 const { runInTransaction } = require("../../utils/transaction");
 const {
@@ -10,7 +11,14 @@ const DB = require("../../models");
 const { Order, OrderItem } = DB.models;
 const { PRODUCTS_VERSION_KEY, DEALS_ALL_KEY } = require("../../constants/cache");
 const { ORDER_STATUS, ORDER_CACHE_BUMP_THROTTLE_MS } = require("./constants");
-const { getDeliveryRules, resolveDeliveryDistrict, validateDeliveryAddressArea } = require("./delivery");
+const {
+  getDeliveryRules,
+  resolveDeliveryDistrict,
+  validateDeliveryAddressArea,
+  validateDeliveryLocationArea,
+  calculateStandardDeliveryFee,
+  normalizeOrderAddress,
+} = require("./delivery");
 const {
   generateUniqueOrderNumber,
   findByIdempotencyKey,
@@ -49,21 +57,39 @@ async function createOrder(body) {
     rawItems,
   } = validateCheckoutInput(body);
 
+  const rawExpectedDeliveryFee = body?.expectedDeliveryFee;
+  const expectedDeliveryFee =
+    rawExpectedDeliveryFee !== undefined &&
+    rawExpectedDeliveryFee !== null &&
+    rawExpectedDeliveryFee !== ""
+      ? (() => {
+          const n = Number(rawExpectedDeliveryFee);
+          return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+        })()
+      : null;
+
+  const location = parseOrderLocation(body);
   const deliveryRules = await getDeliveryRules();
-  const { freeThreshold, deliveryFee: baseDeliveryFee } = deliveryRules;
   const deliveryDistrict = resolveDeliveryDistrict(rawDeliveryDistrict, deliveryRules);
-  validateDeliveryAddressArea(address, deliveryRules);
+  validateDeliveryAddressArea(address, deliveryRules, deliveryDistrict);
+  validateDeliveryLocationArea(location, deliveryRules, deliveryDistrict);
+  const normalizedAddress = normalizeOrderAddress(address, deliveryDistrict);
 
   let created;
   try {
     created = await runInTransaction(async (t) => {
       const { subtotal, itemCount, preparedItems } = await resolveAndLockOrderItems(rawItems, t);
 
-      const deliveryFee = subtotal >= freeThreshold || subtotal === 0 ? 0 : baseDeliveryFee;
+      const deliveryFee = calculateStandardDeliveryFee(subtotal, deliveryRules);
+      if (expectedDeliveryFee !== null && expectedDeliveryFee !== deliveryFee) {
+        throw new AppError(
+          "Առաքման արժեքը թարմացվել է։ Խնդրում ենք ստուգել պատվերի ամփոփումը և կրկին հաստատել։",
+          409,
+        );
+      }
       const total = subtotal + deliveryFee;
 
       const orderNumber = await generateUniqueOrderNumber(t);
-      const location = parseOrderLocation(body);
       const shouldSyncSearchTokens =
         isPiiEncryptionEnabled() && typeof repo.syncOrderSearchTokens === "function";
       const searchTokens = shouldSyncSearchTokens
@@ -71,7 +97,7 @@ async function createOrder(body) {
             orderNumber,
             customerName,
             phone,
-            address,
+            address: normalizedAddress,
             deliveryDistrict,
             locationResolvedAddress: location.locationResolvedAddress,
           })
@@ -83,7 +109,7 @@ async function createOrder(body) {
           userId: null, // storefront customers are anonymous
           customerName,
           phone,
-          address,
+          address: normalizedAddress,
           deliveryDistrict,
           ...(shouldSyncSearchTokens ? { searchTokenVersion: 1 } : {}),
           ...location,

@@ -5,7 +5,7 @@
   <h2 style="color: #3BB77E;">Նոր պատվեր <%= orderNumber %></h2>
   <p><strong>Հաճախորդ՝</strong> <%= customerName %></p>
   <p><strong>Հեռախոս՝</strong> <%= phone %></p>
-  <p><strong>Հասցե՝</strong> <%= deliveryDistrict %>, <%= address %></p>
+  <p><strong>Հասցե՝</strong> <%= typeof formattedAddress === 'string' && formattedAddress ? formattedAddress : [deliveryDistrict, address].filter(Boolean).join(', ') %></p>
   <p><strong>Վճարում՝</strong> <%= paymentMethod === 'card' ? 'Քարտով (POS տեղում)' : 'Կանխիկ (տեղում)' %></p>
   <p><strong>Ընդամենը՝</strong> <%= total %> ֏</p>
   <% if (Array.isArray(items) && items.length) { %>

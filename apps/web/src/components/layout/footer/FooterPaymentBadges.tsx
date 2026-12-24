@@ -63,16 +63,6 @@ export function FooterPaymentBadges() {
       </span>
 
       <span
-        title="Idram"
-        className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-[#E3E6EA] bg-white px-2.5 shadow-2xs"
-      >
-        <span className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-[#FF6B00] text-[10px] font-black text-white">
-          i
-        </span>
-        <span className="text-[11px] font-extrabold tracking-tight text-[#FF6B00]">Idram</span>
-      </span>
-
-      <span
         title="Կանխիկ"
         className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[#E3E6EA] bg-white px-2.5 text-[11px] font-bold text-[#1A2433] shadow-2xs"
       >

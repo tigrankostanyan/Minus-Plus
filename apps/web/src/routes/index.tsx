@@ -11,6 +11,11 @@ import { loadHomeData } from '~/services/productService'
 import { shopStore } from '~/store/shopStore'
 import { buildCanonicalUrl } from '~/utils/canonical'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
+import {
+  isPublishedHeroSlide,
+  isPublishedPromoBanner,
+  resolvePromoAccessibleLabel,
+} from '~/utils/promoTargets'
 import { serializeJsonLd } from '~/utils/safeHtml'
 
 export const Route = createFileRoute('/')({
@@ -90,10 +95,18 @@ function HomePage() {
     [contact],
   )
 
-  const sidePromos = promoBanners
+  const hasDeals =
+    deals.length > 0 || products.some((p) => Boolean(p.price > 0 && p.oldPrice && p.oldPrice > p.price))
+  const visibleHeroSlides = heroSlides.filter((s) =>
+    isPublishedHeroSlide(s, categories, hasDeals),
+  )
+  const visiblePromos = promoBanners.filter((b) =>
+    isPublishedPromoBanner(b, categories, hasDeals),
+  )
+  const sidePromos = visiblePromos
     .filter((b) => b.placement === 'hero_side' || b.id.startsWith('hero-side-'))
     .slice(0, 2)
-  const rowPromos = promoBanners.filter(
+  const rowPromos = visiblePromos.filter(
     (b) => b.placement !== 'hero_side' && !b.id.startsWith('hero-side-'),
   )
   const hasSidePromos = sidePromos.length > 0
@@ -114,31 +127,34 @@ function HomePage() {
           }`}
         >
           <div className={hasSidePromos ? 'min-w-0 lg:col-span-8' : 'min-w-0'}>
-            <HeroBanner slides={heroSlides} />
+            <HeroBanner slides={visibleHeroSlides} hasDeals={hasDeals} />
           </div>
 
           {hasSidePromos && (
             <div className="relative hidden min-w-0 lg:col-span-4 lg:block">
               <div className="absolute inset-0 flex flex-col gap-4">
-                {sidePromos.map((banner) => (
-                  <Link
-                    key={banner.id}
-                    to="/shop"
-                    search={{ category: banner.category }}
-                    className="group relative block min-h-0 flex-1 overflow-hidden rounded-[10px]"
-                  >
-                    <img
-                      src={optimizeImageUrl(banner.image, IMAGE_WIDTHS.banner)}
-                      alt={banner.title || banner.category}
-                      width={720}
-                      height={280}
-                      loading="lazy"
-                      decoding="async"
-                      className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                    />
-                    <span className="sr-only">{banner.title || banner.category}</span>
-                  </Link>
-                ))}
+                {sidePromos.map((banner) => {
+                  const label = resolvePromoAccessibleLabel(banner, categories)
+                  return (
+                    <Link
+                      key={banner.id}
+                      to="/shop"
+                      search={{ category: banner.category }}
+                      className="group relative block min-h-0 flex-1 overflow-hidden rounded-[10px]"
+                    >
+                      <img
+                        src={optimizeImageUrl(banner.image, IMAGE_WIDTHS.banner)}
+                        alt={label}
+                        width={720}
+                        height={280}
+                        loading="lazy"
+                        decoding="async"
+                        className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                      />
+                      <span className="sr-only">{label}</span>
+                    </Link>
+                  )
+                })}
               </div>
             </div>
           )}
@@ -151,7 +167,7 @@ function HomePage() {
           <ShopByCategoriesSection
             categories={categories}
             products={products}
-            hasDeals={deals.length > 0 || products.some((p) => Boolean(p.oldPrice && p.oldPrice > p.price))}
+            hasDeals={hasDeals}
           />
         </div>
       </div>
@@ -159,7 +175,7 @@ function HomePage() {
       <div className="container-pm pb-6 pt-2 sm:pb-10">
         <PopularProductsSection products={products} />
         <DealsOfTheDaySection deals={deals} products={products} />
-        <PromoBannersRow banners={rowPromos} />
+        <PromoBannersRow banners={rowPromos} categories={categories} />
         <FourColumnListsSection products={products} />
       </div>
     </>

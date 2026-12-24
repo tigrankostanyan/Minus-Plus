@@ -6,6 +6,7 @@ interface PackSelectorProps {
   baseUnit: string
   selectedPack: string
   onSelect: (pack: string) => void
+  disabled?: boolean
 }
 
 export function PackSelector({
@@ -14,6 +15,7 @@ export function PackSelector({
   baseUnit,
   selectedPack,
   onSelect,
+  disabled = false,
 }: PackSelectorProps) {
   const compatibleOptions = filterCompatiblePackOptions(baseUnit, packOptions)
   if (compatibleOptions.length <= 1) return null
@@ -29,8 +31,11 @@ export function PackSelector({
             <button
               key={pack}
               type="button"
+              disabled={disabled}
+              aria-busy={disabled || undefined}
+              data-hydrating={disabled ? 'true' : undefined}
               onClick={() => onSelect(pack)}
-              className={`flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all disabled:cursor-wait disabled:opacity-75 ${
                 active
                   ? 'border-[#10B468] bg-[#ECF9F2] text-[#0E9F5A] shadow-2xs'
                   : 'border-[#E6EAE8] bg-white text-[#253D4E] hover:border-[#BCE3C9]'

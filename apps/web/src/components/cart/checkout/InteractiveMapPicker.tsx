@@ -31,6 +31,7 @@ interface InteractiveMapPickerProps {
   lat: number
   lng: number
   locating?: boolean
+  isDraft?: boolean
   onPick: (lat: number, lng: number) => void
   onDetectGps?: () => void
 }
@@ -39,11 +40,12 @@ export function InteractiveMapPicker({
   lat,
   lng,
   locating = false,
+  isDraft = false,
   onPick,
   onDetectGps,
 }: InteractiveMapPickerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ width: 380, height: 210 })
+  const [size, setSize] = useState({ width: 380, height: 180 })
   const [zoom, setZoom] = useState(16)
   const [viewCenter, setViewCenter] = useState({ lat, lng })
   const [dragging, setDragging] = useState(false)
@@ -159,11 +161,12 @@ export function InteractiveMapPicker({
   return (
     <div
       ref={containerRef}
+      data-modal-allow-touch="true"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={(e) => finishPointer(e, false)}
       onPointerCancel={(e) => finishPointer(e, true)}
-      className={`relative h-[210px] w-full select-none overflow-hidden rounded-[8px] border border-[#BCE3C9] bg-[#E8EFEA] touch-none ${
+      className={`relative h-[160px] w-full select-none overflow-hidden rounded-[8px] border border-[#BCE3C9] bg-[#E8EFEA] touch-none sm:h-[200px] ${
         dragging ? 'cursor-grabbing' : 'cursor-grab'
       }`}
       role="application"
@@ -192,7 +195,7 @@ export function InteractiveMapPicker({
 
       {/* Top instruction hint */}
       <div className="pointer-events-none absolute left-2 top-2 z-10 rounded-[6px] bg-white/92 px-2 py-1 text-[10px] font-semibold text-[#334155] shadow-xs backdrop-blur-xs">
-        Քաշեք կամ սեղմեք քարտեզի վրա
+        Տեղաշարժեք կամ սեղմեք քարտեզին
       </div>
 
       {/* Center delivery pin */}
@@ -202,10 +205,14 @@ export function InteractiveMapPicker({
             dragging ? '-translate-y-1.5 scale-105' : ''
           }`}
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#10B468] text-white shadow-[0_6px_14px_rgba(14,159,90,0.45)]">
+          <div
+            className={`flex h-8 w-8 items-center justify-center rounded-full border-2 border-white text-white shadow-[0_6px_14px_rgba(14,159,90,0.45)] ${
+              isDraft ? 'bg-amber-500' : 'bg-[#10B468]'
+            }`}
+          >
             <MapPin className="h-4 w-4 fill-white/20" />
           </div>
-          <div className="h-2 w-0.5 bg-[#0E9F5A]" />
+          <div className={`h-2 w-0.5 ${isDraft ? 'bg-amber-600' : 'bg-[#0E9F5A]'}`} />
         </div>
         <div
           className={`mx-auto h-1.5 rounded-full bg-black/25 blur-[1px] transition-all duration-150 ${

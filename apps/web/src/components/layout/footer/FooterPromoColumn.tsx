@@ -50,7 +50,7 @@ export function FooterPromoColumn({
         <p className="relative z-10 mt-1.5 text-xs leading-relaxed text-white/90">
           {freeThreshold > 0
             ? `${freeDeliveryText(freeThreshold)}։`
-            : 'Պատվիրեք թարմ մթերքներ օնլայն և ստացեք անմիջապես ձեր դռան մոտ։'}
+            : 'Պատվիրեք օնլայն և ստացեք անմիջապես ձեր դռան մոտ։'}
         </p>
 
         <Link

@@ -1,7 +1,10 @@
 import type { useShopActions } from '~/hooks/useShopStore'
 import { createOrderApi } from '~/services/orderService'
+import { invalidateStorefrontCaches } from '~/services/product/cache'
+import { fetchContact } from '~/services/product/siteApi'
 import { shopStore } from '~/store/shopStore'
 import type { OrderRecord } from '~/types/shop'
+import { evaluateDeliveryQuote } from '~/utils/deliveryZones'
 import {
   generateIdempotencyKey,
   hashIdempotencyPayload,
@@ -28,6 +31,7 @@ export type SubmitCheckoutOrderResult =
       message: string
       refreshedOrder: PendingOrderPayload | null
       cartEmpty: boolean
+      returnToForm?: boolean
     }
   | { status: 'unexpected_error'; message: string }
 
@@ -65,6 +69,7 @@ export async function submitCheckoutOrder({
       phone: pendingOrder.phone,
       address: pendingOrder.address,
       deliveryDistrict: pendingOrder.deliveryDistrict,
+      expectedDeliveryFee: pendingOrder.deliveryFee,
       payment: pendingOrder.payment,
       ...(pendingOrder.notes ? { notes: pendingOrder.notes } : {}),
       ...(pendingOrder.location ? { location: pendingOrder.location } : {}),
@@ -81,7 +86,14 @@ export async function submitCheckoutOrder({
     }
 
     if (!apiRes.ok) {
-      await shopStore.syncCartFromServer({ force: true })
+      invalidateStorefrontCaches()
+      const [, freshContact] = await Promise.all([
+        shopStore.syncCartFromServer({ force: true }),
+        fetchContact().catch(() => null),
+      ])
+      if (freshContact) {
+        shopStore.configureFromContact(freshContact)
+      }
       const latest = shopStore.getSnapshot()
       const { items: refreshedItems, totalItemsCount: refreshedCount } = buildLiveOrderItems(
         latest.cart,
@@ -95,16 +107,43 @@ export async function submitCheckoutOrder({
           cartEmpty: true,
         }
       }
+      const refreshedQuote = freshContact
+        ? evaluateDeliveryQuote({
+            contact: freshContact,
+            subtotal: latest.totals.cartSubtotal,
+            selectedDistrict: pendingOrder.deliveryDistrict,
+            address: pendingOrder.address,
+            location: pendingOrder.location,
+          })
+        : null
+      if (refreshedQuote && (refreshedQuote.status !== 'standard' || !refreshedQuote.canCheckout)) {
+        return {
+          status: 'api_error',
+          message: apiRes.message,
+          refreshedOrder: null,
+          cartEmpty: false,
+          returnToForm: true,
+        }
+      }
       return {
         status: 'api_error',
         message: apiRes.message,
         refreshedOrder: {
           ...pendingOrder,
+          ...(refreshedQuote && refreshedQuote.status === 'standard'
+            ? {
+                deliveryDistrict: refreshedQuote.zone,
+                address: refreshedQuote.cleanAddress || pendingOrder.address,
+                deliveryFee: refreshedQuote.deliveryFee,
+                total: refreshedQuote.total,
+              }
+            : {
+                deliveryFee: latest.totals.deliveryFee,
+                total: latest.totals.cartTotal,
+              }),
           items: refreshedItems,
           totalItemsCount: refreshedCount,
           subtotal: latest.totals.cartSubtotal,
-          deliveryFee: latest.totals.deliveryFee,
-          total: latest.totals.cartTotal,
         },
         cartEmpty: false,
       }
@@ -114,10 +153,13 @@ export async function submitCheckoutOrder({
       orderId: apiRes.orderNumber,
       customerName: pendingOrder.customerName,
       phone: pendingOrder.phone,
-      address: pendingOrder.address,
+      address: apiRes.address ?? pendingOrder.address,
+      deliveryDistrict: apiRes.deliveryDistrict ?? pendingOrder.deliveryDistrict,
       location: pendingOrder.location,
       payment: pendingOrder.payment,
       notes: pendingOrder.notes ?? null,
+      subtotal: apiRes.subtotal ?? pendingOrder.subtotal,
+      deliveryFee: apiRes.deliveryFee ?? pendingOrder.deliveryFee,
       total: apiRes.total,
       status: apiRes.status,
       deliveryTimeframe: apiRes.deliveryTimeframe,

@@ -1,24 +1,31 @@
-import { memo } from 'react'
+import { memo, type RefObject } from 'react'
 import { ArrowRight, Truck } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import {
   useCartTotals,
   useDeliveryDistrict,
   useDeliveryRules,
+  useShopActions,
 } from '~/hooks/useShopStore'
+import { matchServedZone, normalizeDeliveryConfig } from '~/utils/deliveryZones'
 import { formatDram } from '~/utils/format'
 
 interface CartSummaryCardProps {
   onCheckout: () => void
+  checkoutButtonRef?: RefObject<HTMLButtonElement | null>
 }
 
 export const CartSummaryCard = memo(function CartSummaryCard({
   onCheckout,
+  checkoutButtonRef,
 }: CartSummaryCardProps) {
   const { contact } = useStoreConfig()
   const { cartSubtotal, deliveryFee, cartTotal } = useCartTotals()
   const deliveryRules = useDeliveryRules()
   const deliveryDistrict = useDeliveryDistrict()
+  const { setDeliveryDistrict } = useShopActions()
+  const config = normalizeDeliveryConfig(contact)
+  const activeDistrict = matchServedZone(deliveryDistrict, config.zones) ?? config.defaultZone
 
   const freeThreshold = contact?.freeDeliveryThreshold ?? deliveryRules.freeDeliveryThreshold
   const remainingForFree = freeThreshold > 0 ? Math.max(0, freeThreshold - cartSubtotal) : 0
@@ -59,9 +66,25 @@ export const CartSummaryCard = memo(function CartSummaryCard({
           <strong className="shrink-0 whitespace-nowrap text-[#253D4E]">{formatDram(cartSubtotal)}</strong>
         </div>
         <div className="flex items-center justify-between gap-3 text-[#47525A]">
-          <span className="min-w-0 truncate">
-            {deliveryDistrict ? `Առաքում (${deliveryDistrict})` : 'Առաքում'}
-          </span>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="shrink-0">Առաքում</span>
+            {config.zones.length > 1 ? (
+              <select
+                aria-label="Առաքման բնակավայր"
+                value={activeDistrict}
+                onChange={(e) => setDeliveryDistrict(e.target.value)}
+                className="max-w-[140px] truncate rounded-[6px] border border-[#DCE6E1] bg-[#F8FAF9] px-1.5 py-0.5 text-xs font-semibold text-[#253D4E] outline-none focus:border-[#10B468]"
+              >
+                {config.zones.map((zone) => (
+                  <option key={zone} value={zone}>
+                    {zone}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="truncate text-xs text-[#6B7280]">({activeDistrict})</span>
+            )}
+          </div>
           <strong className="shrink-0 whitespace-nowrap text-[#253D4E]">
             {deliveryFee === 0 ? 'Անվճար' : formatDram(deliveryFee)}
           </strong>
@@ -73,6 +96,7 @@ export const CartSummaryCard = memo(function CartSummaryCard({
       </div>
 
       <button
+        ref={checkoutButtonRef}
         type="button"
         disabled={cartSubtotal <= 0}
         onClick={onCheckout}

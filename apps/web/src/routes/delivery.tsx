@@ -9,6 +9,7 @@ import {
 import { DeliveryHeroSection } from '~/components/delivery/DeliveryHeroSection'
 import { DeliveryFaqSection } from '~/components/info/DeliveryFaqSection'
 import { useStoreConfig } from '~/context/StoreConfigContext'
+import { fetchFaqs } from '~/services/productService'
 import { buildCanonicalUrl } from '~/utils/canonical'
 
 const PAGE_TITLE = 'Առաքում և վճարում | Plus-Minus'
@@ -16,6 +17,7 @@ const PAGE_DESCRIPTION =
   'Թարմ մթերքների արագ առաքում Ք․ Արթիկում և հարակից համայնքներում՝ 35–50 րոպեում։ Անվճար առաքում՝ 10,000 ֏ և ավելի արժեքով պատվերների դեպքում, կանխիկ և անկանխիկ վճարում։'
 
 export const Route = createFileRoute('/delivery')({
+  loader: () => fetchFaqs(),
   head: () => ({
     meta: [
       { title: PAGE_TITLE },
@@ -29,11 +31,12 @@ export const Route = createFileRoute('/delivery')({
 })
 
 function DeliveryPage() {
+  const faqs = Route.useLoaderData()
   const { contact } = useStoreConfig()
   const [zoneQuery, setZoneQuery] = useState('')
   const [checkedQuery, setCheckedQuery] = useState<string | null>(null)
 
-  const data = useMemo(() => buildDeliveryPageData(contact), [contact])
+  const data = useMemo(() => buildDeliveryPageData(contact, faqs), [contact, faqs])
   const matchedZone = useMemo(
     () => findMatchingDeliveryZone(data.zones, checkedQuery),
     [data.zones, checkedQuery],
@@ -56,7 +59,9 @@ function DeliveryPage() {
 
   return (
     <div className="bg-white">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: data.faqJsonLd }} />
+      {data.faqJsonLd && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: data.faqJsonLd }} />
+      )}
 
       <DeliveryHeroSection
         defaultDistrict={data.defaultDistrict}
@@ -84,11 +89,9 @@ function DeliveryPage() {
         <div id="delivery-faq" className="mt-16 scroll-mt-36 sm:mt-20">
           <RevealOnScroll as="section">
             <DeliveryFaqSection
+              items={faqs}
               phone={data.phone}
               workingHours={data.workingHours}
-              deliveryFee={data.deliveryFee}
-              freeThreshold={data.freeThreshold}
-              deliveryDuration={data.deliveryDuration}
             />
           </RevealOnScroll>
         </div>

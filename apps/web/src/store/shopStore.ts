@@ -126,7 +126,7 @@ function seedProductCache(products: Product[]) {
 }
 
 function hydrate() {
-  if (typeof window === 'undefined') return
+  if (typeof window === 'undefined' || hydrated) return
   const { entries: cartEntries, migrated: cartMigrated } = sanitizeStoredCart(
     readStorage<unknown>(CART_KEY, []),
   )

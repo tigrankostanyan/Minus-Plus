@@ -58,11 +58,25 @@ export function CheckoutConfirmStep({
           <span className="text-right font-bold text-[#253D4E]">{pendingOrder.phone}</span>
         </div>
         <div className="flex justify-between gap-2">
+          <span className="text-[#47525A]">Բնակավայր՝</span>
+          <span className="text-right font-bold text-[#253D4E]">
+            {pendingOrder.deliveryDistrict}
+          </span>
+        </div>
+        <div className="flex justify-between gap-2">
           <span className="text-[#47525A]">Հասցե՝</span>
           <span className="text-right font-semibold text-[#253D4E]">
             {pendingOrder.address}
           </span>
         </div>
+        {pendingOrder.location && (
+          <div className="flex justify-between gap-2">
+            <span className="text-[#47525A]">Քարտեզի կետ՝</span>
+            <span className="text-right font-semibold tabular-nums text-[#0E9F5A]">
+              {pendingOrder.location.lat.toFixed(5)}, {pendingOrder.location.lng.toFixed(5)}
+            </span>
+          </div>
+        )}
         <div className="flex justify-between gap-2">
           <span className="text-[#47525A]">Վճարում՝</span>
           <span className="font-bold text-[#0E9F5A]">
@@ -85,7 +99,7 @@ export function CheckoutConfirmStep({
           </span>
         </div>
         <div className="flex justify-between text-[#47525A]">
-          <span>Առաքում՝</span>
+          <span>Առաքում ({pendingOrder.deliveryDistrict})՝</span>
           <span className="font-semibold text-[#253D4E]">
             {pendingOrder.deliveryFee > 0 ? formatDram(pendingOrder.deliveryFee) : 'Անվճար'}
           </span>

@@ -5,6 +5,7 @@ import { AdminEmailChangeCard } from '~/components/admin/AdminEmailChangeCard'
 import { AdminPageReveal } from '~/components/admin/AdminPageReveal'
 import { AdminTwoFactorCard } from '~/components/admin/AdminTwoFactorCard'
 import { ConfirmDialog } from '~/components/admin/AdminUi'
+import { SiteLogoCard } from '~/components/admin/settingsPage/SiteLogoCard'
 import { useAdminAuth } from '~/context/AdminAuthContext'
 import { useToastActions } from '~/context/ToastContext'
 import {
@@ -108,8 +109,10 @@ function AdminSettingsPage() {
   }
 
   return (
-    <AdminPageReveal loading={false} label="Բեռնվում է անվտանգությունը…">
+    <AdminPageReveal loading={false} label="Բեռնվում են կարգավորումները…">
       <div className="space-y-5">
+        <SiteLogoCard />
+
         <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] sm:p-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="space-y-6">

@@ -78,6 +78,7 @@ export interface CreateOrderApiInput {
   phone: string
   address: string
   deliveryDistrict: string
+  expectedDeliveryFee?: number
   payment: CheckoutPaymentMethod
   notes?: string
   location?: OrderLocation
@@ -95,6 +96,10 @@ export type CreateOrderApiResult =
   | {
       ok: true
       orderNumber: string
+      address?: string
+      deliveryDistrict?: string
+      subtotal?: number
+      deliveryFee?: number
       total: number
       status: OrderStatus
       deliveryTimeframe: string | null
@@ -110,6 +115,10 @@ export async function createOrderApi(
     message?: string
     order?: {
       orderNumber?: string
+      address?: string
+      deliveryDistrict?: string
+      subtotal?: number
+      deliveryFee?: number
       total?: number
       status?: string
       deliveryTimeframe?: string | null
@@ -123,6 +132,12 @@ export async function createOrderApi(
     return {
       ok: true,
       orderNumber: data.order.orderNumber,
+      ...(typeof data.order.address === 'string' ? { address: data.order.address } : {}),
+      ...(typeof data.order.deliveryDistrict === 'string'
+        ? { deliveryDistrict: data.order.deliveryDistrict }
+        : {}),
+      ...(typeof data.order.subtotal === 'number' ? { subtotal: data.order.subtotal } : {}),
+      ...(typeof data.order.deliveryFee === 'number' ? { deliveryFee: data.order.deliveryFee } : {}),
       total: Number(data.order.total ?? 0),
       status: normalizeOrderStatus(String(data.order.status ?? 'PENDING_APPROVAL')),
       deliveryTimeframe:

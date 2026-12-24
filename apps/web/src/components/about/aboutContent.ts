@@ -1,18 +1,6 @@
-import { getAboutImageUrl } from '~/lib/media'
-import type { AboutInfo, StoreContact } from '~/types/shop'
+import { getAboutImageUrl, getCategoryImageUrl, getSubcategoryImageUrl } from '~/lib/media'
+import type { AboutInfo, Category, StoreContact } from '~/types/shop'
 import { extractBrandName } from '~/utils/brand'
-
-const HERO_PRODUCE_IMAGE =
-  'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=85'
-
-const SHOWCASE_BAKERY_IMAGE =
-  'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=80'
-
-const SHOWCASE_FRESH_IMAGE =
-  'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=700&q=80'
-
-const SHOWCASE_BASKET_IMAGE =
-  'https://images.unsplash.com/photo-1543168256-418811576931?auto=format&fit=crop&w=700&q=80'
 
 export const DEAL_CARD_IMAGE =
   'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=240&q=80'
@@ -85,14 +73,58 @@ function formatNumber(n: number) {
   return new Intl.NumberFormat('en-US').format(n)
 }
 
+function buildShowcaseCards(
+  about: AboutInfo | null | undefined,
+  categories: Category[],
+): AboutShowcaseCard[] {
+  const cards: AboutShowcaseCard[] = []
+  const seen = new Set<string>()
+  const pushCard = (src: string | null | undefined, label: string) => {
+    const cleanSrc = typeof src === 'string' ? src.trim() : ''
+    const cleanLabel = label.trim()
+    if (!cleanSrc || !cleanLabel || seen.has(cleanSrc)) return
+    seen.add(cleanSrc)
+    cards.push({ src: cleanSrc, label: cleanLabel })
+  }
+
+  const uploadedHero = getAboutImageUrl(about)
+  if (uploadedHero) {
+    pushCard(uploadedHero, about?.content?.eyebrow?.trim() || 'Plus-Minus')
+  }
+
+  const publishedCategories = categories.filter((c) => c.itemCount > 0)
+  for (const cat of publishedCategories) {
+    if (cards.length >= 4) break
+    pushCard(getCategoryImageUrl(cat.files, 'large') || getCategoryImageUrl(cat.files, 'small'), cat.name)
+  }
+  for (const cat of publishedCategories) {
+    for (const sub of cat.subcategories ?? []) {
+      if (cards.length >= 4) break
+      if (sub.itemCount <= 0) continue
+      pushCard(
+        getSubcategoryImageUrl(sub.files, 'large') || getSubcategoryImageUrl(sub.files, 'small'),
+        sub.name,
+      )
+    }
+    if (cards.length >= 4) break
+  }
+
+  return cards.slice(0, 4)
+}
+
 export function buildAboutPageData(
   about: AboutInfo | null | undefined,
   contact: StoreContact | null,
+  categories: Category[] = [],
 ): AboutPageData {
   const brandName = extractBrandName(contact?.companyName)
   const phone = contact?.phone?.trim() || ''
   const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined
   const defaultDistrict = contact?.defaultDeliveryDistrict?.trim() || 'Արթիկ'
+  const deliveryDuration =
+    contact?.deliveryDuration?.trim() ||
+    contact?.workingHours?.deliveryDuration?.trim() ||
+    '35-50 րոպե'
   const freeThreshold = contact?.freeDeliveryThreshold || 10000
   const formattedThreshold = formatNumber(freeThreshold)
   const rawWorkingHours = contact?.workingHours?.daily?.trim() || '09:00–23:00'
@@ -107,15 +139,13 @@ export function buildAboutPageData(
   const storyParagraphs = dbParagraphs.length > 0 ? dbParagraphs : DEFAULT_PARAGRAPHS
   const heroEyebrow = content?.eyebrow?.trim() || 'Մեր մասին'
   const heroTitle = about?.title?.trim() || ''
-  const heroImage = getAboutImageUrl(about) || HERO_PRODUCE_IMAGE
 
   const defaultMetrics: AboutMetric[] = [
     {
-      eyebrow: 'ՏԵՍԱԿԱՆԻ',
-      value: '2,500',
-      suffix: '+',
-      description:
-        'Ամենօրյա թարմ մթերքներ՝ կաթնամթերքից ու մսամթերքից մինչև օրգանական միրգ և բանջարեղեն։',
+      eyebrow: 'ԱՐԱԳ ԱՌԱՔՈՒՄ',
+      value: deliveryDuration,
+      suffix: '',
+      description: `Պատվերների արագ հավաքագրում և առաքում՝ ${defaultDistrict}-ում և հարակից համայնքներում։`,
     },
     {
       eyebrow: 'ԱՆՎՃԱՐ ԱՌԱՔՈՒՄ',
@@ -135,8 +165,18 @@ export function buildAboutPageData(
   const metrics: AboutMetric[] =
     content?.metrics && content.metrics.length > 0
       ? content.metrics.map((m, i) => {
+          const val = m.value?.trim() || ''
+          const suf = m.suffix?.trim() || ''
+          const desc = m.description?.trim() || ''
+          // Replace unverified legacy 2,500+ food assortment metric with verified delivery metric
+          const isLegacy2500 =
+            (val.replace(/[,.\s]/g, '') === '2500' && suf === '+') ||
+            /կաթնամթերքից ու մսամթերքից|օրգանական միրգ և բանջարեղեն/.test(desc)
+          if (isLegacy2500) {
+            return defaultMetrics[0]
+          }
           // Replace legacy 24/7 CMS metric entries with configured daily working hours
-          const isLegacy247 = m.value?.trim() === '24' && m.suffix?.trim() === '/7'
+          const isLegacy247 = val === '24' && suf === '/7'
           if (isLegacy247) {
             return {
               eyebrow:
@@ -145,14 +185,14 @@ export function buildAboutPageData(
                   : 'ԱՇԽԱՏԱՆՔԱՅԻՆ ԺԱՄԵՐ',
               value: workingHoursDisplay,
               suffix: '',
-              description: m.description?.trim() || defaultMetrics[i]?.description || '',
+              description: desc || defaultMetrics[i]?.description || '',
             }
           }
           return {
             eyebrow: m.eyebrow?.trim() || defaultMetrics[i]?.eyebrow || '',
-            value: m.value?.trim() || defaultMetrics[i]?.value || '',
+            value: val || defaultMetrics[i]?.value || '',
             suffix: m.suffix ?? defaultMetrics[i]?.suffix ?? '',
-            description: m.description?.trim() || defaultMetrics[i]?.description || '',
+            description: desc || defaultMetrics[i]?.description || '',
           }
         })
       : defaultMetrics
@@ -173,11 +213,9 @@ export function buildAboutPageData(
     content?.philosophyDescription?.trim() ||
     'Մենք կարևորում ենք ոչ միայն ապրանքների առաջարկը, այլև դրանց ձեռքբերման գործընթացի հարմարավետությունը։ Այդ նպատակով մեր հաճախորդներին առաջարկում ենք սպասարկման մի քանի տարբերակ՝'
   const dealCardEyebrow =
-    content?.dealCardEyebrow !== undefined ? content.dealCardEyebrow.trim() : 'Օրվա հատուկ առաջարկ'
+    content?.dealCardEyebrow !== undefined ? content.dealCardEyebrow.trim() : ''
   const dealCardTitle =
-    content?.dealCardTitle !== undefined
-      ? content.dealCardTitle.trim()
-      : 'Մինչև 50% զեղչ առաջին պատվերի դեպքում'
+    content?.dealCardTitle !== undefined ? content.dealCardTitle.trim() : ''
 
   const ctaBadge = content?.ctaBadge?.trim() || 'Մեր սկզբունքները և նպատակը'
   const ctaTitle =
@@ -187,12 +225,7 @@ export function buildAboutPageData(
       ? content.ctaDescription.trim()
       : 'Մենք հետևողական ենք մեր գործունեության հիմնական սկզբունքներին՝ մատչելի գներ, պատասխանատու սպասարկում, հաճախորդի պահանջների նկատմամբ անհատական մոտեցում և համագործակցության վստահելի պայմաններ։ PlusMinus-ի նպատակն է ձևավորել առևտրի ժամանակակից մշակույթ, որտեղ գնումների հասանելիությունը, ժամանակի խնայողությունն ու մատչելիությունը դառնում են առաջնահերթություն։'
 
-  const showcaseCards: AboutShowcaseCard[] = [
-    { src: heroImage, label: 'Թարմ միրգ և բանջարեղեն' },
-    { src: SHOWCASE_BAKERY_IMAGE, label: 'Թարմ հացաբուլկեղեն' },
-    { src: SHOWCASE_FRESH_IMAGE, label: 'Ընտրված բնական մթերք' },
-    { src: SHOWCASE_BASKET_IMAGE, label: 'Խնամքով հավաքված զամբյուղ' },
-  ]
+  const showcaseCards = buildShowcaseCards(about, categories)
 
   return {
     phone,

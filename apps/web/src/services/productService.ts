@@ -28,6 +28,7 @@ export {
 export {
   fetchAboutSettings,
   fetchContact,
+  fetchFaqs,
   fetchSiteSettings,
   loadRootLayoutData,
 } from './product/siteApi'

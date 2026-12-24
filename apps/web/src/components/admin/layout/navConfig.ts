@@ -8,7 +8,7 @@ export const ROUTE_TITLES: Array<{ prefix: string; title: string; exact?: boolea
   { prefix: '/admin/about', title: 'Մեր մասին' },
   { prefix: '/admin/contact', title: 'Կոնտակտ և առաքում' },
   { prefix: '/admin/notifications', title: 'Ծանուցումներ' },
-  { prefix: '/admin/settings', title: 'Անվտանգություն' },
+  { prefix: '/admin/settings', title: 'Կարգավորումներ' },
 ]
 
 export function resolvePageTitle(pathname: string): string {

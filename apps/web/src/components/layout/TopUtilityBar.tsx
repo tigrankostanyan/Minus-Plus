@@ -9,6 +9,7 @@ import {
   useDeviceLocation,
 } from '~/store/deviceLocationStore'
 import { freeDeliveryText } from '~/utils/format'
+import { matchServedZone, normalizeDeliveryConfig } from '~/utils/deliveryZones'
 
 export function TopUtilityBar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
@@ -19,7 +20,7 @@ export function TopUtilityBar() {
   const { setDeliveryDistrict } = useShopActions()
   const deviceLoc = useDeviceLocation()
 
-  const districts = contact?.deliveryDistricts ?? []
+  const deliveryConfig = normalizeDeliveryConfig(contact)
 
   useEffect(() => {
     initDeviceLocation()
@@ -27,15 +28,11 @@ export function TopUtilityBar() {
 
   useEffect(() => {
     if (!deviceLoc.shortLabel) return
-    const needle = deviceLoc.shortLabel.toLowerCase()
-    const matched = districts.find(
-      (d) => d.toLowerCase().includes(needle) || needle.includes(d.replace(/^Ք․\s*/i, '').toLowerCase()),
-    )
-    const nextValue = matched || deviceLoc.shortLabel
-    if (nextValue && nextValue !== storedDistrict) {
-      setDeliveryDistrict(nextValue)
+    const matched = matchServedZone(deviceLoc.shortLabel, deliveryConfig.zones)
+    if (matched && matched !== storedDistrict) {
+      setDeliveryDistrict(matched)
     }
-  }, [deviceLoc.shortLabel, districts, setDeliveryDistrict, storedDistrict])
+  }, [deliveryConfig.zones, deviceLoc.shortLabel, setDeliveryDistrict, storedDistrict])
 
   const displayLabel = deviceLoc.shortLabel
     ? deviceLoc.shortLabel

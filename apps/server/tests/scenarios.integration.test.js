@@ -174,7 +174,7 @@ describe("delivery area", () => {
     await expect(
       order([{ productId: "pm-1", quantity: 1 }], { deliveryDistrict: "Ք․ Երևան" }),
     ).rejects.toMatchObject({ statusCode: 400 });
-    const ok = await order([{ productId: "pm-1", quantity: 1 }], { deliveryDistrict: "Ք․ Մարալիկ" });
+    const ok = await order([{ productId: "pm-1", quantity: 1 }], { deliveryDistrict: "Ք․ Մարալիկ", address: "Ք․ Մարալիկ, Կենտրոնական 1" });
     expect(ok.deliveryDistrict).toBe("Ք․ Մարալիկ");
   });
 

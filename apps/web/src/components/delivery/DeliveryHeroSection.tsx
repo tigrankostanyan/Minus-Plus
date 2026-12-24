@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react'
+import { Link } from '@tanstack/react-router'
 import { ArrowRight, CheckCircle2, MapPin } from 'lucide-react'
 import { DeliveryVanScene } from '~/components/info/DeliveryIllustrations'
 import type { DeliveryFeatureItem } from './deliveryContent'
@@ -48,7 +49,7 @@ export function DeliveryHeroSection({
             </h1>
 
             <p className="max-w-[460px] text-sm leading-[1.68] text-[#4E5D6C] sm:text-[15.5px]">
-              Առաքում ենք Ձեր ամենօրյա թարմ մթերքները ապահով և ճիշտ ժամանակին՝ {defaultDistrict}
+              Առաքում ենք Ձեր պատվերները ապահով և ճիշտ ժամանակին՝ {defaultDistrict}
               -ում և հարակից համայնքներում։ Պարզ, արագ և հուսալի առաքում Ձեր առօրյա կարիքների
               համար։
             </p>
@@ -104,7 +105,14 @@ export function DeliveryHeroSection({
                             {phone}
                           </a>
                         </>
-                      ) : null}
+                      ) : (
+                        <>
+                          ՝{' '}
+                          <Link to="/contact" className="font-bold text-[#0E9F5A] hover:underline">
+                            կապ մեզ հետ
+                          </Link>
+                        </>
+                      )}
                       ։
                     </span>
                   )}

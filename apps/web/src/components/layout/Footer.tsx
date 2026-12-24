@@ -33,8 +33,8 @@ export const Footer = memo(function Footer({ categories }: { categories: Categor
               <BrandLogo compact />
             </div>
             <p className="max-w-[260px] text-[13px] leading-relaxed text-[#5B6470]">
-              {companyName}՝ ձեր ամենօրյա թարմ մթերքների, կաթնամթերքի և հայկական բարիքների
-              վստահելի առցանց սուպերմարկետը։
+              {companyName}՝ ձեր ամենօրյա գնումների վստահելի առցանց հարթակը՝ մատչելի գներով և
+              արագ առաքմամբ։
             </p>
             {hours && (
               <div className="inline-flex items-center gap-2 rounded-[8px] bg-white px-3.5 py-1.5 text-xs font-medium text-[#1A2433] shadow-[0_1px_2px_rgba(26,36,51,0.05)]">

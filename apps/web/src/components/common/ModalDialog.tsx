@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useBodyScrollLock } from '~/hooks/useBodyScrollLock'
 import { useVisualViewportBox } from '~/hooks/useVisualViewportBox'
@@ -7,6 +7,7 @@ interface ModalDialogProps {
   open: boolean
   onClose: () => void
   disableClose?: boolean
+  returnFocusRef?: RefObject<HTMLElement | null>
   ariaLabel?: string
   ariaLabelledBy?: string
   overlayClassName?: string
@@ -28,6 +29,7 @@ export function ModalDialog({
   open,
   onClose,
   disableClose = false,
+  returnFocusRef,
   ariaLabel,
   ariaLabelledBy,
   overlayClassName = DEFAULT_OVERLAY_CLASS,
@@ -40,6 +42,8 @@ export function ModalDialog({
   const [visible, setVisible] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
+  const returnFocusRefStable = useRef(returnFocusRef)
+  returnFocusRefStable.current = returnFocusRef
 
   useBodyScrollLock(open || mounted)
   const viewportBox = useVisualViewportBox(open || mounted)
@@ -119,7 +123,11 @@ export function ModalDialog({
     return () => {
       cancelAnimationFrame(focusRaf)
       document.removeEventListener('keydown', handleKey)
-      const prev = previousFocusRef.current
+      const explicitTarget = returnFocusRefStable.current?.current
+      const prev =
+        explicitTarget && explicitTarget.isConnected
+          ? explicitTarget
+          : previousFocusRef.current
       if (prev && prev.isConnected) {
         prev.focus({ preventScroll: true })
       }
@@ -160,7 +168,7 @@ export function ModalDialog({
         className={`fixed inset-x-0 ${viewportBox ? '' : 'inset-y-0'} overscroll-none ${frameClassName}`}
       >
         <div
-          className={`max-h-full ${contentClassName} transition-[transform,opacity] duration-220 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`max-h-full min-h-0 ${contentClassName} transition-[transform,opacity] duration-220 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             visible ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-2.5 scale-[0.97] opacity-0'
           }`}
         >

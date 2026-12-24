@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Heart, ShoppingBag, ShoppingCart } from 'lucide-react'
+import { Heart, Loader2, ShoppingBag, ShoppingCart } from 'lucide-react'
 import { QuantityStepper } from '~/components/common/QuantityStepper'
 import {
   useCartPackQuantity,
@@ -8,6 +8,7 @@ import {
   useMaxAddablePackQuantity,
   useProductCartQuantity,
   useShopActions,
+  useShopHydrated,
   useVariantStock,
 } from '~/hooks/useShopStore'
 import type { Product, ProductVariant } from '~/types/shop'
@@ -22,6 +23,7 @@ import {
 } from '~/utils/format'
 import { sanitizeRichTextHtml } from '~/utils/html'
 import { PackSelector } from './PackSelector'
+import { VariantSelector } from './VariantSelector'
 
 interface ProductPurchaseBoxProps {
   product: Product
@@ -31,17 +33,19 @@ interface ProductPurchaseBoxProps {
   onSelectVariant?: (variant: ProductVariant) => void
 }
 
-function InlineWishlistButton({ product }: { product: Product }) {
+function InlineWishlistButton({ product, disabled = false }: { product: Product; disabled?: boolean }) {
   const liked = useIsWishlisted(product.id)
   const { toggleWishlist } = useShopActions()
 
   return (
     <button
       type="button"
+      disabled={disabled}
+      aria-busy={disabled || undefined}
       onClick={() => toggleWishlist(product)}
       aria-label={liked ? 'Հեռացնել նախընտրածներից' : 'Ավելացնել նախընտրածներում'}
       aria-pressed={liked}
-      className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors ${
+      className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors disabled:cursor-wait disabled:opacity-65 ${
         liked ? 'text-rose-500' : 'text-[#0E9F5A] hover:text-[#0B874B]'
       }`}
     >
@@ -51,17 +55,19 @@ function InlineWishlistButton({ product }: { product: Product }) {
   )
 }
 
-function MobileWishlistButton({ product }: { product: Product }) {
+function MobileWishlistButton({ product, disabled = false }: { product: Product; disabled?: boolean }) {
   const liked = useIsWishlisted(product.id)
   const { toggleWishlist } = useShopActions()
 
   return (
     <button
       type="button"
+      disabled={disabled}
+      aria-busy={disabled || undefined}
       onClick={() => toggleWishlist(product)}
       aria-label={liked ? 'Հեռացնել նախընտրածներից' : 'Ավելացնել նախընտրածներում'}
       aria-pressed={liked}
-      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border transition-colors md:hidden ${
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border transition-colors disabled:cursor-wait disabled:opacity-65 md:hidden ${
         liked
           ? 'border-rose-200 bg-rose-50 text-rose-500'
           : 'border-[#E6EAE8] bg-white text-[#47525A] hover:border-rose-200 hover:text-rose-500'
@@ -97,6 +103,7 @@ export function ProductPurchaseBox({
   }
   const [quantity, setQuantity] = useState(1)
 
+  const isHydrated = useShopHydrated()
   const liveStock = useVariantStock(product, selectedVariant?.id)
   const inCartTotalQty = useProductCartQuantity(product.id)
   const inCartPackQty = useCartPackQuantity(product.id, selectedPack, selectedVariant?.id)
@@ -119,10 +126,11 @@ export function ProductPurchaseBox({
     { ...product, packOptions: compatiblePackOptions },
     selectedPack,
   )
-  const unitOldPrice = product.oldPrice
-    ? getPackPrice(product.oldPrice, product.unit, compatiblePackOptions, selectedPack)
-    : undefined
-  const discount = calcDiscountPercent(unitPrice, unitOldPrice)
+  const unitOldPrice =
+    !isUnpriced && product.oldPrice
+      ? getPackPrice(product.oldPrice, product.unit, compatiblePackOptions, selectedPack)
+      : undefined
+  const discount = isUnpriced ? 0 : calcDiscountPercent(unitPrice, unitOldPrice)
   const displayName = formatDescriptionForPack(product.name, product.unit, selectedPack)
   const formattedDescription = formatDescriptionForPack(
     product.description,
@@ -142,7 +150,7 @@ export function ProductPurchaseBox({
           <span>ID՝ {product.dbId ?? product.id}</span>
         </div>
         <div className="hidden md:block">
-          <InlineWishlistButton product={product} />
+          <InlineWishlistButton product={product} disabled={!isHydrated} />
         </div>
       </div>
 
@@ -155,19 +163,21 @@ export function ProductPurchaseBox({
       )}
 
       <div className="mt-4 flex flex-wrap items-baseline gap-2.5">
-        <span
-          className={`whitespace-nowrap text-2xl font-extrabold sm:text-[28px] ${
-            discount > 0 ? 'text-[#E53935]' : 'text-[#1E2F3B]'
-          }`}
-        >
-          {formatDram(unitPrice)}
-        </span>
-        {unitOldPrice && (
-          <span className="whitespace-nowrap text-base font-medium text-[#9CA3AF] line-through sm:text-lg">
-            {formatDram(unitOldPrice)}
-          </span>
+        {isUnpriced ? (
+          <span className="text-base font-bold text-[#9CA3AF] sm:text-lg">Գինը նշված չէ</span>
+        ) : (
+          <>
+            <span className={`whitespace-nowrap text-2xl font-extrabold sm:text-[28px] ${discount > 0 ? 'text-[#E53935]' : 'text-[#1E2F3B]'}`}>
+              {formatDram(unitPrice)}
+            </span>
+            {unitOldPrice && (
+              <span className="whitespace-nowrap text-base font-medium text-[#9CA3AF] line-through sm:text-lg">
+                {formatDram(unitOldPrice)}
+              </span>
+            )}
+            <span className="text-sm text-[#6B7280]">/{selectedPack || product.unit}</span>
+          </>
         )}
-        <span className="text-sm text-[#6B7280]">/{selectedPack || product.unit}</span>
 
         {inCartTotalQty > 0 && (
           <Link
@@ -180,45 +190,12 @@ export function ProductPurchaseBox({
         )}
       </div>
 
-      {variants.length > 0 && (
-        <div className="mt-4">
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[#47525A]">
-            <span>Գույն / տարբերակ՝</span>
-            {selectedVariant && (
-              <span className="font-bold text-[#1E2F3B]">{selectedVariant.label}</span>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {variants.map((variant) => {
-              const isSelected = variant.id === selectedVariant?.id
-              const isVarOut = variant.stock <= 0
-              return (
-                <button
-                  key={variant.id}
-                  type="button"
-                  onClick={() => handleSelectVariant(variant)}
-                  aria-pressed={isSelected}
-                  className={`inline-flex items-center gap-2 rounded-[8px] border px-3 py-1.5 text-xs font-semibold transition-all ${
-                    isSelected
-                      ? 'border-[#0E9F5A] bg-[#ECF9F2] text-[#0E9F5A] ring-2 ring-[#0E9F5A]/20'
-                      : 'border-[#E5E7EB] bg-white text-[#253D4E] hover:border-[#A8EDCC]'
-                  } ${isVarOut ? 'opacity-55' : ''}`}
-                >
-                  <span
-                    className="relative h-4 w-4 shrink-0 rounded-[4px] border border-black/15"
-                    style={{ backgroundColor: variant.color }}
-                  >
-                    {isVarOut && (
-                      <span className="pointer-events-none absolute inset-0 m-auto h-[1.5px] w-full -rotate-45 bg-rose-600" />
-                    )}
-                  </span>
-                  <span className={isVarOut ? 'line-through' : ''}>{variant.label}</span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
+      <VariantSelector
+        variants={variants}
+        selectedVariant={selectedVariant}
+        onSelect={handleSelectVariant}
+        isHydrated={isHydrated}
+      />
 
       <PackSelector
         packOptions={compatiblePackOptions}
@@ -226,6 +203,7 @@ export function ProductPurchaseBox({
         baseUnit={product.unit}
         selectedPack={selectedPack}
         onSelect={handleSelectPack}
+        disabled={!isHydrated}
       />
 
       <div className="mt-3.5 flex flex-wrap items-center gap-3 text-xs">
@@ -246,13 +224,13 @@ export function ProductPurchaseBox({
       </div>
 
       <div className="sticky bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 -mx-3 mt-4 flex items-center gap-1.5 border-t border-[#F0F2F1] bg-white/95 px-3 py-3 backdrop-blur-md min-[360px]:gap-2.5 min-[380px]:-mx-4 min-[380px]:px-4 min-[576px]:bottom-0 md:static md:mx-0 md:mt-5 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
-        <MobileWishlistButton product={product} />
+        <MobileWishlistButton product={product} disabled={!isHydrated} />
 
         <QuantityStepper
           size="lg"
           variant="pill"
           quantity={effectiveQuantity}
-          disabled={isUnpriced || maxAddable <= 0}
+          disabled={!isHydrated || isUnpriced || maxAddable <= 0}
           minReached={effectiveQuantity <= 1}
           maxReached={effectiveQuantity >= maxAddable}
           onDecrement={() => setQuantity(Math.max(1, effectiveQuantity - 1))}
@@ -261,24 +239,37 @@ export function ProductPurchaseBox({
 
         <button
           type="button"
-          disabled={isUnpriced || liveStock <= 0 || maxAddable <= 0}
+          disabled={!isHydrated || isUnpriced || liveStock <= 0 || maxAddable <= 0}
+          aria-busy={(!isHydrated && !isUnpriced && liveStock > 0) || undefined}
+          data-hydrating={!isHydrated && !isUnpriced && liveStock > 0 ? 'true' : undefined}
           onClick={() => addToCart(product, effectiveQuantity, selectedPack, selectedVariant?.id)}
           className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-bold leading-tight min-[360px]:gap-2 min-[360px]:px-5 min-[360px]:text-sm md:h-11 md:flex-none md:px-6 ${
             isUnpriced || liveStock <= 0 || maxAddable <= 0
               ? 'cursor-not-allowed border border-gray-200 bg-gray-100 text-gray-500 opacity-65'
-              : 'pm-btn-gradient shadow-[0_8px_20px_-8px_rgba(31,211,127,0.55)] active:scale-[0.99]'
+              : !isHydrated
+                ? 'cursor-wait border border-[#D8E5DE] bg-[#F3F8F5] text-[#4B6357] opacity-85'
+                : 'pm-btn-gradient shadow-[0_8px_20px_-8px_rgba(31,211,127,0.55)] active:scale-[0.99]'
           }`}
         >
-          <ShoppingCart className="h-4 w-4 shrink-0" />
-          <span>
-            {liveStock <= 0
-              ? 'Քանակն ավարտվել է'
-              : isUnpriced
-                ? 'Գինը սահմանված չէ'
-                : maxAddable <= 0
-                  ? 'Առավելագույնը զամբյուղում է'
-                  : 'Ավելացնել զամբյուղի մեջ'}
-          </span>
+          {!isHydrated && !isUnpriced && liveStock > 0 ? (
+            <>
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#0E9F5A]" />
+              <span>Պատրաստվում է…</span>
+            </>
+          ) : (
+            <>
+              <ShoppingCart className="h-4 w-4 shrink-0" />
+              <span>
+                {liveStock <= 0
+                  ? 'Քանակն ավարտվել է'
+                  : isUnpriced
+                    ? 'Անհասանելի է'
+                    : maxAddable <= 0
+                      ? 'Առավելագույնը զամբյուղում է'
+                      : 'Ավելացնել զամբյուղի մեջ'}
+              </span>
+            </>
+          )}
         </button>
       </div>
 

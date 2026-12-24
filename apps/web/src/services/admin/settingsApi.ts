@@ -58,6 +58,7 @@ export async function updateContact(
     method: 'PATCH',
     body: payload,
   })
+  invalidateStorefrontCaches()
   return res.contact
 }
 

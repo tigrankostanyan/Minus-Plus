@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const AppError = require("../../utils/appError");
 const { normalizeArmenianPhone } = require("../../utils/phone");
+const { stripRedundantDistrictPrefix } = require("./deliveryRules");
 const DB = require("../../models");
 const { Order, OrderItem } = DB.models;
 
@@ -74,8 +75,18 @@ function assertIdempotencyPayloadMatches(existing, body) {
   }
 
   const incomingAddress = String(body.address ?? "").trim();
-  if (existing.address && incomingAddress && String(existing.address).trim() !== incomingAddress) {
-    throw new AppError("Idempotency key reuse with a different order payload", 409);
+  const incomingDistrict = String(body.deliveryDistrict ?? "").trim();
+  if (existing.address && incomingAddress) {
+    const compareDistrict = existing.deliveryDistrict || incomingDistrict;
+    const existingClean =
+      stripRedundantDistrictPrefix(existing.address, compareDistrict) ||
+      String(existing.address).trim();
+    const incomingClean =
+      stripRedundantDistrictPrefix(incomingAddress, compareDistrict) ||
+      incomingAddress;
+    if (existingClean !== incomingClean) {
+      throw new AppError("Idempotency key reuse with a different order payload", 409);
+    }
   }
 
   const rawPayment = body.payment ?? body.payment_method;

@@ -6,7 +6,7 @@ import { useHeroDesktopControls } from './hero/useHeroDesktopControls'
 import { useHeroDesktopTrack } from './hero/useHeroDesktopTrack'
 import { useHeroMobileCarousel } from './hero/useHeroMobileCarousel'
 
-export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) {
+export const HeroBanner = memo(function HeroBanner({ slides, hasDeals = false }: HeroBannerProps) {
   const track = useHeroDesktopTrack(slides)
   const desktop = useHeroDesktopControls({
     canLoop: track.canLoop,
@@ -28,6 +28,7 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
       <h1 className="sr-only">{slides[0].title}</h1>
       <HeroMobileCarousel
         slides={slides}
+        hasDeals={hasDeals}
         mobileIndex={mobile.mobileIndex}
         mobileTrackRef={mobile.mobileTrackRef}
         onScroll={mobile.handleMobileScroll}
@@ -36,6 +37,7 @@ export const HeroBanner = memo(function HeroBanner({ slides }: HeroBannerProps) 
       />
       <HeroDesktopCarousel
         slides={slides}
+        hasDeals={hasDeals}
         extendedSlides={track.extendedSlides}
         canLoop={track.canLoop}
         activeIndex={track.activeIndex}

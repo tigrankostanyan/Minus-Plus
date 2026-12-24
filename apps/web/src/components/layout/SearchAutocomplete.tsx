@@ -2,6 +2,7 @@ import { ArrowRight, Search, Sparkles } from 'lucide-react'
 import { SearchValidationAlert } from '~/components/common/SearchValidationAlert'
 import { ProductCartControl } from '~/components/product/ProductCartControl'
 import type { CategorySlug, Product } from '~/types/shop'
+import { isOrderablePrice } from '~/utils/cartHelpers'
 import { formatDram } from '~/utils/format'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
 
@@ -129,12 +130,17 @@ export function SearchAutocomplete({
           {visibleMatches.map((product, index) => {
             const highlighted = index === activeIndex
 
+            const unpriced = !isOrderablePrice(product.price)
             const priceContent = (
               <>
-                <span className="whitespace-nowrap text-xs font-extrabold text-[#0E9F5A]">
-                  {formatDram(product.price)}
+                <span
+                  className={`whitespace-nowrap text-xs ${
+                    unpriced ? 'font-semibold text-[#9CA3AF]' : 'font-extrabold text-[#0E9F5A]'
+                  }`}
+                >
+                  {unpriced ? 'Գինը նշված չէ' : formatDram(product.price)}
                 </span>
-                {product.oldPrice && (
+                {!unpriced && product.oldPrice && (
                   <span className="whitespace-nowrap text-[10px] text-[#47525A] line-through">
                     {formatDram(product.oldPrice)}
                   </span>

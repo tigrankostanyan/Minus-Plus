@@ -183,7 +183,7 @@ export function ShopFilterBar({
                 <div className="rounded-[8px] bg-[#F5F6F8] px-3 py-2">
                   <span className="block text-[10px] font-medium text-[#6B7280]">Սկսած</span>
                   <span className="text-xs font-bold tabular-nums text-[#1A2433]">
-                    {formatDram(0)}
+                    {formatDram(1)}
                   </span>
                 </div>
                 <div className="rounded-[8px] bg-[#F5F6F8] px-3 py-2">

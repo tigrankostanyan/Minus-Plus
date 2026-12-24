@@ -1,13 +1,16 @@
 import type { FormEvent, RefObject } from 'react'
 import { PAYMENT_METHOD_OPTIONS } from '~/constants/orders'
 import type { CheckoutPaymentMethod, OrderLocation } from '~/types/shop'
-import { formatDram } from '~/utils/format'
+import type { DeliveryConfig, DeliveryQuote } from '~/utils/deliveryZones'
 import { isValidArmenianPhone } from '~/utils/phone'
+import { CheckoutDeliverySection } from './CheckoutDeliverySection'
 import { CheckoutLocationField } from './CheckoutLocationField'
 import { CheckoutTurnstileBlock } from './CheckoutTurnstileBlock'
 import type { FieldErrors } from './types'
+import type { AddressSuggestion, MapPoint } from './useCheckoutLocation'
 
 interface CheckoutFormStepProps {
+  formId: string
   nameInputRef: RefObject<HTMLInputElement | null>
   phoneInputRef: RefObject<HTMLInputElement | null>
   addressInputRef: RefObject<HTMLInputElement | null>
@@ -18,13 +21,18 @@ interface CheckoutFormStepProps {
   notes: string
   payment: CheckoutPaymentMethod
   location: OrderLocation | null
+  draftPoint: MapPoint | null
+  suggestion: AddressSuggestion | null
+  suggestedPreview?: string
+  resolvingSuggestion: boolean
   locating: boolean
   locationError: string | null
+  deliveryConfig: DeliveryConfig
+  selectedDistrict: string
+  customDistrict: string
+  deliveryQuote: DeliveryQuote
   fieldErrors: FieldErrors
   error: string | null
-  cartTotal: number
-  submitting: boolean
-  canContinue: boolean
   turnstileSiteKey: string | null
   turnstileMisconfigured: boolean
   turnstileResetKey: number
@@ -34,9 +42,16 @@ interface CheckoutFormStepProps {
   onAddressChange: (value: string) => void
   onNotesChange: (value: string) => void
   onPaymentChange: (value: CheckoutPaymentMethod) => void
+  onSelectDistrict: (value: string) => void
+  onCustomDistrictChange: (value: string) => void
+  onSwitchZone: (zone: string) => void
   onDetectLocation: () => void
-  onPickLocation: (lat: number, lng: number) => void
+  onDraftPoint: (lat: number, lng: number) => void
+  onConfirmPoint: (fallbackCenter?: MapPoint) => void
+  onCancelDraft: () => void
   onClearLocation: () => void
+  onApplySuggestion: () => void
+  onDismissSuggestion: () => void
   onTurnstileToken: (token: string | null) => void
   onTurnstileExpire: () => void
   onTurnstileError: () => void
@@ -44,6 +59,7 @@ interface CheckoutFormStepProps {
 }
 
 export function CheckoutFormStep({
+  formId,
   nameInputRef,
   phoneInputRef,
   addressInputRef,
@@ -54,13 +70,18 @@ export function CheckoutFormStep({
   notes,
   payment,
   location,
+  draftPoint,
+  suggestion,
+  suggestedPreview,
+  resolvingSuggestion,
   locating,
   locationError,
+  deliveryConfig,
+  selectedDistrict,
+  customDistrict,
+  deliveryQuote,
   fieldErrors,
   error,
-  cartTotal,
-  submitting,
-  canContinue,
   turnstileSiteKey,
   turnstileMisconfigured,
   turnstileResetKey,
@@ -70,16 +91,23 @@ export function CheckoutFormStep({
   onAddressChange,
   onNotesChange,
   onPaymentChange,
+  onSelectDistrict,
+  onCustomDistrictChange,
+  onSwitchZone,
   onDetectLocation,
-  onPickLocation,
+  onDraftPoint,
+  onConfirmPoint,
+  onCancelDraft,
   onClearLocation,
+  onApplySuggestion,
+  onDismissSuggestion,
   onTurnstileToken,
   onTurnstileExpire,
   onTurnstileError,
   onSubmit,
 }: CheckoutFormStepProps) {
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-4">
+    <form id={formId} onSubmit={onSubmit} noValidate className="space-y-4">
       <input
         type="text"
         name="website"
@@ -146,17 +174,36 @@ export function CheckoutFormStep({
         )}
       </div>
 
+      <CheckoutDeliverySection
+        deliveryConfig={deliveryConfig}
+        selectedDistrict={selectedDistrict}
+        customDistrict={customDistrict}
+        deliveryQuote={deliveryQuote}
+        onSelectDistrict={onSelectDistrict}
+        onCustomDistrictChange={onCustomDistrictChange}
+        onSwitchZone={onSwitchZone}
+        onClearLocation={onClearLocation}
+      />
+
       <CheckoutLocationField
         addressInputRef={addressInputRef}
         address={address}
         addressError={fieldErrors.address}
         location={location}
+        draftPoint={draftPoint}
+        suggestion={suggestion}
+        suggestedPreview={suggestedPreview}
+        resolvingSuggestion={resolvingSuggestion}
         locating={locating}
         locationError={locationError}
         onAddressChange={onAddressChange}
         onDetectLocation={onDetectLocation}
-        onPickLocation={onPickLocation}
+        onDraftPoint={onDraftPoint}
+        onConfirmPoint={onConfirmPoint}
+        onCancelDraft={onCancelDraft}
         onClearLocation={onClearLocation}
+        onApplySuggestion={onApplySuggestion}
+        onDismissSuggestion={onDismissSuggestion}
       />
 
       <div>
@@ -218,21 +265,6 @@ export function CheckoutFormStep({
           {error}
         </p>
       )}
-
-      <div className="flex items-center justify-between gap-2 border-t border-[#ECECEC] pt-3 text-sm font-extrabold">
-        <span>Ընդամենը՝</span>
-        <span className="shrink-0 whitespace-nowrap text-[#0E9F5A]">
-          {formatDram(cartTotal)}
-        </span>
-      </div>
-
-      <button
-        type="submit"
-        disabled={submitting || !canContinue}
-        className="btn-primary w-full rounded-[8px] py-3.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        Շարունակել
-      </button>
     </form>
   )
 }

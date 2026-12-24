@@ -42,7 +42,39 @@ function buildDbQuery(
       : undefined;
 
   if (Number.isFinite(maxPrice)) {
-    where.price = { [Op.lte]: maxPrice };
+    if (maxPrice <= 0) {
+      return { empty: true };
+    }
+    const now = new Date();
+    // Match resolveEffectivePricing: only valid selling prices (> 0 and <= maxPrice) qualify.
+    andClauses.push({
+      [Op.or]: [
+        {
+          price: { [Op.gt]: 0, [Op.lte]: maxPrice },
+          [Op.or]: [
+            { discountEndsAt: null },
+            { discountEndsAt: { [Op.gt]: now } },
+            { oldPrice: null },
+            DB.Sequelize.where(
+              DB.Sequelize.col("products.oldPrice"),
+              Op.lte,
+              DB.Sequelize.col("products.price"),
+            ),
+          ],
+        },
+        {
+          discountEndsAt: { [Op.lte]: now },
+          oldPrice: { [Op.gt]: 0, [Op.lte]: maxPrice },
+          [Op.and]: [
+            DB.Sequelize.where(
+              DB.Sequelize.col("products.oldPrice"),
+              Op.gt,
+              DB.Sequelize.col("products.price"),
+            ),
+          ],
+        },
+      ],
+    });
   }
 
   let categorySlug =
@@ -55,6 +87,7 @@ function buildDbQuery(
     where.id = { [Op.in]: dealProductIds.length > 0 ? dealProductIds : [-1] };
   }
   if (query.tab === "deals") {
+    andClauses.push({ price: { [Op.gt]: 0 } });
     andClauses.push({ oldPrice: { [Op.ne]: null } });
     andClauses.push(
       DB.Sequelize.where(

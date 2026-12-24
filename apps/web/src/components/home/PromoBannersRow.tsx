@@ -1,13 +1,18 @@
 import { memo } from 'react'
 import { Link } from '@tanstack/react-router'
-import type { PromoBannerItem } from '~/types/shop'
+import type { Category, PromoBannerItem } from '~/types/shop'
 import { getPromoBannerSrcSet, IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
+import { resolvePromoAccessibleLabel } from '~/utils/promoTargets'
 
 interface PromoBannersRowProps {
   banners: PromoBannerItem[]
+  categories: Category[]
 }
 
-export const PromoBannersRow = memo(function PromoBannersRow({ banners }: PromoBannersRowProps) {
+export const PromoBannersRow = memo(function PromoBannersRow({
+  banners,
+  categories,
+}: PromoBannersRowProps) {
   if (banners.length === 0) return null
   return (
     <section aria-label="Հատուկ առաջարկներ" className="cv-auto-sm mt-8 sm:mt-10">
@@ -20,6 +25,7 @@ export const PromoBannersRow = memo(function PromoBannersRow({ banners }: PromoB
             banner.category === 'deals'
               ? { tab: 'deals' as const }
               : { category: banner.category }
+          const label = resolvePromoAccessibleLabel(banner, categories)
 
           return (
             <Link
@@ -32,7 +38,7 @@ export const PromoBannersRow = memo(function PromoBannersRow({ banners }: PromoB
                 src={optimizeImageUrl(banner.image, IMAGE_WIDTHS.promoMobile)}
                 srcSet={getPromoBannerSrcSet(banner.image)}
                 sizes="(max-width: 767px) 94vw, 33vw"
-                alt={banner.title || banner.category}
+                alt={label}
                 width={640}
                 height={360}
                 loading="lazy"

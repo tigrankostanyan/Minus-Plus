@@ -4,6 +4,7 @@ import { getOrderStatusTone, getPaymentStatusLabel } from '~/components/admin/Or
 import { OrderItemThumbnail } from '~/components/admin/orderItems/OrderItemThumbnail'
 import { getPaymentMethodLabel } from '~/constants/orders'
 import type { AdminOrder, OrderStatus } from '~/services/adminApi'
+import { stripRedundantDistrictPrefix } from '~/utils/deliveryZones'
 import { formatDram } from '~/utils/format'
 
 const SHORT_STATUS_LABELS: Record<OrderStatus, string> = {
@@ -127,15 +128,26 @@ export function OrdersTable({
                 </td>
 
                 <td className="px-3 py-3.5 align-middle">
-                  <p className="whitespace-nowrap font-semibold text-[#1A2433]">
-                    {ord.deliveryDistrict}
-                  </p>
-                  <p
-                    title={ord.address}
-                    className="mt-0.5 max-w-[155px] truncate text-[11px] text-[#64748B]"
-                  >
-                    {ord.address}
-                  </p>
+                  {(() => {
+                    const streetAddress = ord.deliveryDistrict
+                      ? stripRedundantDistrictPrefix(ord.address, ord.deliveryDistrict)
+                      : ord.address
+                    return (
+                      <>
+                        <p className="whitespace-nowrap font-semibold text-[#1A2433]">
+                          {ord.deliveryDistrict}
+                        </p>
+                        {streetAddress && (
+                          <p
+                            title={streetAddress}
+                            className="mt-0.5 max-w-[155px] truncate text-[11px] text-[#64748B]"
+                          >
+                            {streetAddress}
+                          </p>
+                        )}
+                      </>
+                    )
+                  })()}
                 </td>
 
                 <td className="whitespace-nowrap px-3 py-3.5 align-middle">

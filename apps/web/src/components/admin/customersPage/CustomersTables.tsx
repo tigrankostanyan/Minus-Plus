@@ -3,6 +3,7 @@ import { StatusPill, formatAdminDate } from '~/components/admin/AdminUi'
 import { getOrderStatusTone } from '~/components/admin/OrderDetailModal'
 import { getOrderStatusLabel } from '~/constants/orders'
 import type { CustomerSummary, SubscriberItem } from '~/services/adminApi'
+import { stripRedundantDistrictPrefix } from '~/utils/deliveryZones'
 import { formatDram } from '~/utils/format'
 
 interface TablePaginationBarProps {
@@ -96,8 +97,21 @@ export function BuyersTable({
                 </a>
               </td>
               <td className="px-3 py-3.5 text-[#4B5563]">
-                <p className="font-medium text-[#1A2433]">{c.deliveryDistrict}</p>
-                <p className="max-w-[220px] truncate text-[11px] text-[#6B7280]">{c.address}</p>
+                {(() => {
+                  const streetAddress = c.deliveryDistrict
+                    ? stripRedundantDistrictPrefix(c.address, c.deliveryDistrict)
+                    : c.address
+                  return (
+                    <>
+                      <p className="font-medium text-[#1A2433]">{c.deliveryDistrict}</p>
+                      {streetAddress && (
+                        <p className="max-w-[220px] truncate text-[11px] text-[#6B7280]">
+                          {streetAddress}
+                        </p>
+                      )}
+                    </>
+                  )
+                })()}
               </td>
               <td className="px-3 py-3.5 font-bold text-[#1A2433]">{c.ordersCount}</td>
               <td className="px-3 py-3.5 font-extrabold text-[#1A2433] whitespace-nowrap">

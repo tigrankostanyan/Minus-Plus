@@ -27,6 +27,7 @@ import {
   type FieldErrors,
   type PendingOrderPayload,
 } from './types'
+import { useCheckoutDelivery } from './useCheckoutDelivery'
 import { useCheckoutLocation } from './useCheckoutLocation'
 
 interface UseCheckoutFlowParams {
@@ -45,7 +46,7 @@ export function useCheckoutFlow({
   idempotencyKeyRef,
 }: UseCheckoutFlowParams) {
   const cart = useCartItems()
-  const { cartSubtotal, deliveryFee, cartTotal } = useCartTotals()
+  const { cartSubtotal } = useCartTotals()
   const deliveryDistrict = useDeliveryDistrict()
   const { contact, turnstileEnabled, turnstileSiteKey } = useStoreConfig()
   const turnstileConfig = resolveTurnstileCheckoutConfig({
@@ -54,7 +55,7 @@ export function useCheckoutFlow({
     envSiteKey: import.meta.env?.VITE_TURNSTILE_SITE_KEY as string | undefined,
   })
   const stockOverrides = useShopSelector((s) => s.stockOverrides)
-  const { placeOrder } = useShopActions()
+  const { placeOrder, setDeliveryDistrict } = useShopActions()
 
   const [step, setStep] = useState<CheckoutStep>('form')
   const [turnstileState, dispatchTurnstile] = useReducer(
@@ -79,14 +80,21 @@ export function useCheckoutFlow({
     })
   }
 
-  const locationState = useCheckoutLocation({
-    onResolvedAddress: (resolvedAddress) => {
-      setAddress(resolvedAddress)
-      clearFieldError('address')
-    },
+  const locationState = useCheckoutLocation({ onClearGlobalError: () => setError(null) })
+  const [address, setAddress] = useState(locationState.initialAddress)
+  const deliveryState = useCheckoutDelivery({
+    contact,
+    storedDistrict: deliveryDistrict,
+    cartSubtotal,
+    address,
+    location: locationState.location,
+    onPersistDistrict: setDeliveryDistrict,
     onClearGlobalError: () => setError(null),
   })
-  const [address, setAddress] = useState(locationState.initialAddress)
+  const { deliveryQuote } = deliveryState
+  const suggestedPreview = locationState.suggestion
+    ? deliveryState.previewMergedSuggestion(address, locationState.suggestion.address)
+    : undefined
 
   const nameInputRef = useRef<HTMLInputElement>(null)
   const phoneInputRef = useRef<HTMLInputElement>(null)
@@ -114,17 +122,24 @@ export function useCheckoutFlow({
     clearFieldError('address')
   }
 
+  const handleApplySuggestion = () => {
+    const suggested = locationState.suggestion
+    if (!suggested) return
+    setAddress(deliveryState.buildMergedAddressFromSuggestion(address, suggested.address))
+    clearFieldError('address')
+    locationState.handleDismissSuggestion()
+  }
+
   const handleContinueToConfirm = (e: FormEvent) => {
     e.preventDefault()
-    if (submitting) return
+    if (submitting || deliveryQuote.status !== 'standard' || !deliveryQuote.canCheckout) return
 
-    const fallbackDistrict = deliveryDistrict || contact?.defaultDeliveryDistrict || 'Ք․ Արթիկ'
     const { trimmedName, trimmedPhone, finalAddress, errors } = validateCheckoutFields({
       name,
       phone,
       address,
       location: locationState.location,
-      fallbackDistrict,
+      fallbackDistrict: deliveryQuote.zone,
     })
 
     if (Object.keys(errors).length > 0) {
@@ -137,7 +152,6 @@ export function useCheckoutFlow({
     }
 
     setFieldErrors({})
-
     const { items: activeItems, totalItemsCount } = buildLiveOrderItems(cart, stockOverrides)
     if (activeItems.length === 0) {
       setError('Պատվերի համար առկա ապրանքներ չկան')
@@ -148,16 +162,16 @@ export function useCheckoutFlow({
     setPendingOrder({
       customerName: trimmedName,
       phone: trimmedPhone,
-      address: finalAddress,
-      deliveryDistrict: fallbackDistrict,
+      address: deliveryQuote.cleanAddress || finalAddress,
+      deliveryDistrict: deliveryQuote.zone,
       payment,
       ...(trimmedNotes ? { notes: trimmedNotes } : {}),
       ...(locationState.location ? { location: locationState.location } : {}),
       items: activeItems,
       totalItemsCount,
       subtotal: cartSubtotal,
-      deliveryFee,
-      total: cartTotal,
+      deliveryFee: deliveryQuote.deliveryFee,
+      total: deliveryQuote.total,
     })
     setError(null)
     dispatchTurnstile({ type: 'ENTER_CONFIRM' })
@@ -204,9 +218,7 @@ export function useCheckoutFlow({
     }
 
     if (turnstileConfig.required && !turnstileState.token) {
-      setError(
-        turnstileState.status === 'expired' ? TURNSTILE_EXPIRED_ERROR : TURNSTILE_REQUIRED_ERROR,
-      )
+      setError(turnstileState.status === 'expired' ? TURNSTILE_EXPIRED_ERROR : TURNSTILE_REQUIRED_ERROR)
       return
     }
 
@@ -238,7 +250,7 @@ export function useCheckoutFlow({
         dispatchTurnstile({ type: 'SUBMIT_FAILED' })
       }
       if (result.status === 'api_error') {
-        if (result.cartEmpty) {
+        if (result.cartEmpty || result.returnToForm) {
           setPendingOrder(null)
           dispatchTurnstile({ type: 'LEAVE_CONFIRM' })
           setStep('form')
@@ -253,46 +265,24 @@ export function useCheckoutFlow({
   }
 
   const canContinue =
+    deliveryQuote.status === 'standard' &&
+    deliveryQuote.canCheckout &&
     name.trim().length >= 2 &&
     isValidArmenianPhone(phone) &&
     (address.trim().length >= 4 || Boolean(locationState.location))
 
   return {
-    step,
-    cartTotal,
-    name,
-    phone,
-    address,
-    notes,
-    payment,
-    website,
-    location: locationState.location,
-    locating: locationState.locating,
-    locationError: locationState.locationError,
-    error,
-    fieldErrors,
-    pendingOrder,
-    submittedOrder,
-    canContinue,
+    step, cartSubtotal, name, phone, address, notes, payment, website,
+    locationState, deliveryState, deliveryQuote, suggestedPreview,
+    error, fieldErrors, pendingOrder, submittedOrder, canContinue,
     turnstileConfig,
     turnstileResetKey: turnstileState.resetKey,
-    nameInputRef,
-    phoneInputRef,
-    addressInputRef,
-    setNotes,
-    setPayment,
-    setWebsite,
-    handleNameChange,
-    handlePhoneChange,
-    handleAddressChange,
-    handleDetectLocation: locationState.handleDetectLocation,
-    handlePickLocation: locationState.handlePickLocation,
-    handleClearLocation: locationState.handleClearLocation,
-    handleContinueToConfirm,
-    handleBackToForm,
-    handleTurnstileToken,
-    handleTurnstileExpire,
-    handleTurnstileError,
+    nameInputRef, phoneInputRef, addressInputRef,
+    setNotes, setPayment, setWebsite,
+    handleNameChange, handlePhoneChange, handleAddressChange,
+    handleApplySuggestion,
+    handleContinueToConfirm, handleBackToForm,
+    handleTurnstileToken, handleTurnstileExpire, handleTurnstileError,
     handleInstantPlaceOrder,
   }
 }

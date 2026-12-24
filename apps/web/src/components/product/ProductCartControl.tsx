@@ -1,11 +1,12 @@
 import { memo } from 'react'
-import { Plus, ShoppingCart } from 'lucide-react'
+import { Loader2, Plus, ShoppingCart } from 'lucide-react'
 import { QuantityStepper } from '~/components/common/QuantityStepper'
 import {
   useCartPackQuantity,
   useMaxAddablePackQuantity,
   useProductStock,
   useShopActions,
+  useShopHydrated,
 } from '~/hooks/useShopStore'
 import type { Product } from '~/types/shop'
 import { getDefaultPack, hasOrderableProductPrice } from '~/utils/cartHelpers'
@@ -33,6 +34,7 @@ export const ProductCartControl = memo(function ProductCartControl({
   variant = 'card',
 }: ProductCartControlProps) {
   const defaultPack = getDefaultPack(product)
+  const isHydrated = useShopHydrated()
   const quantity = useCartPackQuantity(product.id, defaultPack)
   const liveStock = useProductStock(product.id, product.stock)
   const maxAddable = useMaxAddablePackQuantity(product, defaultPack)
@@ -41,7 +43,7 @@ export const ProductCartControl = memo(function ProductCartControl({
   const isUnpriced = !hasOrderableProductPrice(product, defaultPack)
 
   if (liveStock <= 0 || isUnpriced) {
-    const label = liveStock <= 0 ? 'Քանակն ավարտվել է' : 'Գինը նշված չէ'
+    const label = liveStock <= 0 ? 'Քանակն ավարտվել է' : 'Անհասանելի է'
     if (variant === 'card-pill') {
       return (
         <span className="inline-flex h-7 items-center whitespace-nowrap rounded-full bg-rose-50 px-2.5 text-[10px] font-bold text-rose-500 opacity-80">
@@ -70,12 +72,22 @@ export const ProductCartControl = memo(function ProductCartControl({
       return (
         <button
           type="button"
-          disabled={atStockCap}
+          disabled={!isHydrated || atStockCap}
+          aria-busy={!isHydrated || undefined}
+          data-hydrating={!isHydrated ? 'true' : undefined}
           aria-label={`Ավելացնել ${product.name} զամբյուղ`}
           onClick={() => addToCart(product)}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[#1E2F3B] text-white shadow-xs transition-colors hover:bg-[#1FD37F] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:w-8"
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] shadow-xs transition-colors sm:h-8 sm:w-8 ${
+            !isHydrated
+              ? 'cursor-wait bg-[#E5EAE8] text-[#5B6B64]'
+              : 'bg-[#1E2F3B] text-white hover:bg-[#1FD37F] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40'
+          }`}
         >
-          <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          {!isHydrated ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          )}
         </button>
       )
     }
@@ -83,13 +95,23 @@ export const ProductCartControl = memo(function ProductCartControl({
     return (
       <button
         type="button"
-        disabled={atStockCap}
+        disabled={!isHydrated || atStockCap}
+        aria-busy={!isHydrated || undefined}
+        data-hydrating={!isHydrated ? 'true' : undefined}
         aria-label={variant === 'autocomplete' ? `Ավելացնել ${product.name} զամբյուղ` : undefined}
         onClick={() => addToCart(product)}
-        className={`${ADD_BUTTON_CLASSES[variant]} disabled:cursor-not-allowed disabled:opacity-50`}
+        className={`${ADD_BUTTON_CLASSES[variant]} ${
+          !isHydrated
+            ? 'cursor-wait opacity-75'
+            : 'disabled:cursor-not-allowed disabled:opacity-50'
+        }`}
       >
-        <ShoppingCart className="h-3.5 w-3.5 shrink-0" />
-        <span>Ավելացնել</span>
+        {!isHydrated ? (
+          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+        ) : (
+          <ShoppingCart className="h-3.5 w-3.5 shrink-0" />
+        )}
+        <span>{!isHydrated ? 'Պատրաստվում է…' : 'Ավելացնել'}</span>
       </button>
     )
   }

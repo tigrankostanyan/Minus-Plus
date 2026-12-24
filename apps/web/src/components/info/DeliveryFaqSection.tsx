@@ -1,84 +1,21 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, Headphones, Minus, Plus, Sparkles } from 'lucide-react'
-
-export interface DeliveryFaqItem {
-  question: string
-  answer: string
-}
-
-export function buildDeliveryFaqItems({
-  phone,
-  workingHours,
-  deliveryFee,
-  freeThreshold,
-  deliveryDuration = '35-50 րոպե',
-}: {
-  phone: string
-  workingHours: string
-  deliveryFee: number
-  freeThreshold: number
-  deliveryDuration?: string
-}): DeliveryFaqItem[] {
-  const formattedFee = `${deliveryFee.toLocaleString('en-US')} ֏`
-  const formattedThreshold = `${freeThreshold.toLocaleString('en-US')} ֏`
-  const pricingAnswer =
-    deliveryFee === 0 || freeThreshold === 0
-      ? 'Առաքումը լիովին անվճար է բոլոր պատվերների դեպքում՝ բոլոր սպասարկվող համայնքներում։'
-      : `Ստանդարտ առաքման արժեքը ${formattedFee} է բոլոր սպասարկվող համայնքներում, իսկ անվճար առաքում՝ ${formattedThreshold} և ավելի արժեքով պատվերների դեպքում։`
-
-  return [
-    {
-      question: 'Որո՞նք են առաքման աշխատանքային ժամերը։',
-      answer: `Մեր սուպերմարկետն ու առաքման ծառայությունը գործում են ամեն օր՝ առանց հանգստյան օրերի, ժամը ${workingHours}։ Պատվերները մշակվում են անմիջապես ստացման պահին և հասցվում ${deliveryDuration}-ում։`,
-    },
-    {
-      question: 'Ինչպե՞ս է հաշվարկվում առաքման արժեքը և ե՞րբ է այն անվճար։',
-      answer: pricingAnswer,
-    },
-    {
-      question: 'Ի՞նչ անել, եթե ցանկանում եմ փոփոխել պատվերը կամ կա ժամկետի ուշացում։',
-      answer: `Պատվերը հաստատելուց հետո փոփոխություն կատարելու կամ ժամկետը ճշտելու համար կարող եք անմիջապես ${phone ? `զանգահարել ${phone} հեռախոսահամարով` : 'կապվել մեզ հետ կոնտակտների էջի միջոցով'}։ Եղանակային կամ ճանապարհային ծանրաբեռնվածության դեպքում մեր օպերատորը նախապես կտեղեկացնի Ձեզ։`,
-    },
-    {
-      question: 'Կարո՞ղ եմ ստուգել ապրանքների թարմությունը ստացման պահին։',
-      answer:
-        'Այո, իհարկե։ Դուք կարող եք ստուգել մթերքների տեսքն ու պահպանման ժամկետները առաքիչի ներկայությամբ։ Անհամապատասխանության դեպքում մենք տեղում ապահովում ենք արագ փոխանակում կամ վերադարձ։',
-    },
-    {
-      question: 'Ինչպե՞ս կարող եմ կապ հաստատել աջակցության թիմի հետ։',
-      answer: phone
-        ? `Հարցերի, շտապ պատվերների կամ առաջարկների համար զանգահարեք մեզ ${phone} համարով ամեն օր՝ ${workingHours}։`
-        : `Հարցերի, շտապ պատվերների կամ առաջարկների համար գրեք մեզ կոնտակտների էջի միջոցով ամեն օր՝ ${workingHours}։`,
-    },
-  ]
-}
+import type { FaqItem } from '~/types/shop'
 
 interface DeliveryFaqSectionProps {
+  items: FaqItem[]
   phone?: string
   workingHours?: string
-  deliveryFee?: number
-  freeThreshold?: number
-  deliveryDuration?: string
 }
 
 export function DeliveryFaqSection({
+  items,
   phone = '',
   workingHours = '09:00–23:00',
-  deliveryFee = 800,
-  freeThreshold = 10000,
-  deliveryDuration = '35-50 րոպե',
 }: DeliveryFaqSectionProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(0)
   const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined
-
-  const items = buildDeliveryFaqItems({
-    phone,
-    workingHours,
-    deliveryFee,
-    freeThreshold,
-    deliveryDuration,
-  })
 
   return (
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16">
@@ -138,57 +75,65 @@ export function DeliveryFaqSection({
         </div>
       </div>
 
-      <div className="border-y border-[#E5E7EB] divide-y divide-[#E5E7EB] lg:col-span-8">
-        {items.map((item, idx) => {
-          const isOpen = openIndex === idx
-          const panelId = `delivery-faq-panel-${idx}`
-          const buttonId = `delivery-faq-btn-${idx}`
+      <div className="lg:col-span-8">
+        {items.length === 0 ? (
+          <div className="rounded-[10px] border border-[#E5E7EB] bg-[#F9FAFB] p-8 text-center text-sm text-[#6B7280]">
+            Հարցեր դեռ ավելացված չեն։ Հարցերի դեպքում կապվեք մեր թիմի հետ։
+          </div>
+        ) : (
+          <div className="border-y border-[#E5E7EB] divide-y divide-[#E5E7EB]">
+            {items.map((item, idx) => {
+              const isOpen = openIndex === idx
+              const panelId = `delivery-faq-panel-${idx}`
+              const buttonId = `delivery-faq-btn-${idx}`
 
-          return (
-            <div key={item.question}>
-              <button
-                id={buttonId}
-                type="button"
-                aria-expanded={isOpen}
-                aria-controls={panelId}
-                onClick={() => setOpenIndex(isOpen ? null : idx)}
-                className="group flex w-full items-center justify-between gap-6 py-6 text-left sm:py-7"
-              >
-                <span className="text-[15.5px] font-semibold tracking-[-0.01em] text-[#111827] sm:text-[17px]">
-                  {item.question}
-                </span>
-                <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
-                    isOpen
-                      ? 'bg-[#111827] text-white'
-                      : 'bg-[#F3F4F6] text-[#374151] group-hover:bg-[#E5E7EB]'
-                  }`}
-                >
-                  {isOpen ? (
-                    <Minus className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                  )}
-                </span>
-              </button>
+              return (
+                <div key={item.id ?? idx}>
+                  <button
+                    id={buttonId}
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpenIndex(isOpen ? null : idx)}
+                    className="group flex w-full items-center justify-between gap-6 py-6 text-left sm:py-7"
+                  >
+                    <span className="text-[15.5px] font-semibold tracking-[-0.01em] text-[#111827] sm:text-[17px]">
+                      {item.question}
+                    </span>
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
+                        isOpen
+                          ? 'bg-[#111827] text-white'
+                          : 'bg-[#F3F4F6] text-[#374151] group-hover:bg-[#E5E7EB]'
+                      }`}
+                    >
+                      {isOpen ? (
+                        <Minus className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </span>
+                  </button>
 
-              <div
-                id={panelId}
-                role="region"
-                aria-labelledby={buttonId}
-                aria-hidden={!isOpen}
-                data-open={isOpen ? 'true' : 'false'}
-                className="pm-accordion-panel"
-              >
-                <div className="pm-accordion-inner">
-                  <div className="max-w-[640px] pb-6 pr-12 text-[13.5px] leading-[1.7] text-[#6B7280] sm:pb-7 sm:text-[14px]">
-                    {item.answer}
+                  <div
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={buttonId}
+                    aria-hidden={!isOpen}
+                    data-open={isOpen ? 'true' : 'false'}
+                    className="pm-accordion-panel"
+                  >
+                    <div className="pm-accordion-inner">
+                      <div className="max-w-[640px] pb-6 pr-12 text-[13.5px] leading-[1.7] text-[#6B7280] sm:pb-7 sm:text-[14px]">
+                        {item.answer}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
-          )
-        })}
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )

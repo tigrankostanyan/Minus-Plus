@@ -25,7 +25,7 @@ import appCss from '~/styles/app.css?url'
 import { buildCanonicalUrl } from '~/utils/canonical'
 
 const SITE_DESCRIPTION =
-  'Plus-Minus առցանց սուպերմարկետ՝ թարմ կաթնամթերք, միրգ, բանջարեղեն, հացաբուլկեղեն և օրգանական մթերքներ արագ առաքմամբ Ք․ Արթիկում և հարակից համայնքներում։'
+  'Plus-Minus առցանց խանութ՝ ամենօրյա տնտեսական և անհրաժեշտ ապրանքներ մատչելի գներով և արագ առաքմամբ Ք․ Արթիկում և հարակից համայնքներում։'
 
 export const Route = createRootRoute({
   staleTime: 5 * 60_000,
@@ -41,19 +41,19 @@ export const Route = createRootRoute({
           content:
             'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover',
         },
-        { title: 'Plus-Minus | Առցանց սուպերմարկետ և թարմ մթերք' },
+        { title: 'Plus-Minus | Առցանց խանութ և արագ առաքում' },
         { name: 'description', content: SITE_DESCRIPTION },
         { name: 'theme-color', content: '#1FD37F' },
         { property: 'og:type', content: 'website' },
         { property: 'og:locale', content: 'hy_AM' },
         { property: 'og:site_name', content: 'Plus-Minus Սուպերմարկետ' },
-        { property: 'og:title', content: 'Plus-Minus | Առցանց սուպերմարկետ և թարմ մթերք' },
+        { property: 'og:title', content: 'Plus-Minus | Առցանց խանութ և արագ առաքում' },
         { property: 'og:description', content: SITE_DESCRIPTION },
         { property: 'og:image', content: buildCanonicalUrl(ogImage) },
         { property: 'og:image:width', content: '1200' },
         { property: 'og:image:height', content: '630' },
         { name: 'twitter:card', content: 'summary_large_image' },
-        { name: 'twitter:title', content: 'Plus-Minus | Առցանց սուպերմարկետ և թարմ մթերք' },
+        { name: 'twitter:title', content: 'Plus-Minus | Առցանց խանութ և արագ առաքում' },
         { name: 'twitter:description', content: SITE_DESCRIPTION },
         { name: 'twitter:image', content: buildCanonicalUrl(ogImage) },
       ],

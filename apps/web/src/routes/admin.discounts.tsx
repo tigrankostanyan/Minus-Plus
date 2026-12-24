@@ -10,6 +10,7 @@ import {
 import { HeroVisualPreviewEditor } from '~/components/admin/HeroVisualPreviewEditor'
 import { DealsTabTable } from '~/components/admin/discountsPage/DealsTabTable'
 import { PromoBannersTabGrid } from '~/components/admin/discountsPage/PromoBannersTabGrid'
+import { ShopHeroBannerSection } from '~/components/admin/discountsPage/ShopHeroBannerSection'
 import {
   DISCOUNT_TABS,
   useAdminDiscountsPage,
@@ -74,17 +75,20 @@ function AdminDiscountsPage() {
               )}
 
               {page.tab === 'banners' && (
-                <PromoBannersTabGrid
-                  banners={page.banners}
-                  categories={page.categories}
-                  togglingKey={page.togglingKey}
-                  onToggleActive={page.toggleBannerActive}
-                  onEdit={(b) => {
-                    page.setEditingBanner(b)
-                    page.setBannerModalOpen(true)
-                  }}
-                  onDelete={page.requestDeleteBanner}
-                />
+                <>
+                  <PromoBannersTabGrid
+                    banners={page.banners}
+                    categories={page.categories}
+                    togglingKey={page.togglingKey}
+                    onToggleActive={page.toggleBannerActive}
+                    onEdit={(b) => {
+                      page.setEditingBanner(b)
+                      page.setBannerModalOpen(true)
+                    }}
+                    onDelete={page.requestDeleteBanner}
+                  />
+                  <ShopHeroBannerSection />
+                </>
               )}
 
               {page.tab === 'slides' && (

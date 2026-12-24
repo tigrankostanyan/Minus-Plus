@@ -10,8 +10,8 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import { buildDeliveryFaqItems } from '~/components/info/DeliveryFaqSection'
-import type { StoreContact } from '~/types/shop'
+import type { FaqItem, StoreContact } from '~/types/shop'
+import { matchServedZone, normalizeDeliveryConfig } from '~/utils/deliveryZones'
 import { serializeJsonLd } from '~/utils/safeHtml'
 
 export interface DeliveryFeatureItem {
@@ -38,35 +38,26 @@ export interface DeliveryPageData {
   trustFeatures: DeliveryFeatureItem[]
   serviceCards: DeliveryServiceCard[]
   whyChooseItems: DeliveryFeatureItem[]
-  faqJsonLd: string
+  faqJsonLd: string | null
 }
 
 export function findMatchingDeliveryZone(zones: string[], query: string | null): string | null {
-  const q = (query ?? '').trim().toLowerCase()
-  if (!q) return null
-  return (
-    zones.find((z) => {
-      const cleanZone = z.replace(/^Ք[.․]?\s*/i, '').toLowerCase()
-      return cleanZone.includes(q) || z.toLowerCase().includes(q) || q.includes(cleanZone)
-    }) ?? null
-  )
+  return matchServedZone(query, zones)
 }
 
-export function buildDeliveryPageData(contact: StoreContact | null): DeliveryPageData {
-  const phone = contact?.phone?.trim() || ''
+export function buildDeliveryPageData(
+  contact: StoreContact | null,
+  faqs: FaqItem[] = [],
+): DeliveryPageData {
+  const config = normalizeDeliveryConfig(contact)
+  const phone = config.phone
   const telHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined
   const workingHours = contact?.workingHours?.daily?.trim() || '09:00–23:00'
-  const deliveryDuration =
-    contact?.deliveryDuration?.trim() ||
-    contact?.workingHours?.deliveryDuration?.trim() ||
-    '35-50 րոպե'
-  const defaultDistrict = contact?.defaultDeliveryDistrict?.trim() || 'Ք․ Արթիկ'
-  const deliveryFee = typeof contact?.deliveryFee === 'number' ? contact.deliveryFee : 800
-  const freeThreshold =
-    typeof contact?.freeDeliveryThreshold === 'number' ? contact.freeDeliveryThreshold : 10000
-
-  const fromConfig = contact?.deliveryDistricts?.filter((d) => d.trim().length > 0)
-  const zones = fromConfig && fromConfig.length > 0 ? fromConfig : [defaultDistrict]
+  const deliveryDuration = config.deliveryDuration
+  const defaultDistrict = config.defaultZone
+  const deliveryFee = config.deliveryFee
+  const freeThreshold = config.freeDeliveryThreshold
+  const zones = config.zones
 
   const formattedFee =
     deliveryFee === 0 ? 'Անվճար' : `${deliveryFee.toLocaleString('en-US')} ֏`
@@ -151,24 +142,21 @@ export function buildDeliveryPageData(contact: StoreContact | null): DeliveryPag
     },
   ]
 
-  const faqJsonLd = serializeJsonLd({
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: buildDeliveryFaqItems({
-      phone,
-      workingHours,
-      deliveryFee,
-      freeThreshold,
-      deliveryDuration,
-    }).map((item) => ({
-      '@type': 'Question',
-      name: item.question,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: item.answer,
-      },
-    })),
-  })
+  const faqJsonLd =
+    faqs.length > 0
+      ? serializeJsonLd({
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: faqs.map((item) => ({
+            '@type': 'Question',
+            name: item.question,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: item.answer,
+            },
+          })),
+        })
+      : null
 
   return {
     phone,

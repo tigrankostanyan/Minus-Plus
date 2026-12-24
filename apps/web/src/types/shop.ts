@@ -270,6 +270,13 @@ export interface SiteImagesMap {
   favicon: string
 }
 
+export interface FaqItem {
+  id: number
+  question: string
+  answer: string
+  category?: string
+}
+
 export interface SiteSettingsData {
   id?: number
   logo_url?: string | null

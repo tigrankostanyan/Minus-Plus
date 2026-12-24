@@ -1,6 +1,7 @@
 import { ExternalLink, MapPin, Package, Phone, ShoppingBag, User, X } from 'lucide-react'
 import { getOrderStatusLabel, getPaymentMethodLabel } from '~/constants/orders'
 import type { AdminOrder, AdminOrderItem, OrderStatus, PaymentStatus } from '~/services/adminApi'
+import { formatOrderFullAddress } from '~/utils/deliveryZones'
 import { formatDram } from '~/utils/format'
 import { getSafeMapsUrl } from '~/utils/safeHtml'
 import { ADMIN_LABEL_CLASS, ADMIN_TEXTAREA_CLASS } from '../AdminFormControls'
@@ -97,9 +98,7 @@ export function OrderItemsDrawerContent({
         </a>
         <span className="inline-flex min-w-0 items-center gap-1 text-[11.5px] text-[#64748B]">
           <MapPin className="h-3.5 w-3.5 shrink-0 text-[#10B468]" />
-          <span className="truncate">
-            {order.deliveryDistrict}, {order.address}
-          </span>
+          <span className="truncate">{formatOrderFullAddress(order.deliveryDistrict, order.address)}</span>
         </span>
         {mapsUrl && (
           <a

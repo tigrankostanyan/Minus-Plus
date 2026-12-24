@@ -90,7 +90,7 @@ export const Route = createFileRoute('/shop')({
         { property: 'og:title', content: 'Խանութի տեսականին | Plus-Minus' },
         {
           name: 'description',
-          content: `Դիտեք և պատվիրեք ${loaderData?.total ?? loaderData?.products.length ?? 21} տեսակի թարմ հայկական մթերքներ, կաթնամթերք, միրգ, բանջարեղեն և նպարեղեն Plus-Minus առցանց սուպերմարկետում։`,
+          content: `Դիտեք և պատվիրեք ${loaderData?.total ?? loaderData?.products.length ?? 0} տեսակի ամենօրյա տնտեսական և անհրաժեշտ ապրանքներ Plus-Minus առցանց խանութում։`,
         },
       ],
     }

@@ -18,7 +18,7 @@ export function useVisualViewportBox(active: boolean): VisualViewportBox | null 
     let rafId = 0
     const commit = () => {
       rafId = 0
-      if (vv.scale <= 1.05 && (vv.offsetTop > 0 || window.innerHeight - vv.height > 80)) {
+      if (vv.scale <= 1.05 && (vv.offsetTop > 0 || window.innerHeight - vv.height > 60)) {
         const nextTop = Math.max(0, Math.round(vv.offsetTop))
         const nextHeight = Math.round(vv.height)
         setBox((prev) =>
