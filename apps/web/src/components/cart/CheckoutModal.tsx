@@ -109,6 +109,8 @@ function CheckoutModalContent({
         ) : (
           <CheckoutFormStep
             formId="checkout-order-form"
+            storeStatus={flow.storeStatus}
+            deliveryTimeframe={flow.deliveryTimeframe}
             hasLocation={Boolean(flow.selection.location)}
             deliveryAddress={deliveryAddress}
             deliveryAddressDetails={deliveryAddressDetails}
@@ -125,6 +127,7 @@ function CheckoutModalContent({
             turnstileSiteKey={flow.turnstileConfig.siteKey}
             turnstileMisconfigured={flow.turnstileConfig.misconfigured}
             turnstileResetKey={flow.turnstileResetKey}
+            onDeliveryTimeframeChange={flow.handleDeliveryTimeframeChange}
             onWebsiteChange={flow.setWebsite}
             onNameChange={flow.handleNameChange}
             onPhoneChange={flow.handlePhoneChange}

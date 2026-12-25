@@ -99,6 +99,14 @@ export function CheckoutConfirmStep({
             {getPaymentMethodLabel(pendingOrder.payment)}
           </span>
         </div>
+        {pendingOrder.deliveryTimeframe && (
+          <div className="flex justify-between gap-2 border-t border-[#E6ECE9] pt-2">
+            <span className="text-[#47525A]">Առաքման ժամ՝</span>
+            <span className="text-right font-extrabold text-amber-800">
+              {pendingOrder.deliveryTimeframe}
+            </span>
+          </div>
+        )}
         {pendingOrder.notes && (
           <div className="border-t border-[#E6ECE9] pt-2">
             <span className="block text-[#47525A]">Նշում՝</span>

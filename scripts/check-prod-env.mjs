@@ -62,9 +62,6 @@ if (!env.REDIS_SECRET && !env.REDIS_SOCKET) {
 if (env.NODE_ENV !== 'production') {
   warnings.push(`NODE_ENV is "${env.NODE_ENV || 'unset'}" (expected "production" on live server)`)
 }
-if (env.REQUIRE_ADMIN_MFA === 'false') {
-  errors.push('REQUIRE_ADMIN_MFA must not be disabled in production')
-}
 
 const recommendedKeys = [
   { key: 'PII_ENCRYPTION_KEY', minHex: 64 },

@@ -88,6 +88,22 @@ export function useImageCrop({
   }, [onTransformChange])
 
   useEffect(() => {
+    const el = frameRef.current
+    if (!el || !sourceUrl || imgError) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const delta = e.deltaY < 0 ? 0.08 : -0.08
+      setZoom((prev) => {
+        const next = Math.max(0.5, Math.min(3, Number((prev + delta).toFixed(2))))
+        return next
+      })
+      onTransformChange(true)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [sourceUrl, imgError, onTransformChange])
+
+  useEffect(() => {
     exportRef.current = () =>
       exportCroppedCanvas({
         sourceUrl,

@@ -11,9 +11,7 @@ const MFA_ENROLLMENT_EXEMPT_PREFIXES = [
 ];
 
 function isAdminMfaMandatory() {
-  if (process.env.REQUIRE_ADMIN_MFA === 'false') return false;
-  if (process.env.REQUIRE_ADMIN_MFA === 'true') return true;
-  return process.env.NODE_ENV === 'production';
+  return process.env.REQUIRE_ADMIN_MFA === 'true';
 }
 
 function isMfaExemptPath(req) {

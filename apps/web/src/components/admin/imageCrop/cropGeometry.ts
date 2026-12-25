@@ -80,7 +80,7 @@ export async function exportCroppedCanvas({
   const natW = drawSource.naturalWidth || naturalSize?.w || outputWidth
   const natH = drawSource.naturalHeight || naturalSize?.h || outputHeight
 
-  ctx.fillStyle = '#14201A'
+  ctx.fillStyle = '#FFFFFF'
   ctx.fillRect(0, 0, outputWidth, outputHeight)
 
   const base = getBaseDims(natW, natH, outputWidth, outputHeight)

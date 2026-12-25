@@ -6,7 +6,7 @@
 
 1. **Admin նույնականացում և կոշտացում**
    - Argon2id պարամետրերը բարձրացվել են մինչև `memoryCost = 65536` KiB (64 MiB), `timeCost = 3`, `parallelism = 1` ([password.js](apps/server/src/utils/password.js)). Հին հեշերը ավտոմատ կերպով թարմացվում են հաջորդ մուտքի ժամանակ (`needsRehash`)։
-   - Պարտադիր MFA քաղաքականություն admin-ների համար ([authenticate.js](apps/server/src/middleware/authenticate.js))՝ կառավարվող `REQUIRE_ADMIN_MFA`-ով (production-ում միացված է լռելյայն)։ Եթե admin-ը դեռ չի գրանցել TOTP, թույլատրվում են միայն `/user/me`, `/user/mfa/*`, `/user/logout*`, `/auth/sse/session`։
+   - Կամընտիր MFA քաղաքականություն admin-ների համար ([authenticate.js](apps/server/src/middleware/authenticate.js))՝ կառավարվող `REQUIRE_ADMIN_MFA`-ով (լռելյայն անջատված է, կարող է պարտադիր դառնալ `REQUIRE_ADMIN_MFA=true`-ով)։ Երբ այն պարտադիր է և admin-ը դեռ չի գրանցել TOTP, թույլատրվում են միայն `/user/me`, `/user/mfa/*`, `/user/logout*`, `/auth/sse/session`։
    - `adminIpAllowlist` middleware ([adminIpAllowlist.js](apps/server/src/middleware/adminIpAllowlist.js))՝ կարգավորվող `ADMIN_IP_ALLOWLIST` փոփոխականով (աջակցում է IPv4 և `::ffff:` IPv6 mapping)։
 2. **Deception layer (honeypot, tarpit, risk score)**
    - [deception.js](apps/server/src/middleware/deception.js)՝ ծուղակներ `/wp-login.php`, `/wp-admin`, `/phpmyadmin`, `/.env`, `/.git`, `/backup.sql`, `/db.sql`, `/dump.sql`, `/config.php`, `/xmlrpc.php`, ինչպես նաև `/admin` API սերվերի վրա (`ADMIN_HONEYPOT_ENABLED=true`)։

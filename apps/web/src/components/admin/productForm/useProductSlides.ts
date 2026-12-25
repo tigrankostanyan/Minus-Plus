@@ -55,12 +55,39 @@ export function useProductSlides({
     objectUrlsRef.current.push(previewUrl)
     const updated = slides.map((s) =>
       s.key === activeSlide.key
-        ? { ...s, newFile: cropped, previewUrl, dirty: false }
+        ? {
+            ...s,
+            originalFile: s.originalFile !== undefined ? s.originalFile : s.newFile,
+            originalPreviewUrl:
+              s.originalPreviewUrl !== undefined ? s.originalPreviewUrl : s.previewUrl,
+            newFile: cropped,
+            previewUrl,
+            dirty: false,
+          }
         : s,
     )
     setSlides(updated)
     setCropDirty(false)
     return updated
+  }
+
+  const handleRestoreActiveOriginal = () => {
+    if (!activeSlide) return
+    setSlides((prev) =>
+      prev.map((s) =>
+        s.key === activeSlide.key
+          ? {
+              ...s,
+              newFile: s.originalFile !== undefined ? s.originalFile : null,
+              previewUrl: s.originalPreviewUrl !== undefined ? s.originalPreviewUrl : null,
+              originalFile: undefined,
+              originalPreviewUrl: undefined,
+              dirty: false,
+            }
+          : s,
+      ),
+    )
+    setCropDirty(false)
   }
 
   const handleSelectSlide = async (targetKey: string) => {
@@ -77,14 +104,24 @@ export function useProductSlides({
     setSlides((prev) =>
       prev.map((s) =>
         s.key === activeSlide.key
-          ? { ...s, newFile: file, previewUrl, dirty: false }
+          ? {
+              ...s,
+              newFile: file,
+              previewUrl,
+              originalFile: file,
+              originalPreviewUrl: previewUrl,
+              dirty: false,
+            }
           : s,
       ),
     )
     setCropDirty(false)
   }
 
-  const handleAddGallerySlides = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleAddGallerySlides = (
+    e: ChangeEvent<HTMLInputElement>,
+    onAddedIndices?: (indices: number[]) => void,
+  ) => {
     let files = Array.from(e.target.files ?? [])
     e.target.value = ''
     if (files.length === 0) return
@@ -92,6 +129,7 @@ export function useProductSlides({
     if (rejected) onValidationError(rejected)
     files = files.filter((f) => !validateImageFile(f))
     if (files.length === 0) return
+    const startIdx = slides.length
     const newDrafts: ProductSlideDraft[] = files.map((file, idx) => {
       const previewUrl = URL.createObjectURL(file)
       objectUrlsRef.current.push(previewUrl)
@@ -101,12 +139,17 @@ export function useProductSlides({
         existingUrl: '',
         newFile: file,
         previewUrl,
+        originalFile: file,
+        originalPreviewUrl: previewUrl,
         dirty: false,
       }
     })
     setSlides((prev) => [...prev, ...newDrafts])
     setActiveSlideKey(newDrafts[0].key)
     setCropDirty(false)
+    if (onAddedIndices) {
+      onAddedIndices(newDrafts.map((_, i) => startIdx + i))
+    }
   }
 
   const handleRemoveSlide = (slide: ProductSlideDraft) => {
@@ -156,5 +199,6 @@ export function useProductSlides({
     handleActiveFileSelected,
     handleAddGallerySlides,
     handleRemoveSlide,
+    handleRestoreActiveOriginal,
   }
 }

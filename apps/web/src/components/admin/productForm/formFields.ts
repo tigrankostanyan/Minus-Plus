@@ -11,6 +11,7 @@ export interface ProductFormFields {
   categorySlug: string
   subcategorySlug: string
   price: string
+  costPrice: string
   discountPercent: string
   discountEndsAt: string
   unit: string
@@ -44,6 +45,7 @@ export function createEmptyProductFormFields(): ProductFormFields {
     categorySlug: '',
     subcategorySlug: '',
     price: '',
+    costPrice: '',
     discountPercent: '',
     discountEndsAt: '',
     unit: '1 հատ',
@@ -83,6 +85,7 @@ export function buildProductFormFields(
         Array.isArray(v.slideIndices) && v.slideIndices.length > 0
           ? v.slideIndices
           : [typeof v.slideIndex === 'number' ? v.slideIndex : idx]
+      const vHasDiscount = Boolean(v.oldPrice && v.price && v.oldPrice > v.price)
       return {
         id: v.id,
         label: v.label,
@@ -92,8 +95,14 @@ export function buildProductFormFields(
         slideIndices,
         image: v.image,
         sku: v.sku || '',
-        price: v.price ? String(v.price) : '',
+        name: v.name || '',
+        price: vHasDiscount ? String(v.oldPrice) : v.price ? String(v.price) : '',
         oldPrice: v.oldPrice ? String(v.oldPrice) : '',
+        discountPercent:
+          vHasDiscount && v.oldPrice && v.price
+            ? String(Math.round(((v.oldPrice - v.price) / v.oldPrice) * 100))
+            : '',
+        costPrice: v.costPrice ? String(v.costPrice) : '',
         unit: v.unit || '',
         description: v.description || '',
       }
@@ -112,6 +121,7 @@ export function buildProductFormFields(
         categories.find((c) => c.slug === product.category)?.subcategories[0]?.slug ||
         '',
       price: String(hasDiscount ? product.oldPrice : product.price),
+      costPrice: product.costPrice ? String(product.costPrice) : '',
       discountPercent:
         hasDiscount && product.oldPrice
           ? String(Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100))
@@ -158,6 +168,7 @@ export function buildProductFormFields(
     categorySlug: initialCat?.slug || '',
     subcategorySlug: initialSub?.slug || '',
     price: '',
+    costPrice: '',
     discountPercent: '',
     discountEndsAt: '',
     unit: '500 գ',

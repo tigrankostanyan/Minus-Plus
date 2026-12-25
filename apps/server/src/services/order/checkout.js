@@ -57,6 +57,7 @@ async function createOrder(body) {
     rawDeliveryDistrict,
     payment,
     notes,
+    deliveryTimeframe,
     rawItems,
   } = validateCheckoutInput(body);
 
@@ -194,7 +195,7 @@ async function createOrder(body) {
           total,
           itemCount,
           status: ORDER_STATUS.PENDING_APPROVAL,
-          deliveryTimeframe: null,
+          deliveryTimeframe: deliveryTimeframe || null,
           statusHistory: [{ status: ORDER_STATUS.PENDING_APPROVAL, at: new Date().toISOString() }],
           idempotencyKey,
           trackingToken: null,

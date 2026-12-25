@@ -11,7 +11,7 @@ import { isValidArmenianPhone, PHONE_ERROR_MESSAGE } from '~/utils/phone'
 import { getEffectiveStock } from '~/utils/stockStorage'
 
 export type CheckoutStep = 'form' | 'confirm' | 'done'
-export type CheckoutField = 'name' | 'phone' | 'address'
+export type CheckoutField = 'name' | 'phone' | 'address' | 'deliveryTimeframe'
 export type FieldErrors = Partial<Record<CheckoutField, string>>
 
 export interface PendingDisplayItem {
@@ -32,6 +32,7 @@ export type PendingOrderPayload = {
   deliveryDistrict: string
   payment: CheckoutPaymentMethod
   notes?: string
+  deliveryTimeframe?: string
   location?: OrderLocation
   items: Array<{
     productId: string

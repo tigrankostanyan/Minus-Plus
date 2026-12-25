@@ -15,6 +15,8 @@ interface ImageCropEditorProps {
   onFileSelected: (file: File) => void
   selectedFileName?: string
   onTransformChange: (dirty: boolean) => void
+  onRestoreOriginal?: () => void
+  canRestoreOriginal?: boolean
   exportRef: MutableRefObject<(() => Promise<File | null>) | null>
   maxFrameWidthClass?: string
 }
@@ -28,6 +30,8 @@ export function ImageCropEditor({
   onFileSelected,
   selectedFileName,
   onTransformChange,
+  onRestoreOriginal,
+  canRestoreOriginal = false,
   exportRef,
   maxFrameWidthClass,
 }: ImageCropEditorProps) {
@@ -63,7 +67,7 @@ export function ImageCropEditor({
         style={{ aspectRatio: String(aspectRatio) }}
         className={`group relative w-full ${maxFrameWidthClass ?? ''} overflow-hidden rounded-xl border border-[#E5E7EB] select-none touch-none ${
           sourceUrl && !crop.imgError
-            ? `bg-[#14201A] ${crop.isDragging ? 'cursor-grabbing' : 'cursor-grab'}`
+            ? `bg-white ${crop.isDragging ? 'cursor-grabbing' : 'cursor-grab'}`
             : 'bg-[#F8FAFC]'
         }`}
       >
@@ -199,8 +203,11 @@ export function ImageCropEditor({
             </button>
             <button
               type="button"
-              onClick={crop.handleResetCover}
-              title="Սկզբնական դիրք"
+              onClick={() => {
+                crop.handleResetCover()
+                if (canRestoreOriginal) onRestoreOriginal?.()
+              }}
+              title="Վերականգնել օրիգինալ նկարը և սկզբնական դիրքը"
               className="rounded-md border border-[#E5E7EB] bg-white p-1 text-[#45505E] hover:border-[#A8EDCC] hover:text-[#0E9F5A]"
             >
               <RotateCcw className="h-3 w-3" />
@@ -214,8 +221,24 @@ export function ImageCropEditor({
           {crop.fileError}
         </p>
       )}
-      {selectedFileName && (
-        <p className="text-[11px] font-medium text-[#0E9F5A]">Ընտրված ֆայլ՝ {selectedFileName}</p>
+      {(selectedFileName || canRestoreOriginal) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          {selectedFileName ? (
+            <span className="font-medium text-[#0E9F5A]">Ընտրված ֆայլ՝ {selectedFileName}</span>
+          ) : <span />}
+          {canRestoreOriginal && onRestoreOriginal && (
+            <button
+              type="button"
+              onClick={() => {
+                crop.handleResetCover()
+                onRestoreOriginal()
+              }}
+              className="font-bold text-amber-700 underline hover:text-amber-900"
+            >
+              Վերականգնել օրիգինալը
+            </button>
+          )}
+        </div>
       )}
     </div>
   )

@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
-import { Palette, Plus, Sparkles, X } from 'lucide-react'
+import { useState } from 'react'
+import { Palette, Plus, Sparkles } from 'lucide-react'
 import { ADMIN_LABEL_CLASS } from '../AdminFormControls'
 import type { ProductSlideDraft } from './helpers'
+import { VariantColorPickerModal } from './VariantColorPickerModal'
 import { VariantDraftCard } from './VariantDraftCard'
 
 export interface ProductVariantDraft {
@@ -13,8 +14,11 @@ export interface ProductVariantDraft {
   slideIndices: number[]
   image?: string
   sku?: string
+  name?: string
   price?: string
   oldPrice?: string
+  discountPercent?: string
+  costPrice?: string
   unit?: string
   description?: string
 }
@@ -27,21 +31,12 @@ interface ProductVariantsSectionProps {
   onSelectSlide: (key: string) => Promise<void>
 }
 
-interface EyeDropperCtor {
-  new (): { open: () => Promise<{ sRGBHex: string }> }
-}
-
 function getSlideThumbUrl(
   slide: ProductSlideDraft | undefined,
   imageUrl: string,
 ): string {
   if (!slide) return ''
   return slide.previewUrl || slide.existingUrl || (slide.role === 'main' ? imageUrl : '')
-}
-
-function rgbToHex(r: number, g: number, b: number): string {
-  const toHex = (n: number) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0')
-  return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase()
 }
 
 export function ProductVariantsSection({
@@ -52,7 +47,6 @@ export function ProductVariantsSection({
   onSelectSlide,
 }: ProductVariantsSectionProps) {
   const [canvasPickerIdx, setCanvasPickerIdx] = useState<number | null>(null)
-  const canvasImgRef = useRef<HTMLImageElement | null>(null)
 
   const totalVariantStock = variants.reduce(
     (sum, v) => sum + Math.max(0, Math.trunc(Number(v.stock) || 0)),
@@ -126,54 +120,12 @@ export function ProductVariantsSection({
     const variant = variants[idx]
     const slide = slides[variant.slideIndex]
     if (slide) {
-      await onSelectSlide(slide.key)
+      void onSelectSlide(slide.key)
     }
-
-    const EyeDropperApi = (window as unknown as { EyeDropper?: EyeDropperCtor }).EyeDropper
-    if (typeof EyeDropperApi === 'function') {
-      try {
-        const dropper = new EyeDropperApi()
-        const result = await dropper.open()
-        if (result?.sRGBHex) {
-          updateVariant(idx, { color: result.sRGBHex.toUpperCase() })
-          return
-        }
-      } catch {
-        return
-      }
-    }
-
     setCanvasPickerIdx(idx)
   }
 
-  const handleCanvasImageClick = (e: React.MouseEvent<HTMLImageElement>, idx: number) => {
-    const img = canvasImgRef.current
-    if (!img || !img.naturalWidth || !img.naturalHeight) return
-    const rect = img.getBoundingClientRect()
-    const relX = (e.clientX - rect.left) / rect.width
-    const relY = (e.clientY - rect.top) / rect.height
-    const px = Math.max(0, Math.min(img.naturalWidth - 1, Math.floor(relX * img.naturalWidth)))
-    const py = Math.max(0, Math.min(img.naturalHeight - 1, Math.floor(relY * img.naturalHeight)))
-
-    try {
-      const canvas = document.createElement('canvas')
-      canvas.width = img.naturalWidth
-      canvas.height = img.naturalHeight
-      const ctx = canvas.getContext('2d')
-      if (!ctx) return
-      ctx.drawImage(img, 0, 0)
-      const data = ctx.getImageData(px, py, 1, 1).data
-      updateVariant(idx, { color: rgbToHex(data[0], data[1], data[2]) })
-      setCanvasPickerIdx(null)
-    } catch {
-      setCanvasPickerIdx(null)
-    }
-  }
-
   const pickerVariant = canvasPickerIdx !== null ? variants[canvasPickerIdx] : null
-  const pickerImgUrl = pickerVariant
-    ? getSlideThumbUrl(slides[pickerVariant.slideIndex], imageUrl)
-    : ''
 
   return (
     <div className="space-y-3 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC]/70 p-3.5">
@@ -236,31 +188,20 @@ export function ProductVariantsSection({
         </>
       )}
 
-      {canvasPickerIdx !== null && pickerImgUrl && (
-        <div className="rounded-xl border border-[#10B468]/40 bg-white p-3 shadow-sm">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-bold text-[#1A2433]">
-              Սեղմեք նկարի ցանկացած կետի վրա՝ գույնը վերցնելու համար
-            </span>
-            <button
-              type="button"
-              onClick={() => setCanvasPickerIdx(null)}
-              className="flex h-6 w-6 items-center justify-center rounded-md text-[#64748B] hover:bg-[#F1F5F9]"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="flex justify-center">
-            <img
-              ref={canvasImgRef}
-              src={pickerImgUrl}
-              crossOrigin="anonymous"
-              alt="Ընտրել գույնը նկարից"
-              onClick={(e) => handleCanvasImageClick(e, canvasPickerIdx)}
-              className="max-h-56 cursor-crosshair rounded-lg border border-[#E5E7EB] object-contain"
-            />
-          </div>
-        </div>
+      {canvasPickerIdx !== null && pickerVariant && (
+        <VariantColorPickerModal
+          variantLabel={pickerVariant.label}
+          currentColor={pickerVariant.color}
+          slides={slides}
+          initialSlideIndex={pickerVariant.slideIndex}
+          imageUrl={imageUrl}
+          getSlideThumbUrl={getSlideThumbUrl}
+          onPickColor={(hex) => {
+            updateVariant(canvasPickerIdx, { color: hex })
+            setCanvasPickerIdx(null)
+          }}
+          onClose={() => setCanvasPickerIdx(null)}
+        />
       )}
     </div>
   )

@@ -1,5 +1,5 @@
-import { memo, type RefObject } from 'react'
-import { ArrowRight, Loader2, Truck } from 'lucide-react'
+import { memo, useMemo, type RefObject } from 'react'
+import { ArrowRight, Clock, Loader2, Truck } from 'lucide-react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import { useCartTotals } from '~/hooks/useShopStore'
 import {
@@ -8,6 +8,7 @@ import {
 } from '~/store/deliveryLocationStore'
 import { getFreeDeliveryMaxKm } from '~/utils/deliveryDistance'
 import { formatDram } from '~/utils/format'
+import { getStoreWorkingStatus } from '~/utils/workingHours'
 import { DeliveryMapSelector } from './DeliveryMapSelector'
 
 interface CartSummaryCardProps {
@@ -42,6 +43,10 @@ export const CartSummaryCard = memo(function CartSummaryCard({
     Boolean(selection.location) && !selection.quoteError && (selection.quoting || !quote)
   const deliveryFee = quote ? quote.deliveryFee : 0
   const cartTotal = Math.max(0, cartSubtotal + deliveryFee)
+  const storeStatus = useMemo(
+    () => getStoreWorkingStatus(contact?.workingHours?.daily),
+    [contact?.workingHours?.daily],
+  )
 
   return (
     <aside className="min-w-0 space-y-4 rounded-[10px] border border-[#ECECEC] bg-white p-4 shadow-xs sm:p-5">
@@ -126,6 +131,18 @@ export const CartSummaryCard = memo(function CartSummaryCard({
         </div>
       </div>
 
+      {!storeStatus.isOpenNow && (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
+          <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+          <div className="min-w-0 space-y-0.5">
+            <p className="font-bold">Խանութն այս պահին փակ է ({storeStatus.hoursLabel})</p>
+            <p className="text-[11px] leading-snug text-amber-900/90">
+              Կարող եք ձևակերպել նախնական պատվեր՝ ընտրելով առաքման ժամը ({storeStatus.nextDeliveryDayLabel.toLowerCase()})։
+            </p>
+          </div>
+        </div>
+      )}
+
       <button
         ref={checkoutButtonRef}
         type="button"
@@ -142,7 +159,9 @@ export const CartSummaryCard = memo(function CartSummaryCard({
             ? 'Առկա ապրանքներ չկան'
             : isWaitingForQuote
               ? 'Հաշվում ենք երթուղին…'
-              : 'Ձևակերպել պատվերը'}
+              : !storeStatus.isOpenNow
+                ? 'Ձևակերպել նախնական պատվեր'
+                : 'Ձևակերպել պատվերը'}
         </span>
         {cartSubtotal > 0 && !isWaitingForQuote && <ArrowRight className="h-4 w-4" />}
       </button>

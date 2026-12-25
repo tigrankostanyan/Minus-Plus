@@ -1,9 +1,10 @@
 import { memo, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, BadgePercent, ChevronDown, ChevronUp, Package } from 'lucide-react'
+import { ArrowRight, ChevronDown, ChevronUp } from 'lucide-react'
 import { getCategoryImageUrl, getSubcategoryImageUrl } from '~/lib/media'
 import type { Category, Product } from '~/types/shop'
 import { IMAGE_WIDTHS, optimizeImageUrl } from '~/utils/image'
+import { getSubcategoryFallbackIcon } from '~/utils/subcategoryIcons'
 
 interface ShopByCategoriesSectionProps {
   categories: Category[]
@@ -11,12 +12,15 @@ interface ShopByCategoriesSectionProps {
   hasDeals?: boolean
 }
 
+const INITIAL_SUBCATEGORIES_VISIBLE = 11
+
 export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
   categories,
   products = [],
   hasDeals,
 }: ShopByCategoriesSectionProps) {
-  const [activeTab, setActiveTab] = useState<string>('all')
+  const defaultTab = categories[0]?.slug ?? ''
+  const [activeTab, setActiveTab] = useState<string>(defaultTab)
   const [expanded, setExpanded] = useState(false)
 
   const subcategoryImageMap = useMemo(() => {
@@ -29,55 +33,74 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
     return map
   }, [products])
 
-  const tabs = useMemo(
-    () => [
-      { id: 'all', label: 'Բոլորը' },
-      ...categories.map((cat) => ({ id: cat.slug, label: cat.name })),
-    ],
-    [categories],
-  )
-
   if (categories.length === 0) return null
 
-  const effectiveTab =
-    activeTab === 'all' || categories.some((c) => c.slug === activeTab) ? activeTab : 'all'
+  const effectiveTab = categories.some((c) => c.slug === activeTab)
+    ? activeTab
+    : categories[0].slug
 
   const activeCategory =
-    effectiveTab === 'all' ? undefined : categories.find((c) => c.slug === effectiveTab)
+    categories.find((c) => c.slug === effectiveTab) ?? categories[0]
 
-  const showDealsCard =
+  const showDealsTab =
     hasDeals ?? products.some((p) => Boolean(p.oldPrice && p.oldPrice > p.price))
-  const initialVisible = showDealsCard ? 11 : 12
-  const hasMore = effectiveTab === 'all' && categories.length > initialVisible
-  const visibleCategories = expanded ? categories : categories.slice(0, initialVisible)
+
+  const allSubcategories = activeCategory.subcategories ?? []
+  const hasMore = allSubcategories.length > INITIAL_SUBCATEGORIES_VISIBLE
+  const visibleSubcategories = expanded
+    ? allSubcategories
+    : allSubcategories.slice(0, INITIAL_SUBCATEGORIES_VISIBLE)
+
+  const categoryFallbackPhoto =
+    getCategoryImageUrl(activeCategory.files, 'small') ||
+    getCategoryImageUrl(activeCategory.files, 'large')
 
   return (
     <section aria-label="Գնումներ ըստ բաժինների">
       <h2 className="sr-only">Գնումներ ըստ բաժինների</h2>
-      {/* Dynamic category filter tab row */}
-      <div className="relative mb-4 sm:mb-5">
+
+      {/* SAS-style compact category & quick-filter tab row */}
+      <div className="relative mb-4">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 pr-6 sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:pb-0 sm:pr-0">
-          {tabs.map((tab) => {
-            const isActive = effectiveTab === tab.id
+          {categories.map((cat) => {
+            const isActive = effectiveTab === cat.slug
             return (
               <button
-                key={tab.id}
+                key={cat.slug}
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => {
-                  setActiveTab(tab.id)
+                  setActiveTab(cat.slug)
                   setExpanded(false)
                 }}
-                className={`shrink-0 whitespace-nowrap rounded-[8px] px-3.5 py-2 text-xs font-medium transition-colors sm:px-5 sm:py-2.5 sm:text-[14px] ${
+                className={`shrink-0 whitespace-nowrap rounded-[8px] px-4 py-2 text-xs font-semibold transition-all duration-150 sm:px-4.5 sm:py-2 sm:text-[13.5px] ${
                   isActive
-                    ? 'pm-btn-gradient text-white'
-                    : 'bg-white text-[#1A2433] hover:text-[#10B468]'
+                    ? 'pm-btn-gradient text-white shadow-[0_3px_10px_rgba(16,180,104,0.22)]'
+                    : 'bg-white text-[#1A2433] hover:text-[#0E9F5A] hover:shadow-[0_2px_6px_rgba(26,36,51,0.06)]'
                 }`}
               >
-                {tab.label}
+                {cat.name}
               </button>
             )
           })}
+
+          <Link
+            to="/shop"
+            search={{ tab: 'new' }}
+            className="shrink-0 whitespace-nowrap rounded-[8px] bg-white px-4 py-2 text-xs font-semibold text-[#1A2433] transition-all duration-150 hover:text-[#0E9F5A] hover:shadow-[0_2px_6px_rgba(26,36,51,0.06)] sm:px-4.5 sm:py-2 sm:text-[13.5px]"
+          >
+            Նորույթ
+          </Link>
+
+          {showDealsTab && (
+            <Link
+              to="/shop"
+              search={{ tab: 'deals' }}
+              className="shrink-0 whitespace-nowrap rounded-[8px] bg-white px-4 py-2 text-xs font-semibold text-[#1A2433] transition-all duration-150 hover:text-[#0E9F5A] hover:shadow-[0_2px_6px_rgba(26,36,51,0.06)] sm:px-4.5 sm:py-2 sm:text-[13.5px]"
+            >
+              Զեղչեր
+            </Link>
+          )}
         </div>
         <div
           aria-hidden="true"
@@ -85,159 +108,109 @@ export const ShopByCategoriesSection = memo(function ShopByCategoriesSection({
         />
       </div>
 
-      {/* Subcategories grid when a specific category tab is selected */}
-      {activeCategory ? (
-        <div className="grid grid-cols-2 gap-2.5 min-[380px]:gap-3 sm:grid-cols-3 md:gap-3.5 lg:grid-cols-5 xl:grid-cols-6">
-          <Link
-            to="/shop"
-            search={{ category: activeCategory.slug }}
-            className="group relative flex h-[84px] items-center justify-between gap-1.5 overflow-hidden rounded-[10px] bg-gradient-to-br from-[#1FD37F] via-[#10B468] to-[#0E9F5A] px-2.5 py-2 text-white transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(16,180,104,0.3)] min-[360px]:h-[88px] min-[360px]:gap-2 min-[360px]:px-3 min-[360px]:py-2.5 sm:h-[98px] sm:px-4 sm:py-3"
-          >
-            <div className="relative z-10 flex h-full min-w-0 flex-1 flex-col justify-between py-0.5">
-              <h3 className="line-clamp-2 text-[12px] font-bold leading-snug min-[360px]:text-[13px] sm:text-[14px]">
-                {activeCategory.name}
-              </h3>
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-white/90 sm:text-[11px]">
-                <span className="truncate">Տեսնել բոլորը ({activeCategory.itemCount})</span>
-                <ArrowRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5" />
+      {/* 6-column sleek horizontal subcategory card grid */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5 xl:grid-cols-6">
+        {/* Featured first card for the active category */}
+        <Link
+          to="/shop"
+          search={{ category: activeCategory.slug }}
+          className="group relative flex h-[80px] items-center justify-between gap-2 overflow-hidden rounded-[9px] bg-gradient-to-br from-[#1FD37F] via-[#10B468] to-[#0E9F5A] px-3 py-2.5 text-white transition-shadow duration-300 ease-out hover:shadow-[0_6px_18px_rgba(16,180,104,0.28)] sm:h-[90px] sm:px-3.5 sm:py-2.5"
+        >
+          <div className="relative z-10 flex h-full min-w-0 flex-1 flex-col justify-between">
+            <h3 className="line-clamp-2 text-[12.5px] font-bold leading-tight sm:text-[13.5px]">
+              {activeCategory.name}
+            </h3>
+            <span className="inline-flex items-center gap-1 text-[10.5px] font-medium text-white/95 sm:text-[11px]">
+              <span className="truncate">
+                {activeCategory.itemCount > 0
+                  ? `Բոլորը (${activeCategory.itemCount})`
+                  : 'Տեսնել բոլորը'}
               </span>
+              <ArrowRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </div>
+          {categoryFallbackPhoto && (
+            <div className="relative z-10 hidden h-13 w-13 shrink-0 items-center justify-center rounded-lg bg-white/15 p-1 backdrop-blur-[2px] min-[420px]:flex sm:h-[64px] sm:w-[64px]">
+              <img
+                src={categoryFallbackPhoto}
+                alt={activeCategory.name}
+                width={128}
+                height={128}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-contain drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
+              />
             </div>
-          </Link>
+          )}
+        </Link>
 
-          {activeCategory.subcategories.map((sub) => {
-            const ownSubPhoto =
-              getSubcategoryImageUrl(sub.files, 'small') ||
-              getSubcategoryImageUrl(sub.files, 'large')
-            const categoryFallbackPhoto =
-              getCategoryImageUrl(activeCategory.files, 'small') ||
-              getCategoryImageUrl(activeCategory.files, 'large')
-            const subPhoto =
-              ownSubPhoto || subcategoryImageMap.get(sub.slug) || categoryFallbackPhoto
-            const isCutout = Boolean(
-              subPhoto && /\.(jpe?g)$/i.test(subPhoto) && subPhoto === categoryFallbackPhoto,
-            )
-            return (
-              <Link
-                key={sub.slug}
-                to="/shop"
-                search={{ category: activeCategory.slug, subcategory: sub.slug }}
-                className="group flex h-[84px] items-center justify-between gap-2 overflow-hidden rounded-[10px] bg-white px-2.5 py-2 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(26,36,51,0.08)] min-[360px]:h-[88px] min-[420px]:px-3 sm:h-[98px] sm:px-4 sm:py-2.5"
-              >
-                <div className="flex h-full min-w-0 flex-1 flex-col justify-between py-0.5 sm:py-1">
-                  <h3 className="line-clamp-2 break-words text-[11.5px] font-bold leading-snug text-[#1A2433] transition-colors group-hover:text-[#0E9F5A] min-[420px]:text-[13px] sm:text-[14px]">
-                    {sub.name}
-                  </h3>
-                  <span className="text-[10px] font-medium text-[#5E6670] sm:text-[11px]">
+        {/* Subcategory cards */}
+        {visibleSubcategories.map((sub) => {
+          const ownSubPhoto =
+            getSubcategoryImageUrl(sub.files, 'small') ||
+            getSubcategoryImageUrl(sub.files, 'large')
+          const subPhoto = ownSubPhoto || subcategoryImageMap.get(sub.slug)
+          const isStudioCutout = Boolean(ownSubPhoto)
+          const fallbackMeta = getSubcategoryFallbackIcon(sub.slug)
+          const FallbackIcon = fallbackMeta.icon
+
+          return (
+            <Link
+              key={sub.slug}
+              to="/shop"
+              search={{ category: activeCategory.slug, subcategory: sub.slug }}
+              className="group flex h-[80px] items-center justify-between gap-1.5 overflow-hidden rounded-[9px] bg-white py-1.5 pl-3 pr-2 transition-shadow duration-300 ease-out hover:shadow-[0_6px_18px_rgba(26,36,51,0.08)] sm:h-[90px] sm:gap-2 sm:py-1.5 sm:pl-3.5 sm:pr-2"
+            >
+              <div className="flex h-full min-w-0 flex-1 flex-col justify-between py-1">
+                <h3 className="line-clamp-3 text-[11.5px] font-semibold leading-[1.25] text-[#1A2433] transition-colors group-hover:text-[#0E9F5A] sm:text-[12.5px]">
+                  {sub.name}
+                </h3>
+                {sub.itemCount > 0 && (
+                  <span className="text-[10px] font-medium leading-none text-[#6B7280] sm:text-[10.5px]">
                     {sub.itemCount} ապրանք
                   </span>
-                </div>
-
-                {subPhoto ? (
-                  <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden min-[420px]:h-12 min-[420px]:w-12 sm:h-[74px] sm:w-[74px] ${
-                      isCutout ? '' : 'rounded-lg sm:rounded-xl'
-                    }`}
-                  >
-                    <img
-                      src={subPhoto}
-                      alt={sub.name}
-                      width={148}
-                      height={148}
-                      loading="lazy"
-                      decoding="async"
-                      className={`h-full w-full transition-transform duration-300 group-hover:scale-105 ${
-                        isCutout
-                          ? 'object-contain mix-blend-multiply'
-                          : 'object-cover object-center'
-                      }`}
-                    />
-                  </div>
-                ) : (
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#ECFDF5] text-[#0E9F5A] min-[360px]:h-12 min-[360px]:w-12 sm:h-14 sm:w-14 sm:rounded-xl">
-                    <Package className="h-5 w-5 sm:h-7 sm:w-7" />
-                  </div>
                 )}
-              </Link>
-            )
-          })}
-        </div>
-      ) : (
-        /* All categories 6-column multi-row white horizontal card grid */
-        <div className="grid grid-cols-2 gap-2.5 min-[380px]:gap-3 sm:grid-cols-3 md:gap-3.5 lg:grid-cols-5 xl:grid-cols-6">
-          {showDealsCard && (
-            <Link
-              to="/shop"
-              search={{ tab: 'deals' }}
-              className="group relative flex h-[84px] items-center justify-between gap-1.5 overflow-hidden rounded-[10px] bg-gradient-to-br from-[#1FD37F] via-[#10B468] to-[#0E9F5A] px-2.5 py-2 text-white transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(16,180,104,0.3)] min-[360px]:h-[88px] min-[360px]:gap-2 min-[360px]:px-3 min-[360px]:py-2.5 sm:h-[98px] sm:px-4 sm:py-3"
-            >
-              <div className="relative z-10 flex h-full min-w-0 flex-1 flex-col justify-between py-0.5">
-                <h3 className="line-clamp-2 text-[12px] font-bold leading-snug min-[360px]:text-[13px] sm:text-[14px]">
-                  Զեղչեր և ակցիաներ
-                </h3>
-                <span className="text-[10px] font-medium text-white/90 sm:text-[11px]">Շահավետ գներ</span>
               </div>
-              <div className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/18 transition-transform duration-300 group-hover:scale-105 min-[360px]:h-11 min-[360px]:w-11 sm:h-14 sm:w-14">
-                <BadgePercent className="h-5 w-5 text-white min-[360px]:h-6 min-[360px]:w-6 sm:h-8 sm:w-8" />
-              </div>
+
+              {subPhoto ? (
+                <div
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden sm:h-[78px] sm:w-[78px] ${
+                    isStudioCutout ? '' : 'rounded-lg'
+                  }`}
+                >
+                  <img
+                    src={subPhoto}
+                    alt={sub.name}
+                    width={156}
+                    height={156}
+                    loading="lazy"
+                    decoding="async"
+                    className={`h-full w-full transition-transform duration-300 ${
+                      isStudioCutout
+                        ? 'scale-[1.06] object-contain mix-blend-multiply group-hover:scale-[1.12]'
+                        : 'object-cover object-center group-hover:scale-105'
+                    }`}
+                  />
+                </div>
+              ) : (
+                <div
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 sm:h-14 sm:w-14 ${fallbackMeta.bg} ${fallbackMeta.color}`}
+                >
+                  <FallbackIcon className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={1.75} />
+                </div>
+              )}
             </Link>
-          )}
+          )
+        })}
+      </div>
 
-          {visibleCategories.map((cat) => {
-            const photo =
-              getCategoryImageUrl(cat.files, 'small') ||
-              getCategoryImageUrl(cat.files, 'large')
-            const isCutout = Boolean(photo && /\.(jpe?g)$/i.test(photo))
-            return (
-              <Link
-                key={cat.slug}
-                to="/shop"
-                search={{ category: cat.slug }}
-                className="group flex h-[84px] items-center justify-between gap-2 overflow-hidden rounded-[10px] bg-white px-2.5 py-2 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(26,36,51,0.08)] min-[360px]:h-[88px] min-[420px]:px-3 sm:h-[98px] sm:px-4 sm:py-2.5"
-              >
-                <div className="flex h-full min-w-0 flex-1 flex-col justify-between py-0.5 sm:py-1">
-                  <h3 className="line-clamp-2 break-words text-[11.5px] font-bold leading-snug text-[#1A2433] transition-colors group-hover:text-[#0E9F5A] min-[420px]:text-[13px] sm:text-[14px]">
-                    {cat.name}
-                  </h3>
-                  <span className="text-[10px] font-medium text-[#5E6670] sm:text-[11px]">{cat.itemCount} ապրանք</span>
-                </div>
-
-                {photo ? (
-                  <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden min-[420px]:h-12 min-[420px]:w-12 sm:h-[76px] sm:w-[76px] ${
-                      isCutout ? '' : 'rounded-lg sm:rounded-xl'
-                    }`}
-                  >
-                    <img
-                      src={photo}
-                      alt={cat.name}
-                      width={152}
-                      height={152}
-                      loading="lazy"
-                      decoding="async"
-                      className={`h-full w-full transition-transform duration-300 group-hover:scale-105 ${
-                        isCutout
-                          ? 'object-contain mix-blend-multiply'
-                          : 'object-cover object-center'
-                      }`}
-                    />
-                  </div>
-                ) : (
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#ECFDF5] text-[#0E9F5A] min-[360px]:h-12 min-[360px]:w-12 sm:h-14 sm:w-14 sm:rounded-xl">
-                    <Package className="h-5 w-5 sm:h-7 sm:w-7" />
-                  </div>
-                )}
-              </Link>
-            )
-          })}
-        </div>
-      )}
-
+      {/* SAS-style compact "Show all" toggle button */}
       {hasMore && (
-        <div className="mt-6 flex justify-center">
+        <div className="mt-4 flex justify-center sm:mt-5">
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="inline-flex items-center gap-2 rounded-[8px] bg-white px-7 py-2.5 text-[14px] font-medium text-[#1A2433] transition-colors hover:text-[#0E9F5A] hover:shadow-sm"
+            className="inline-flex items-center gap-1.5 rounded-[8px] bg-white px-6 py-2 text-[13px] font-semibold text-[#1A2433] shadow-[0_1px_4px_rgba(26,36,51,0.06)] transition-all duration-150 hover:text-[#0E9F5A] hover:shadow-[0_4px_10px_rgba(26,36,51,0.08)]"
           >
             <span>{expanded ? 'Փակել' : 'Ցուցադրել բոլորը'}</span>
             {expanded ? (

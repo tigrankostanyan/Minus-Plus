@@ -36,6 +36,11 @@ module.exports = (con, DataTypes) => {
         type: DataTypes.INTEGER,
         allowNull: true,
       },
+      costPrice: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        defaultValue: null,
+      },
       discountEndsAt: {
         type: DataTypes.DATE,
         allowNull: true,

@@ -19,6 +19,8 @@ const {
   sanitizeGalleryField,
   parseStockValue,
   parseDiscountEndsAt,
+  parseCostPrice,
+  resolveUniqueSku,
 } = require("./parsers");
 const { serializeProduct } = require("./serializers");
 const { resolveCategoryAndSubcategory } = require("./categoryLookup");
@@ -32,14 +34,16 @@ const { assignVariantArticles, prepareProductVariants } = require("./variantArti
 async function create(body, reqFiles = null) {
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   const slug = typeof body?.slug === "string" ? body.slug.trim() : "";
-  const sku = typeof body?.sku === "string" ? body.sku.trim() : typeof body?.id === "string" ? body.id.trim() : "";
-  if (!name || !slug || !sku) {
-    throw new AppError("Ապրանքի անվանումը, slug-ը և sku-ն պարտադիր են", 400);
+  const rawSku = typeof body?.sku === "string" ? body.sku.trim() : typeof body?.id === "string" ? body.id.trim() : "";
+  if (!name || !slug) {
+    throw new AppError("Ապրանքի անվանումը և slug-ը պարտադիր են", 400);
   }
+  const sku = await resolveUniqueSku(rawSku, repo);
   const price = Number(body.price);
   if (!Number.isFinite(price) || price < 0 || price > 100_000_000) {
     throw new AppError("Անվավեր գին", 400);
   }
+  const costPrice = parseCostPrice(body.costPrice, Math.round(price)) ?? null;
   const stock =
     body.stock !== undefined
       ? parseStockValue(body.stock)
@@ -74,20 +78,14 @@ async function create(body, reqFiles = null) {
         categoryId,
         subcategoryId,
         price: Math.round(price),
+        costPrice,
         oldPrice: (() => {
-          if (body.oldPrice === undefined || body.oldPrice === null || body.oldPrice === "") {
-            return null;
-          }
+          if (body.oldPrice === undefined || body.oldPrice === null || body.oldPrice === "") return null;
           const parsedOld = Number(body.oldPrice);
-          if (!Number.isFinite(parsedOld) || parsedOld < 0 || parsedOld > 100_000_000) {
-            throw new AppError("Անվավեր հին գին", 400);
-          }
+          if (!Number.isFinite(parsedOld) || parsedOld < 0 || parsedOld > 100_000_000) throw new AppError("Անվավեր հին գին", 400);
           return Math.round(parsedOld);
         })(),
-        discountEndsAt:
-          body.oldPrice !== undefined && body.oldPrice !== null && body.oldPrice !== ""
-            ? parseDiscountEndsAt(body.discountEndsAt) ?? null
-            : null,
+        discountEndsAt: body.oldPrice !== undefined && body.oldPrice !== null && body.oldPrice !== "" ? parseDiscountEndsAt(body.discountEndsAt) ?? null : null,
         unit,
         producer: String(body.producer || "Plus-Minus").trim().slice(0, 150),
         stock: effectiveStock,
@@ -106,10 +104,7 @@ async function create(body, reqFiles = null) {
         isTrending: Boolean(parseBool(body.isTrending)),
         isActive: parseBool(body.isActive) ?? true,
         sortControl:
-          body.sortControl !== undefined &&
-          body.sortControl !== null &&
-          body.sortControl !== "" &&
-          Number.isInteger(Number(body.sortControl))
+          body.sortControl !== undefined && body.sortControl !== null && body.sortControl !== "" && Number.isInteger(Number(body.sortControl))
             ? Number(body.sortControl)
             : maxSort + 1,
       },
@@ -157,6 +152,12 @@ async function update(idOrSlug, body, reqFiles = null) {
       throw new AppError("Անվավեր գին", 400);
     }
     payload.price = Math.round(price);
+  }
+  const effectivePrice = payload.price ?? Number(product.price);
+  if (body.costPrice !== undefined) {
+    payload.costPrice = parseCostPrice(body.costPrice, effectivePrice);
+  } else if (product.costPrice && effectivePrice < Number(product.costPrice)) {
+    throw new AppError(`Վերջնական գինը (${effectivePrice} ֏) չի կարող ցածր լինել ինքնարժեքից (${product.costPrice} ֏)`, 400);
   }
   if (body.oldPrice !== undefined) {
     if (body.oldPrice === null || body.oldPrice === "") {

@@ -27,6 +27,10 @@ function validateCheckoutInput(body) {
   }
   const notes =
     typeof body?.notes === "string" ? body.notes.trim().slice(0, 500) || null : null;
+  const deliveryTimeframe =
+    typeof body?.deliveryTimeframe === "string"
+      ? body.deliveryTimeframe.trim().slice(0, 120) || null
+      : null;
   const rawItems = Array.isArray(body?.items) ? body.items : [];
 
   if (!customerName || customerName.length < 2 || customerName.length > 150) {
@@ -58,6 +62,7 @@ function validateCheckoutInput(body) {
     rawDeliveryDistrict,
     payment,
     notes,
+    deliveryTimeframe,
     rawItems,
   };
 }

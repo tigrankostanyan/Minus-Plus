@@ -11,6 +11,7 @@ import {
   type ProductSlideDraft,
 } from './helpers'
 import type { ProductVariantDraft } from './ProductVariantsSection'
+import { serializeVariantsForSubmit } from './variantSubmitHelper'
 
 export interface ProductSubmitValues {
   product: AdminProduct | null
@@ -22,6 +23,7 @@ export interface ProductSubmitValues {
   subcategorySlug: string
   hasSubcategories: boolean
   price: string
+  costPrice: string
   discountPercent: string
   discountEndsAt: string
   unit: string
@@ -99,6 +101,21 @@ export async function validateAndSubmitProduct(
       ? Math.round(numericBasePrice * (1 - numericDiscount / 100))
       : Math.round(numericBasePrice)
 
+  let finalCostPrice: number | null = null
+  if (values.costPrice.trim() !== '') {
+    const parsedCost = Number(values.costPrice)
+    if (!Number.isFinite(parsedCost) || parsedCost <= 0) {
+      return { status: 'validation_error', message: 'Մուտքագրեք վավեր ինքնարժեք' }
+    }
+    finalCostPrice = Math.round(parsedCost)
+    if (finalPrice < finalCostPrice) {
+      return {
+        status: 'validation_error',
+        message: `Զեղչված գինը (${finalPrice} ֏) չի կարող ցածր լինել ինքնարժեքից (${finalCostPrice} ֏)`,
+      }
+    }
+  }
+
   let serializedDiscountEndsAt: string | null = null
   if (numericDiscount > 0 && values.discountEndsAt.trim()) {
     const parsedEnd = new Date(values.discountEndsAt)
@@ -135,55 +152,11 @@ export async function validateAndSubmitProduct(
     ...(values.specCalories.trim() ? { calories: values.specCalories.trim() } : {}),
   }
   const normalizedStock = Math.max(0, Math.trunc(Number(values.stock) || 0))
-  const serializedVariants: Array<{
-    id: string
-    label: string
-    color: string
-    stock: number
-    slideIndex: number
-    slideIndices: number[]
-    image?: string
-    sku?: string
-    price?: string
-    oldPrice?: string
-    unit?: string
-    description?: string
-  }> = []
-  for (const v of values.variants) {
-    const label = v.label.trim()
-    if (!label) {
-      return {
-        status: 'validation_error',
-        message: 'Լրացրեք բոլոր գույնի տարբերակների անվանումները',
-      }
-    }
-    const vStock = Number(v.stock)
-    if (!Number.isInteger(vStock) || vStock < 0) {
-      return {
-        status: 'validation_error',
-        message: `«${label}» տարբերակի մնացորդը պետք է լինի 0 կամ դրական ամբողջ թիվ`,
-      }
-    }
-    const slideIndices =
-      Array.isArray(v.slideIndices) && v.slideIndices.length > 0
-        ? v.slideIndices
-        : [v.slideIndex]
-    serializedVariants.push({
-      id: v.id,
-      label,
-      color: v.color.toUpperCase(),
-      stock: vStock,
-      slideIndex: slideIndices[0] ?? 0,
-      slideIndices,
-      ...(v.image ? { image: v.image } : {}),
-      // Blank = not set. Values are validated by the API, which names the variant and field.
-      ...(v.sku?.trim() ? { sku: v.sku.trim() } : {}),
-      ...(v.price?.trim() ? { price: v.price.trim() } : {}),
-      ...(v.oldPrice?.trim() ? { oldPrice: v.oldPrice.trim() } : {}),
-      ...(v.unit?.trim() ? { unit: v.unit.trim() } : {}),
-      ...(v.description?.trim() ? { description: v.description } : {}),
-    })
+  const variantRes = serializeVariantsForSubmit(values.variants, numericBasePrice, finalPrice)
+  if (!variantRes.ok) {
+    return { status: 'validation_error', message: variantRes.message }
   }
+  const serializedVariants = variantRes.variants
   const effectiveStock =
     serializedVariants.length > 0
       ? serializedVariants.reduce((sum, v) => sum + v.stock, 0)
@@ -225,6 +198,7 @@ export async function validateAndSubmitProduct(
     fd.append('category', values.categorySlug)
     fd.append('subcategory', subcategory)
     fd.append('price', String(finalPrice))
+    fd.append('costPrice', finalCostPrice !== null ? String(finalCostPrice) : '')
     fd.append('oldPrice', finalOldPrice !== null ? String(finalOldPrice) : '')
     fd.append('discountEndsAt', serializedDiscountEndsAt ?? '')
     fd.append('unit', values.unit.trim() || '1 հատ')
@@ -264,6 +238,7 @@ export async function validateAndSubmitProduct(
       category: values.categorySlug,
       subcategory,
       price: finalPrice,
+      costPrice: finalCostPrice,
       oldPrice: finalOldPrice,
       discountEndsAt: serializedDiscountEndsAt,
       unit: values.unit.trim() || '1 հատ',

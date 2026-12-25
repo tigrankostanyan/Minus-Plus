@@ -141,6 +141,25 @@ function validateVariantSellingFields(item, label, seenSkus) {
       out.discountEndsAt = d.toISOString();
     }
   }
+  if (!isBlank(item.costPrice)) {
+    const costPrice = Number(item.costPrice);
+    if (!Number.isInteger(costPrice) || costPrice <= 0 || costPrice > MAX_VARIANT_PRICE) {
+      throw new AppError(`«${label}» տարբերակի ինքնարժեքը պետք է լինի դրական ամբողջ թիվ (֏)`, 400);
+    }
+    if (out.price !== undefined && out.price < costPrice) {
+      throw new AppError(
+        `«${label}» տարբերակի վերջնական գինը (${out.price} ֏) չի կարող ցածր լինել ինքնարժեքից (${costPrice} ֏)`,
+        400,
+      );
+    }
+    out.costPrice = costPrice;
+  }
+  if (!isBlank(item.name)) {
+    if (typeof item.name !== "string" || !item.name.trim() || item.name.trim().length > 255) {
+      throw new AppError(`«${label}» տարբերակի անվանումը անվավեր է`, 400);
+    }
+    out.name = item.name.trim();
+  }
   if (!isBlank(item.unit)) {
     if (typeof item.unit !== "string" || !item.unit.trim() || item.unit.trim().length > 100) {
       throw new AppError(`«${label}» տարբերակի unit դաշտը անվավեր է`, 400);

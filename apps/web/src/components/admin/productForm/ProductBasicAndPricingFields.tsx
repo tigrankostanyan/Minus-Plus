@@ -23,6 +23,8 @@ interface ProductBasicAndPricingFieldsProps {
   price: string
   onPriceChange: (value: string) => void
   priceError: string | null
+  costPrice: string
+  onCostPriceChange: (value: string) => void
   discountPercent: string
   onDiscountPercentChange: (value: string) => void
   discountError: string | null
@@ -54,6 +56,8 @@ export function ProductBasicAndPricingFields({
   price,
   onPriceChange,
   priceError,
+  costPrice,
+  onCostPriceChange,
   discountPercent,
   onDiscountPercentChange,
   discountError,
@@ -72,6 +76,11 @@ export function ProductBasicAndPricingFields({
   isActive,
   onIsActiveChange,
 }: ProductBasicAndPricingFieldsProps) {
+  const parsedCost = costPrice.trim() !== '' ? Number(costPrice) : NaN
+  const hasValidCost = Number.isFinite(parsedCost) && parsedCost > 0
+  const profit = hasValidCost && calculatedFinalPrice > 0 ? calculatedFinalPrice - Math.round(parsedCost) : null
+  const isBelowCost = profit !== null && profit < 0
+
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="sm:col-span-2">
@@ -125,64 +134,55 @@ export function ProductBasicAndPricingFields({
         />
       </div>
 
-      <div>
-        <label htmlFor="product-price" className={ADMIN_LABEL_CLASS}>Գին (֏) *</label>
-        <input
-          id="product-price"
-          name="price"
-          type="number"
-          min={0}
-          required
-          value={price}
-          onChange={(e) => onPriceChange(e.target.value)}
-          placeholder="680"
-          aria-invalid={Boolean(priceError)}
-          className={ADMIN_INPUT_CLASS}
-        />
-        {priceError && (
-          <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">
-            {priceError}
-          </p>
-        )}
+      <div className="sm:col-span-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div>
+          <label htmlFor="product-price" className={ADMIN_LABEL_CLASS}>Գին (֏) *</label>
+          <input id="product-price" name="price" type="number" min={0} required value={price} onChange={(e) => onPriceChange(e.target.value)} placeholder="680" aria-invalid={Boolean(priceError)} className={ADMIN_INPUT_CLASS} />
+          {priceError && <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">{priceError}</p>}
+        </div>
+        <div>
+          <label htmlFor="product-discount" className={ADMIN_LABEL_CLASS}>Զեղչ (%)</label>
+          <input id="product-discount" name="discountPercent" type="number" min={0} max={99} value={discountPercent} onChange={(e) => onDiscountPercentChange(e.target.value)} placeholder="0" aria-invalid={Boolean(discountError)} className={ADMIN_INPUT_CLASS} />
+          {discountError && <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">{discountError}</p>}
+        </div>
+        <div>
+          <label htmlFor="product-cost-price" className={ADMIN_LABEL_CLASS}>Ինքնարժեք (֏)</label>
+          <input id="product-cost-price" name="costPrice" type="number" min={1} value={costPrice} onChange={(e) => onCostPriceChange(e.target.value)} placeholder="ոչ պարտադիր" className={ADMIN_INPUT_CLASS} />
+        </div>
       </div>
 
-      <div>
-        <label htmlFor="product-discount" className={ADMIN_LABEL_CLASS}>Զեղչ (%)</label>
-        <input
-          id="product-discount"
-          name="discountPercent"
-          type="number"
-          min={0}
-          max={99}
-          value={discountPercent}
-          onChange={(e) => onDiscountPercentChange(e.target.value)}
-          placeholder="0"
-          aria-invalid={Boolean(discountError)}
-          className={ADMIN_INPUT_CLASS}
-        />
-        {discountError && (
-          <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">
-            {discountError}
-          </p>
-        )}
-      </div>
+      {(hasValidDiscount || hasValidCost) && calculatedFinalPrice > 0 && (
+        <div
+          role={isBelowCost ? 'alert' : undefined}
+          className={`sm:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2 text-xs ${
+            isBelowCost
+              ? 'border-rose-300 bg-rose-50 text-rose-700'
+              : 'border-[#A8EDCC] bg-[#F3FDF8] text-[#374151]'
+          }`}
+        >
+          <span>
+            {hasValidDiscount && calculatedOldPrice !== null ? (
+              <>
+                Զեղչված գին՝ <strong className="text-[#0E9F5A]">{calculatedFinalPrice.toLocaleString('hy-AM')} ֏</strong>{' '}
+                <span className="text-[#6B7280] line-through">{calculatedOldPrice.toLocaleString('hy-AM')} ֏</span>{' '}
+                <span className="font-semibold text-[#0E9F5A]">(-{Math.round(parsedDiscount)}%)</span>
+              </>
+            ) : (
+              <>Վերջնական գին՝ <strong>{calculatedFinalPrice.toLocaleString('hy-AM')} ֏</strong></>
+            )}
+          </span>
+          {profit !== null && (
+            <span className={`font-bold ${isBelowCost ? 'text-rose-700' : 'text-[#0E9F5A]'}`}>
+              {isBelowCost
+                ? `Ցածր է ինքնարժեքից (${Math.round(parsedCost).toLocaleString('hy-AM')} ֏)`
+                : `Մաքուր օգուտ՝ +${profit.toLocaleString('hy-AM')} ֏`}
+            </span>
+          )}
+        </div>
+      )}
 
       {hasValidDiscount && calculatedOldPrice !== null && (
-        <>
-          <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#A8EDCC] bg-[#F3FDF8] px-3.5 py-2 text-xs">
-            <span className="font-medium text-[#374151]">
-              Հին գին՝{' '}
-              <span className="font-semibold text-[#6B7280] line-through">
-                {calculatedOldPrice.toLocaleString('hy-AM')} ֏
-              </span>
-            </span>
-            <span className="font-bold text-[#0E9F5A]">
-              Զեղչված գին՝ {calculatedFinalPrice.toLocaleString('hy-AM')} ֏ (-
-              {Math.round(parsedDiscount)}%)
-            </span>
-          </div>
-
-          <div className="sm:col-span-2 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
+        <div className="sm:col-span-2 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label htmlFor="product-discount-ends" className="text-xs font-bold text-[#374151]">
                 Զեղչի գործողության ժամկետ (մինչև)
@@ -231,7 +231,6 @@ export function ProductBasicAndPricingFields({
                 : 'Դատարկ թողնելու դեպքում զեղչը կգործի անժամկետ։'}
             </p>
           </div>
-        </>
       )}
 
       <div>

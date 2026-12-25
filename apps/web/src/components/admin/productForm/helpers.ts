@@ -18,6 +18,8 @@ export interface ProductSlideDraft {
   existingUrl: string
   newFile: File | null
   previewUrl: string | null
+  originalFile?: File | null
+  originalPreviewUrl?: string | null
   dirty: boolean
 }
 

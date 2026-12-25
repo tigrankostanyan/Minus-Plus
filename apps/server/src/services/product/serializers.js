@@ -55,8 +55,11 @@ function resolveProductGalleryUrls(plain, files) {
 function serializeVariantSelling(v) {
   const out = {};
   if (typeof v.sku === "string" && v.sku.trim()) out.sku = v.sku.trim();
+  if (typeof v.name === "string" && v.name.trim()) out.name = v.name.trim();
   if (typeof v.unit === "string" && v.unit.trim()) out.unit = v.unit.trim();
   if (typeof v.description === "string" && v.description.trim()) out.description = v.description;
+  const costPrice = Number(v.costPrice);
+  if (Number.isFinite(costPrice) && costPrice > 0) out.costPrice = Math.round(costPrice);
   const price = Number(v.price);
   if (Number.isFinite(price) && price > 0) {
     const pricing = resolveEffectivePricing({
@@ -134,6 +137,9 @@ function serializeProduct(row) {
     subcategoryLabel: plain.subcategory?.name || "",
     price: pricing.price,
     ...(pricing.oldPrice !== null ? { oldPrice: pricing.oldPrice } : {}),
+    ...(plain.costPrice !== null && plain.costPrice !== undefined && Number(plain.costPrice) > 0
+      ? { costPrice: Math.round(Number(plain.costPrice)) }
+      : {}),
     ...(pricing.discountEndsAt ? { discountEndsAt: pricing.discountEndsAt } : {}),
     unit: plain.unit,
     producer: plain.producer,
@@ -184,6 +190,9 @@ function serializeProductCard(row) {
     subcategoryLabel: plain.subcategory?.name || "",
     price: pricing.price,
     ...(pricing.oldPrice !== null ? { oldPrice: pricing.oldPrice } : {}),
+    ...(plain.costPrice !== null && plain.costPrice !== undefined && Number(plain.costPrice) > 0
+      ? { costPrice: Math.round(Number(plain.costPrice)) }
+      : {}),
     ...(pricing.discountEndsAt ? { discountEndsAt: pricing.discountEndsAt } : {}),
     unit: plain.unit,
     producer: plain.producer,

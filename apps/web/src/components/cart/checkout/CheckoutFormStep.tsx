@@ -3,11 +3,15 @@ import { AlertCircle, MapPin } from 'lucide-react'
 import { PAYMENT_METHOD_OPTIONS } from '~/constants/orders'
 import type { CheckoutPaymentMethod } from '~/types/shop'
 import { isValidArmenianPhone } from '~/utils/phone'
+import type { StoreWorkingStatus } from '~/utils/workingHours'
+import { CheckoutPreorderSection } from './CheckoutPreorderSection'
 import { CheckoutTurnstileBlock } from './CheckoutTurnstileBlock'
 import type { FieldErrors } from './types'
 
 interface CheckoutFormStepProps {
   formId: string
+  storeStatus: StoreWorkingStatus
+  deliveryTimeframe: string
   hasLocation: boolean
   deliveryAddress: string
   deliveryAddressDetails: string
@@ -24,6 +28,7 @@ interface CheckoutFormStepProps {
   turnstileSiteKey: string | null
   turnstileMisconfigured: boolean
   turnstileResetKey: number
+  onDeliveryTimeframeChange: (value: string) => void
   onWebsiteChange: (value: string) => void
   onNameChange: (value: string) => void
   onPhoneChange: (value: string) => void
@@ -38,6 +43,8 @@ interface CheckoutFormStepProps {
 
 export function CheckoutFormStep({
   formId,
+  storeStatus,
+  deliveryTimeframe,
   hasLocation,
   deliveryAddress,
   deliveryAddressDetails,
@@ -54,6 +61,7 @@ export function CheckoutFormStep({
   turnstileSiteKey,
   turnstileMisconfigured,
   turnstileResetKey,
+  onDeliveryTimeframeChange,
   onWebsiteChange,
   onNameChange,
   onPhoneChange,
@@ -67,6 +75,12 @@ export function CheckoutFormStep({
 }: CheckoutFormStepProps) {
   return (
     <form id={formId} onSubmit={onSubmit} noValidate className="space-y-4">
+      <CheckoutPreorderSection
+        storeStatus={storeStatus}
+        selectedTimeframe={deliveryTimeframe}
+        onSelectTimeframe={onDeliveryTimeframeChange}
+        error={fieldErrors.deliveryTimeframe}
+      />
       <input
         type="text"
         name="website"

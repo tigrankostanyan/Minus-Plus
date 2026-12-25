@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState, type FormEvent } from 'react'
 import { useStoreConfig } from '~/context/StoreConfigContext'
 import {
   useCartItems,
@@ -19,6 +19,7 @@ import {
   resolveTurnstileCheckoutConfig,
   turnstileReducer,
 } from '~/utils/turnstile'
+import { getStoreWorkingStatus } from '~/utils/workingHours'
 import { submitCheckoutOrder } from './submitCheckoutOrder'
 import {
   buildLiveOrderItems,
@@ -67,12 +68,19 @@ export function useCheckoutFlow({
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [notes, setNotes] = useState('')
+  const [deliveryTimeframe, setDeliveryTimeframe] = useState('')
   const [payment, setPayment] = useState<CheckoutPaymentMethod>('cash')
   const [website, setWebsite] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [pendingOrder, setPendingOrder] = useState<PendingOrderPayload | null>(null)
   const [submittedOrder, setSubmittedOrder] = useState<OrderRecord | null>(null)
+
+  const storeStatus = useMemo(
+    () => getStoreWorkingStatus(contact?.workingHours?.daily),
+    [contact?.workingHours?.daily, open],
+  )
+  const requiresPreorder = !storeStatus.isOpenNow
 
   const nameInputRef = useRef<HTMLInputElement>(null)
   const phoneInputRef = useRef<HTMLInputElement>(null)
@@ -91,12 +99,7 @@ export function useCheckoutFlow({
       return rest
     })
 
-  const effectiveQuote = resolveEffectiveDeliveryQuote({
-    location: selection.location,
-    serverQuote: selection.serverQuote,
-    contact,
-    subtotal: cartSubtotal,
-  })
+  const effectiveQuote = resolveEffectiveDeliveryQuote({ location: selection.location, serverQuote: selection.serverQuote, contact, subtotal: cartSubtotal })
 
   const derivedDistrict =
     selection.location?.resolvedAddress?.split(',')[0]?.trim().slice(0, 100) ||
@@ -106,11 +109,9 @@ export function useCheckoutFlow({
 
   const handleNameChange = (value: string) => { setName(value); clearFieldError('name') }
   const handlePhoneChange = (value: string) => { setPhone(value); clearFieldError('phone') }
+  const handleDeliveryTimeframeChange = (value: string) => { setDeliveryTimeframe(value); clearFieldError('deliveryTimeframe') }
 
-  const isWaitingForQuote =
-    Boolean(selection.location) &&
-    !selection.quoteError &&
-    (selection.quoting || !effectiveQuote)
+  const isWaitingForQuote = Boolean(selection.location) && !selection.quoteError && (selection.quoting || !effectiveQuote)
 
   const handleContinueToConfirm = (e: FormEvent) => {
     e.preventDefault()
@@ -143,6 +144,10 @@ export function useCheckoutFlow({
       fallbackDistrict: derivedDistrict,
     })
 
+    if (requiresPreorder && !deliveryTimeframe.trim()) {
+      errors.deliveryTimeframe = 'Խնդրում ենք ընտրել նախնական պատվերի առաքման ժամը։'
+    }
+
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
       setError(null)
@@ -159,6 +164,7 @@ export function useCheckoutFlow({
     }
 
     const trimmedNotes = notes.trim()
+    const trimmedTimeframe = requiresPreorder ? deliveryTimeframe.trim() : ''
     const total = Math.max(0, cartSubtotal + effectiveQuote.deliveryFee)
     setPendingOrder({
       customerName: trimmedName,
@@ -167,6 +173,7 @@ export function useCheckoutFlow({
       deliveryDistrict: derivedDistrict,
       payment,
       ...(trimmedNotes ? { notes: trimmedNotes } : {}),
+      ...(trimmedTimeframe ? { deliveryTimeframe: trimmedTimeframe } : {}),
       location: selection.location,
       items: activeItems,
       displayItems,
@@ -201,14 +208,8 @@ export function useCheckoutFlow({
     }
   }
 
-  const handleTurnstileExpire = () => {
-    dispatchTurnstile({ type: 'TOKEN_EXPIRED' })
-    setError(TURNSTILE_EXPIRED_ERROR)
-  }
-
-  const handleTurnstileError = () => {
-    dispatchTurnstile({ type: 'WIDGET_ERROR' })
-  }
+  const handleTurnstileExpire = () => { dispatchTurnstile({ type: 'TOKEN_EXPIRED' }); setError(TURNSTILE_EXPIRED_ERROR) }
+  const handleTurnstileError = () => { dispatchTurnstile({ type: 'WIDGET_ERROR' }) }
 
   const handleInstantPlaceOrder = async () => {
     if (submitting || submittingRef.current) return
@@ -274,18 +275,19 @@ export function useCheckoutFlow({
     Boolean(effectiveQuote) &&
     !selection.quoting &&
     !selection.quoteError &&
+    (!requiresPreorder || deliveryTimeframe.trim().length > 0) &&
     name.trim().length >= 2 &&
     isValidArmenianPhone(phone) &&
     ((selection.location?.resolvedAddress || selection.address).trim().length >= 4 ||
       Boolean(selection.location))
 
   return {
-    step, contact, cartSubtotal, name, phone, notes, payment, website,
+    step, contact, storeStatus, cartSubtotal, name, phone, notes, deliveryTimeframe, payment, website,
     selection, effectiveQuote, isWaitingForQuote, error, fieldErrors, pendingOrder, submittedOrder,
     canContinue, turnstileConfig, turnstileResetKey: turnstileState.resetKey,
     nameInputRef, phoneInputRef,
     setNotes, setPayment, setWebsite,
-    handleNameChange, handlePhoneChange, handleContinueToConfirm, handleBackToForm,
+    handleNameChange, handlePhoneChange, handleDeliveryTimeframeChange, handleContinueToConfirm, handleBackToForm,
     handleTurnstileToken, handleTurnstileExpire, handleTurnstileError, handleInstantPlaceOrder,
   }
 }

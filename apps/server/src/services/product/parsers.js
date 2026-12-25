@@ -69,6 +69,37 @@ function parseDiscountEndsAt(raw) {
   return d;
 }
 
+function parseCostPrice(raw, finalPrice) {
+  if (raw === undefined) return undefined;
+  if (raw === null || raw === "") return null;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num <= 0 || num > 100_000_000) {
+    throw new AppError("Անվավեր ինքնարժեք", 400);
+  }
+  const rounded = Math.round(num);
+  if (Number.isFinite(finalPrice) && finalPrice < rounded) {
+    throw new AppError(
+      `Վերջնական գինը (${Math.round(finalPrice)} ֏) չի կարող ցածր լինել ինքնարժեքից (${rounded} ֏)`,
+      400,
+    );
+  }
+  return rounded;
+}
+
+async function resolveUniqueSku(rawSku, repo) {
+  const crypto = require("node:crypto");
+  let candidate = typeof rawSku === "string" ? rawSku.trim().slice(0, 64) : "";
+  for (let i = 0; i < 8; i++) {
+    if (!candidate) {
+      candidate = `pm-${crypto.randomBytes(4).toString("hex").slice(0, 7)}`;
+    }
+    const existing = await repo.findByIdentifier(candidate);
+    if (!existing) return candidate;
+    candidate = "";
+  }
+  return `pm-${Date.now().toString(36)}-${crypto.randomBytes(2).toString("hex")}`;
+}
+
 module.exports = {
   sanitizeDescriptionHtml,
   parseBool,
@@ -76,4 +107,6 @@ module.exports = {
   sanitizeGalleryField,
   parseStockValue,
   parseDiscountEndsAt,
+  parseCostPrice,
+  resolveUniqueSku,
 };

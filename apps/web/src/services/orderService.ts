@@ -82,6 +82,7 @@ export interface CreateOrderApiInput {
   expectedDeliveryDistanceKm?: number
   payment: CheckoutPaymentMethod
   notes?: string
+  deliveryTimeframe?: string
   location?: OrderLocation
   website?: string
   turnstileToken?: string

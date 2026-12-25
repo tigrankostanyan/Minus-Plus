@@ -152,7 +152,7 @@ function HomePage() {
 
       </div>
 
-      <div className="bg-[#F3F3F3] py-6 sm:py-8 lg:py-10">
+      <div className="bg-[#F3F3F3] py-5 sm:py-6 lg:py-7">
         <div className="container-pm">
           <ShopByCategoriesSection
             categories={categories}

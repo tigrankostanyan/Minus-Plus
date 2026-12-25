@@ -180,7 +180,7 @@ export const ProductCard = memo(function ProductCard({
           search={linkSearch}
           className="mt-1 line-clamp-2 min-h-[2.25rem] text-[13px] font-normal leading-[1.125rem] text-[#374151] transition-colors hover:text-[#0E9F5A]"
         >
-          {product.name}
+          {sellable.name}
         </Link>
 
         <div className="mt-auto">

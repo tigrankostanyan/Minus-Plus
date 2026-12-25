@@ -34,7 +34,7 @@ interface ProductPurchaseBoxProps {
   onSelectVariant?: (variant: ProductVariant) => void
 }
 
-function InlineWishlistButton({ product, variantId, disabled = false }: { product: Product; variantId?: string; disabled?: boolean }) {
+function ActionWishlistButton({ product, variantId, disabled = false }: { product: Product; variantId?: string; disabled?: boolean }) {
   const liked = useIsWishlisted(product.id)
   const { toggleWishlist } = useShopActions()
 
@@ -46,35 +46,15 @@ function InlineWishlistButton({ product, variantId, disabled = false }: { produc
       onClick={() => toggleWishlist(product, variantId)}
       aria-label={liked ? 'Հեռացնել նախընտրածներից' : 'Ավելացնել նախընտրածներում'}
       aria-pressed={liked}
-      className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors disabled:cursor-wait disabled:opacity-65 ${
-        liked ? 'text-rose-500' : 'text-[#0E9F5A] hover:text-[#0B874B]'
-      }`}
-    >
-      <Heart className={`h-4 w-4 ${liked ? 'fill-rose-500' : ''}`} />
-      <span>Նախընտրած</span>
-    </button>
-  )
-}
-
-function MobileWishlistButton({ product, variantId, disabled = false }: { product: Product; variantId?: string; disabled?: boolean }) {
-  const liked = useIsWishlisted(product.id)
-  const { toggleWishlist } = useShopActions()
-
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      aria-busy={disabled || undefined}
-      onClick={() => toggleWishlist(product, variantId)}
-      aria-label={liked ? 'Հեռացնել նախընտրածներից' : 'Ավելացնել նախընտրածներում'}
-      aria-pressed={liked}
-      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border transition-colors disabled:cursor-wait disabled:opacity-65 md:hidden ${
+      title={liked ? 'Հեռացնել նախընտրածներից' : 'Ավելացնել նախընտրածներում'}
+      className={`inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-[8px] border px-3 text-xs font-bold transition-all disabled:cursor-wait disabled:opacity-65 sm:px-3.5 sm:text-sm ${
         liked
-          ? 'border-rose-200 bg-rose-50 text-rose-500'
-          : 'border-[#E6EAE8] bg-white text-[#47525A] hover:border-rose-200 hover:text-rose-500'
+          ? 'border-rose-300 bg-rose-50 text-rose-600 shadow-2xs'
+          : 'border-[#DCE3DF] bg-white text-[#253D4E] hover:border-rose-300 hover:bg-rose-50/60 hover:text-rose-600'
       }`}
     >
-      <Heart className={`h-5 w-5 ${liked ? 'fill-rose-500' : ''}`} />
+      <Heart className={`h-4.5 w-4.5 shrink-0 ${liked ? 'fill-rose-500 text-rose-500' : ''}`} />
+      <span className="hidden sm:inline">{liked ? 'Նախընտրած' : 'Նախընտրած'}</span>
     </button>
   )
 }
@@ -155,9 +135,6 @@ export function ProductPurchaseBox({
 
       <div className="mt-2 flex items-center justify-between gap-2">
         <CopyableArticle value={article} />
-        <div className="hidden shrink-0 md:block">
-          <InlineWishlistButton product={rawProduct} variantId={selectedVariant?.id} disabled={!isHydrated} />
-        </div>
       </div>
 
       {product.producer && (
@@ -229,9 +206,7 @@ export function ProductPurchaseBox({
         )}
       </div>
 
-      <div className="sticky bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 -mx-3 mt-4 flex items-center gap-1.5 border-t border-[#F0F2F1] bg-white/95 px-3 py-3 backdrop-blur-md min-[360px]:gap-2.5 min-[380px]:-mx-4 min-[380px]:px-4 min-[576px]:bottom-0 md:static md:mx-0 md:mt-5 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
-        <MobileWishlistButton product={rawProduct} variantId={selectedVariant?.id} disabled={!isHydrated} />
-
+      <div className="sticky bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 -mx-3 mt-4 flex items-center gap-2 border-t border-[#F0F2F1] bg-white/95 px-3 py-3 backdrop-blur-md min-[360px]:gap-2.5 min-[380px]:-mx-4 min-[380px]:px-4 min-[576px]:bottom-0 md:static md:mx-0 md:mt-5 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
         <QuantityStepper
           size="lg"
           variant="pill"
@@ -249,7 +224,7 @@ export function ProductPurchaseBox({
           aria-busy={(!isHydrated && !isUnpriced && liveStock > 0) || undefined}
           data-hydrating={!isHydrated && !isUnpriced && liveStock > 0 ? 'true' : undefined}
           onClick={() => addToCart(rawProduct, effectiveQuantity, selectedPack, selectedVariant?.id)}
-          className={`inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-center text-xs font-bold leading-tight min-[360px]:gap-2 min-[360px]:px-5 min-[360px]:text-sm md:h-11 md:flex-none md:px-6 ${
+          className={`inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[8px] px-3 py-1.5 text-center text-xs font-bold leading-tight min-[360px]:gap-2 min-[360px]:px-5 min-[360px]:text-sm md:h-11 md:flex-none md:px-6 ${
             isUnpriced || liveStock <= 0 || maxAddable <= 0
               ? 'cursor-not-allowed border border-gray-200 bg-gray-100 text-gray-500 opacity-65'
               : !isHydrated
@@ -272,11 +247,13 @@ export function ProductPurchaseBox({
                     ? 'Անհասանելի է'
                     : maxAddable <= 0
                       ? 'Առավելագույնը զամբյուղում է'
-                      : 'Ավելացնել զամբյուղի մեջ'}
+                      : 'Ավելացնել զամբյուղ'}
               </span>
             </>
           )}
         </button>
+
+        <ActionWishlistButton product={rawProduct} variantId={selectedVariant?.id} disabled={!isHydrated} />
       </div>
 
       {formattedDescription && (

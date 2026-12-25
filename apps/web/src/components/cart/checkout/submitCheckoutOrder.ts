@@ -55,6 +55,7 @@ export async function submitCheckoutOrder({
       deliveryDistrict: pendingOrder.deliveryDistrict,
       payment: pendingOrder.payment,
       notes: pendingOrder.notes ?? '',
+      deliveryTimeframe: pendingOrder.deliveryTimeframe ?? '',
       deliveryFee: pendingOrder.deliveryFee,
       location: pendingOrder.location
         ? { lat: pendingOrder.location.lat, lng: pendingOrder.location.lng }
@@ -81,6 +82,9 @@ export async function submitCheckoutOrder({
         : {}),
       payment: pendingOrder.payment,
       ...(pendingOrder.notes ? { notes: pendingOrder.notes } : {}),
+      ...(pendingOrder.deliveryTimeframe
+        ? { deliveryTimeframe: pendingOrder.deliveryTimeframe }
+        : {}),
       ...(pendingOrder.location ? { location: pendingOrder.location } : {}),
       ...(website ? { website } : {}),
       ...(turnstileToken ? { turnstileToken } : {}),

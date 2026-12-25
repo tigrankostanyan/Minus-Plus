@@ -48,6 +48,7 @@ export function getVariantProduct(product: Product, variant?: ProductVariant): P
   if (!variant) return product
   const hasOwn =
     isOrderablePrice(variant.price) ||
+    Boolean(variant.name?.trim()) ||
     Boolean(variant.unit?.trim()) ||
     Boolean(variant.description?.trim())
   if (!hasOwn) return product
@@ -56,7 +57,7 @@ export function getVariantProduct(product: Product, variant?: ProductVariant): P
     perProduct = new Map()
     variantProductCache.set(product, perProduct)
   }
-  const cacheKey = JSON.stringify([variant.id, variant.price, variant.oldPrice, variant.unit, variant.packOptions, variant.description, variant.discountEndsAt])
+  const cacheKey = JSON.stringify([variant.id, variant.name, variant.price, variant.oldPrice, variant.unit, variant.packOptions, variant.description, variant.discountEndsAt])
   const cached = perProduct.get(cacheKey)
   if (cached) return cached
 
@@ -79,6 +80,7 @@ export function getVariantProduct(product: Product, variant?: ProductVariant): P
         : product.packOptions
   const next: Product = {
     ...product,
+    name: variant.name?.trim() ? variant.name.trim() : product.name,
     price,
     oldPrice,
     discountEndsAt: ownPrice ? (variant.discountEndsAt ?? null) : product.discountEndsAt,

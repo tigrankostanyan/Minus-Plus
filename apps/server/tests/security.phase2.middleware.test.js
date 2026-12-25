@@ -7,7 +7,12 @@ process.env.REDIS_SECRET = "";
 process.env.REDIS_SOCKET = "";
 
 const request = require("supertest");
-const { requireRole, requireStepUp } = require("../src/middleware/authenticate");
+const {
+  requireRole,
+  requireStepUp,
+  isAdminMfaMandatory,
+} = require("../src/middleware/authenticate");
+const { canUseAdminPrivilege } = require("../src/services/auth/authHelpers.service");
 const { adminIpAllowlist } = require("../src/middleware/adminIpAllowlist");
 const { isHoneypotPath, deceptionMiddleware } = require("../src/middleware/deception");
 const { checkoutGuard } = require("../src/middleware/checkoutGuard");
@@ -36,6 +41,29 @@ describe("Phase 2 security middleware & headers", () => {
   afterEach(() => {
     process.env = { ...origEnv };
     jest.restoreAllMocks();
+  });
+
+  test("admin MFA is optional by default even in production", () => {
+    process.env.NODE_ENV = "production";
+    delete process.env.REQUIRE_ADMIN_MFA;
+
+    expect(isAdminMfaMandatory()).toBe(false);
+
+    const req = {
+      user: { id: 1, role: "admin", mfaEnabledAt: null },
+      originalUrl: "/api/v1/orders",
+      ip: "127.0.0.1",
+      headers: {},
+    };
+    const roleNext = jest.fn();
+    requireRole("admin")(req, makeRes(), roleNext);
+    expect(roleNext).toHaveBeenCalled();
+
+    const stepUpNext = jest.fn();
+    requireStepUp(15)(req, makeRes(), stepUpNext);
+    expect(stepUpNext).toHaveBeenCalled();
+
+    expect(canUseAdminPrivilege(req)).toBe(true);
   });
 
   test("mandatory admin MFA blocks admin without MFA except enrollment/logout paths", () => {

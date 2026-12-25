@@ -44,7 +44,7 @@ export interface ProductVariant {
   image?: string
   images?: string[]
   // Optional selling attributes (see getVariantProduct)
-  sku?: string; price?: number; oldPrice?: number; discountEndsAt?: string | null
+  sku?: string; name?: string; price?: number; oldPrice?: number; costPrice?: number; discountEndsAt?: string | null
   unit?: string; packOptions?: string[]; description?: string
 }
 
@@ -59,6 +59,7 @@ export interface Product {
   subcategoryLabel: string
   price: number
   oldPrice?: number
+  costPrice?: number
   discountEndsAt?: string | null
   unit: string
   producer: string

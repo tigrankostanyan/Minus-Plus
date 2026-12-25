@@ -19,7 +19,7 @@ Background Worker: Bull Email Queue (`node src/workers/emailWorker.js`) ──�
   - **Development:** Server boot runs `sequelize.sync({ alter: true })` (never `force: true`).
   - **Production:** Server boot runs non-destructive `sequelize.sync()` (`CREATE TABLE IF NOT EXISTS` only — never `alter: true` or `force: true` on boot). Structural changes on existing production tables are applied explicitly via `npm run db:schema:plan` followed by `npm run db:sync:prod` (which takes a mandatory pre-sync backup and runs non-destructive `alter: { drop: false }`).
 - **Fail-closed Redis in production:** If `NODE_ENV=production` and Redis is unreachable/unconfigured, `api` refuses to degrade to an in-memory cache (preventing rate-limit bypass or lost OTP/lockouts).
-- **Anonymous customers, MFA-protected admin:** Customers never create accounts; `REQUIRE_ADMIN_MFA=true` is enforced for admin sessions in production.
+- **Anonymous customers, optional admin MFA:** Customers never create accounts; admin MFA (TOTP) is optional by default and can be mandated by setting `REQUIRE_ADMIN_MFA=true`.
 
 ---
 
@@ -113,7 +113,7 @@ Expected JSON output: `"status": "db_backup_verified"` and non-zero `sqlBytes`.
 ### D. Brute-Force / Scanner Attack or Accidental Admin IP Lockout
 - **Inspection:** Security logs write `[SECURITY] {"event": ...}` including honeypot hits and `auth.admin.access_denied`.
 - **Blocked IP:** Auto-blocks live in Redis (`sec:block:<ip>` or `sec:risk:<ip>`). Inspect/clear in Redis if an operator IP was blocked, and add trusted office/VPN IPs to `SECURITY_IP_ALLOWLIST` / `ADMIN_IP_ALLOWLIST`.
-- **MFA Recovery:** If an admin loses their authenticator device, update the user record safely via secure SQL maintenance (`mfaEnabled = 0, mfaSecret = NULL`) so the admin is prompted to enroll a fresh TOTP secret on next login (`REQUIRE_ADMIN_MFA=true` enforces re-enrollment immediately).
+- **MFA Recovery:** If an admin loses their authenticator device, update the user record safely via secure SQL maintenance (`mfaEnabled = 0, mfaSecret = NULL`) so the admin can enroll a fresh TOTP secret on next login (if `REQUIRE_ADMIN_MFA=true` is enabled, re-enrollment is enforced immediately).
 
 ### E. Application Release Rollback
 1. Re-checkout the previous release tag/commit.
